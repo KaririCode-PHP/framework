@@ -1,14 +1,18 @@
 # QD-V433-COMPLIANCE: kariricode/framework 4.1.0
 
-- **Status: PENDING** (gates measured locally; CI pending)
+- **Status: PASS** (automated gates)
 - **Date:** 2026-12-06
 - **Component:** kariricode/framework 4.1.0; kariricode/contract ^2.12 (2.12.1 locked), kariricode/exception ^2.0.2 (2.0.2 locked), psr/http-message ^2.0, psr/http-server-handler ^1.0, psr/http-server-middleware ^1.0; kariricode/dependency-injection, runtime, http, dotenv and configurator suggested
 - **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1 (Structural); OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
-Every automated gate of §29.1 passes locally (§1); the CI run is
-pending. The status turns FAIL if a gate fails. PASS covers the automated
-gates (G1, G4, G5, G6); G3 needs a second reviewer (§9). No score is
+Every automated gate of §29.1 passes, locally (§1) and in CI: run
+[47682069273](https://github.com/KaririCode-PHP/framework/actions/runs/47682069273)
+passed the gates on PHP 8.4.28 and the three suites on PHP 8.5.13 with
+the lowest dependencies Composer resolved there (kariricode/contract
+2.12.0, kariricode/exception 2.0.2, nyholm/psr7 1.8.2, psr/http-factory
+1.0.2), at `1ca8547`. The status turns FAIL if a gate fails. PASS covers
+the automated gates (G1, G4, G5, G6); G3 needs a second reviewer (§9). No score is
 assigned (E-006). This is the first quality record of the package: the
 4.0.1 tarball it replaces had PHPUnit in `require-dev`, no lock, no
 static analysis, no mutation testing and no CI, and a QD-V40 record whose
@@ -33,11 +37,13 @@ Line coverage of `src` by the unit and integration suites is 100 % (140
 of 140 lines, 41 of 41 methods; PCOV); §29.1 sets no coverage budget,
 mutation testing is the gate (§8).
 
-`composer sbom` (`kcode sbom`) writes a CycloneDX 1.5 document with 5
-runtime components (kariricode/contract 2.12.1, kariricode/exception
-2.0.2, psr/http-message 2.0, psr/http-server-handler 1.0.2,
-psr/http-server-middleware 1.0.2) and 115 development components (the
-toolchain, nyholm/psr7 1.8.3, psr/http-factory 1.1.0).
+`composer sbom` (`kcode sbom`) writes a CycloneDX 1.5 document; the one
+CI keeps as a build artifact lists 5 runtime components
+(kariricode/contract 2.12.1, kariricode/exception 2.0.2,
+psr/http-message 2.0, psr/http-server-handler 1.0.2,
+psr/http-server-middleware 1.0.2) and 114 development components (the
+toolchain `kcode init` installed, nyholm/psr7 1.8.3, psr/http-factory
+1.1.0).
 
 The unit and integration suites also pass with the lowest versions the
 constraints allow: kariricode/contract 2.12.0, kariricode/exception
