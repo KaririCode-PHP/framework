@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Framework\Http;
+
+use KaririCode\Contract\DI\BindableContainer;
+use KaririCode\Framework\Exception\ConfigurationException;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+
+// ── Http: HttpKernel ─────────────────────────────────────────────────
+// The HTTP entry point: a PSR-15 handler running the middleware
+// pipeline in front of the application's request handler.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Runs each request through the middleware, outermost first, and then
+ * the request handler at the end (kariricode/http's RouterRequestHandler,
+ * for example). The pipeline is composed once, when the kernel is built,
+ * so every request walks the same objects; fromContainer() resolves the
+ * handler and the middleware once, at boot, and refuses a service of the
+ * wrong kind before the first request. Exceptions from the pipeline reach
+ * the caller unchanged, with their kariricode/contract family, so the
+ * runtime or an error middleware can answer a NotFound with 404 instead
+ * of 500. It is a RequestHandlerInterface, so kariricode/runtime serves
+ * it on FrankenPHP, RoadRunner, Swoole or PHP-FPM as it is.
+ *
+ * Preconditions: the middleware list is a list of MiddlewareInterface.
+ *
+ * Thread-safety: immutable; requests run one at a time per process under
+ * kariricode/runtime, and the kernel holds no per-request state.
+ *
+ * Side effects: whatever the middleware and the handler do.
+ *
+ * Example:
+ *
+ *     $kernel = HttpKernel::fromContainer(
+ *         container: $application->container,
+ *         handler: RouterRequestHandler::class,
+ *         middleware: [CorsMiddleware::class, TenantMiddleware::class],
+ *     );
+ *     Runtime::boot()->run($kernel);
+ *
+ * References: ADR-006; PHP-FIG PSR-15, "HTTP Server Request Handlers";
+ * kariricode/runtime ADR-004 (framework integration boundary).
+ */
+final readonly class HttpKernel implements RequestHandlerInterface
+{
+    private RequestHandlerInterface $pipeline;
+
+    /**
+     * @param list<MiddlewareInterface> $middleware outermost first
+     *
+     * @throws ConfigurationException 9321 for an entry that is no middleware
+     */
+    public function __construct(RequestHandlerInterface $handler, array $middleware = [])
+    {
+        $layers = self::layers($middleware);
+
+        foreach (array_reverse($layers) as $layer) {
+            $handler = new MiddlewareHandler($layer, $handler);
+        }
+
+        $this->pipeline = $handler;
+    }
+
+    /**
+     * Resolves the handler and the middleware from the container now, once.
+     *
+     * @param list<string> $middleware service ids, outermost first
+     *
+     * @throws ConfigurationException 9320 or 9321 for a service of the wrong kind, 9322 when the container cannot resolve one
+     */
+    public static function fromContainer(BindableContainer $container, string $handler, array $middleware = []): self
+    {
+        $resolved = self::handler($handler, self::service(container: $container, role: 'request handler', id: $handler));
+        $layers = array_map(
+            static fn(string $id): MiddlewareInterface => self::middleware($id, self::service(container: $container, role: 'middleware', id: $id)),
+            $middleware,
+        );
+
+        return new self($resolved, $layers);
+    }
+
+    #[\Override]
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->pipeline->handle($request);
+    }
+
+    // ── Assembly ─────────────────────────────────────────────────────────
+
+    /**
+     * @param array<mixed> $middleware
+     *
+     * @return list<MiddlewareInterface>
+     */
+    private static function layers(array $middleware): array
+    {
+        $entries = array_values($middleware);
+
+        return array_map(
+            static fn(int $position): MiddlewareInterface => self::middleware('#' . ($position + 1), $entries[$position]),
+            array_keys($entries),
+        );
+    }
+
+    /** @throws ConfigurationException 9320 */
+    private static function handler(string $id, mixed $service): RequestHandlerInterface
+    {
+        return $service instanceof RequestHandlerInterface ? $service : throw ConfigurationException::notARequestHandler($id, get_debug_type($service));
+    }
+
+    /** @throws ConfigurationException 9321 */
+    private static function middleware(string $id, mixed $service): MiddlewareInterface
+    {
+        return $service instanceof MiddlewareInterface ? $service : throw ConfigurationException::notAMiddleware($id, get_debug_type($service));
+    }
+
+    private static function service(BindableContainer $container, string $role, string $id): mixed
+    {
+        try {
+            return $container->get($id);
+        } catch (\Throwable $error) {
+            throw ConfigurationException::serviceUnresolvable(role: $role, id: $id, previous: $error);
+        }
+    }
+}
