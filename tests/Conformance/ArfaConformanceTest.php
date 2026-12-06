@@ -444,7 +444,7 @@ final class ArfaConformanceTest extends TestCase
             [
                 'php' => '^8.4',
                 'kariricode/contract' => '^2.12',
-                'kariricode/exception' => '^2.0.2',
+                'kariricode/exception' => '^2.0.3',
                 'psr/http-message' => '^2.0',
                 'psr/http-server-handler' => '^1.0',
                 'psr/http-server-middleware' => '^1.0',

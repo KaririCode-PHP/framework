@@ -118,7 +118,7 @@ Level 1. Level 2 (persistent workers) is kariricode/runtime's.
 | Package | Relation |
 |---|---|
 | kariricode/contract ^2.12 | required: DI, environment and exception contracts |
-| kariricode/exception ^2.0.2 | required: exception bases, CODE-BLOCKS.md |
+| kariricode/exception ^2.0.3 | required: exception bases, CODE-BLOCKS.md |
 | psr/http-message, psr/http-server-handler, psr/http-server-middleware | required: the HTTP kernel |
 | kariricode/dependency-injection | suggested: the container |
 | kariricode/runtime | suggested: serves the kernel |

@@ -24,7 +24,7 @@ installed.
 
 **Breaking** (against the 4.0.1 tarball)
 
-- Requires `kariricode/contract` ^2.12 and `kariricode/exception` ^2.0.2
+- Requires `kariricode/contract` ^2.12 and `kariricode/exception` ^2.0.3
   besides PHP 8.4 and the PSR-7 and PSR-15 interfaces; psr/container,
   psr/log, psr/event-dispatcher and psr/simple-cache are no longer
   required. dependency-injection, runtime, http, dotenv and configurator

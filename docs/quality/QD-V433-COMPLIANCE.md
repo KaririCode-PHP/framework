@@ -2,7 +2,7 @@
 
 - **Status: PASS** (automated gates)
 - **Date:** 2026-12-06
-- **Component:** kariricode/framework 4.1.0; kariricode/contract ^2.12 (2.12.1 locked), kariricode/exception ^2.0.2 (2.0.2 locked), psr/http-message ^2.0, psr/http-server-handler ^1.0, psr/http-server-middleware ^1.0; kariricode/dependency-injection, runtime, http, dotenv and configurator suggested
+- **Component:** kariricode/framework 4.1.0; kariricode/contract ^2.12 (2.12.1 locked), kariricode/exception ^2.0.3 (2.0.3 locked), psr/http-message ^2.0, psr/http-server-handler ^1.0, psr/http-server-middleware ^1.0; kariricode/dependency-injection, runtime, http, dotenv and configurator suggested
 - **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1 (Structural); OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
@@ -96,7 +96,7 @@ middleware factory's exception was missing from the chain.
 | End-to-end packages (§2) | from their main branches through path repositories outside the repository: dependency-injection `2fb8d46`, tenancy `f33b4a3`, runtime `e427144`, circuit-breaker `9efc244`, http `9ba8436`, configurator `7fb1f62`; router 4.1.0 from Packagist |
 | CI | the gates on PHP 8.4; the suites on PHP 8.5 with the lowest dependencies; dependency review on pull requests; actions pinned by commit SHA |
 | `extra.kariricode` (gate G4, errata E-044) | `arfa` 1.3 level 1, `asvs` 5.0 level 2, `spec` 4.3.3, `error-code-range` FW 9300–9399 |
-| Error codes | `FrameworkCode`, 12 codes in 9300–9322, prefix FW; the block is listed for kariricode/framework in the installed kariricode/exception 2.0.2, as proposed (§9) |
+| Error codes | `FrameworkCode`, 12 codes in 9300–9322, prefix FW; the installed kariricode/exception 2.0.3, the lowest version allowed, lists the block as claimed, with its codes (§9) |
 
 ## 4. Conformance Rules (§29.2)
 
@@ -206,7 +206,7 @@ Run 2 is this record's.
 | # | Item | Closes when |
 |---|---|---|
 | 1 | G3: independent review for P0 findings | a second reviewer signs off |
-| 2 | kariricode/exception's registry lists FW 9300–9399 as proposed; its main lists it as claimed with FW_9300–FW_9322 | a kariricode/exception release ships the row |
+| 2 | Closed 2026-12-06: kariricode/exception 2.0.3 lists FW 9300–9399 as claimed, with its codes; `composer.json` requires ^2.0.3, the lock holds 2.0.3, and `CodeBlockRegistryTest` requires the claim (the runs cited above used 2.0.2) | closed |
 | 3 | kariricode/dependency-injection, the container the README uses, is private and not on Packagist | its release (SPEC-001 L-4) |
 | 4 | Release v4.1.0 and the Packagist submission; the repository is private | the maintainer makes it public, tags the release and submits it |
 | 5 | Console and queue kernels, attribute discovery | SPEC-001 L-2, L-3 |
