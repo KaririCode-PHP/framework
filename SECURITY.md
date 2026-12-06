@@ -1,0 +1,91 @@
+# Security Policy — kariricode/framework
+
+Part of the KaririCode Framework. Security baseline: OWASP ASVS 5.0, target
+level 2 (`extra.kariricode.asvs` in `composer.json`), KaririCode
+Specification V4.3.3 §8.3, §12, §18, §20–§24 and §32.
+
+## Reporting a vulnerability
+
+E-mail **walmir.silva@kariricode.org** with a description, the affected
+version and a minimal reproduction. Do not open a public issue for
+vulnerabilities. The fix timeline is agreed per report.
+
+## Supported Versions
+
+| Version | Status |
+|---|---|
+| 4.1.0 | Supported once tagged; QD-V433 (`docs/quality/QD-V433-COMPLIANCE.md`) |
+| The 4.0.1 tarball | Not supported; it ran without cache, logs or events when the class names it guessed did not match, turned an unknown APP_ENV into a debug environment and dropped misspelt providers silently (see CHANGELOG, Fixed) |
+
+## Threat Model
+
+The kernel assembles an application from objects the entry script gives
+it: a container, providers, an environment, a request handler and
+middleware. The entry script, the providers and their configuration are
+trusted; the environment variables come from the deployment; requests
+come from anyone. The threats are an application that boots in a weaker
+state than intended (debug on, a security component missing), a failure
+taken for success, request data leaking into messages, and state shared
+across requests.
+
+```
+entry script ─► Application::create ─► boot(): register all ─► boot all ─► BootReport
+                     │                        │ get() refused (9311)
+                     └─ Environment::fromResolver (unknown value: 9303)
+request ─► runtime ─► HttpKernel ─► middleware … ─► request handler ─► response
+                         exceptions pass unchanged ◄──────────┘ (the runtime answers 500, logs)
+```
+
+| Threat | Control in this package | Residual risk | ASVS 5.0 |
+|---|---|---|---|
+| Debug output in production | an unknown APP_ENV is refused; unset means production; `isDebug()` only for local and testing | an operator can still set `local` in production | V13.4.2 |
+| A component silently missing | nothing is probed by class name and nothing falls back to a no-op; providers are objects; a provider that throws stops the boot | the entry script decides which providers to list | V16.5.3 |
+| An order-dependent provider booting half-configured | `get()` refused while providers register; every `boot()` runs after every `register()` | a provider can still misbehave inside `boot()` | V16.5.3 |
+| A middleware dropped by a typo | `fromContainer()` resolves every id at boot and refuses a missing or wrong service | — | V16.5.3 |
+| An exception's family lost | pipeline exceptions reach the runtime unchanged; NotFound stays NotFound | the runtime or an error middleware maps families to statuses | V16.5.3 |
+| Request data in messages and logs | messages name variables, classes and ids only; nested messages stay in the previous exception | the previous exception's message is the component's | V16.2.5 |
+| State shared between requests | the application, the kernel and its layers are immutable; no static state; one flag, closed at boot | middleware written by the application must be stateless itself | V15.4 |
+| Path traversal through `path()` | `..` segments, absolute paths and NUL bytes refused | — | — (CWE-22) |
+
+## ASVS 5.0
+
+Level 2 is the target. The controls above map to these tests:
+
+| Control | Test |
+|---|---|
+| APP_ENV fails closed | `EnvironmentTest` (the `fail-closed` group), `ApplicationStackTest::aTypoInAppEnvStopsTheApplicationBeforeItIsBuilt` |
+| Boot stops on any provider failure; get() refused while registering | `ApplicationTest`, `RegistrationContainerTest`, `ApplicationStackTest` |
+| Kernel services checked at boot; exceptions unchanged | `HttpKernelTest` |
+| No values, paths or nested messages in messages | `ExceptionsTest`, `ApplicationTest` |
+| Nothing probed by class name; no static state | the conformance rules (`noDuckTypingOrDebuggingCallsRemain`, `noTypeKeepsMutableStaticState`, `servicesKeepNoMutableStateOutsideTheDocumentedExceptions`) |
+| No secrets committed | `kcode secret:scan` and its self-test |
+
+## Supply Chain
+
+- Runtime dependencies are `kariricode/contract`, `kariricode/exception`,
+  `psr/http-message`, `psr/http-server-handler` and
+  `psr/http-server-middleware`. No file, network or process access of its
+  own; `path()` only joins strings.
+- `composer.lock` is committed, resolved from Packagist with a clean
+  Composer home, with no path repository; `require-dev` holds nyholm/psr7,
+  which the suites build messages with, no QA tool.
+- `composer security` validates the manifest and the lock, audits the
+  lock and the toolchain lock (`.kcode/composer.lock`) for advisories,
+  and scans the tree for secrets (`kcode secret:scan`).
+- `composer sbom` writes a CycloneDX 1.5 document (`kcode sbom`); CI
+  keeps it as a build artifact.
+- The toolchain is pinned in `devkit.php`; CI installs kcode 1.3.1 with
+  a verified SHA-256, pins every action by its full commit SHA and runs
+  the dependency review on pull requests.
+- Release tags are created by the maintainer (Spec V4.3.3 §32).
+
+## Hardening checklist for applications
+
+- Set APP_ENV explicitly in every deployment; keep `local` and `testing`
+  out of production.
+- Build the kernel with `fromContainer()` at boot, so a missing
+  middleware fails the deployment, not a request.
+- Put an error middleware or kariricode/runtime in front of the kernel,
+  so exceptions become generic responses and reach the log.
+- Keep request state out of middleware and providers; under worker
+  runtimes, register request state in kariricode/runtime's sandbox.

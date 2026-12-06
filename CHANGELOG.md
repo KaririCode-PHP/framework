@@ -1,0 +1,131 @@
+# Changelog
+
+All notable changes to kariricode/framework are documented here. The
+format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [4.1.0] - 2026-12-06
+
+The first tagged release. Nothing was tagged or published on Packagist
+before; the repository held a placeholder README, and the earlier code
+exists in one component tarball, 4.0.1 (2026-03-08), whose README and
+SPEC advertise APIs this release withdraws, so the number moves above it
+instead of naming two different packages. This release is the kernel
+alone: the two-phase boot of the providers on kariricode/contract, the
+environment and the HTTP kernel, verified end to end with
+kariricode/dependency-injection, the tenancy, runtime and circuit-breaker
+providers and kariricode/runtime serving HTTP. Every fix below was
+reproduced first on the tarball's own classes with the real packages
+installed.
+
+### Spec V4.3.3 conformance (2026-12-06)
+
+**Breaking** (against the 4.0.1 tarball)
+
+- Requires `kariricode/contract` ^2.12 and `kariricode/exception` ^2.0.2
+  besides PHP 8.4 and the PSR-7 and PSR-15 interfaces; psr/container,
+  psr/log, psr/event-dispatcher and psr/simple-cache are no longer
+  required. dependency-injection, runtime, http, dotenv and configurator
+  are suggested; the nineteen other suggestions are gone.
+- `ServiceProvider` and `BindableContainer` are kariricode/contract's
+  (`KaririCode\Contract\DI`); `KaririCode\Framework\Contract\*`
+  (Application, Kernel, ServiceProvider, DeferrableProvider, Bootstrapper,
+  BindableContainer) is withdrawn (ADR-005).
+- `Application::create(basePath:, environment:, container:, providers:)`
+  replaces `createHttp()`, `createConsole()`, `createQueue()`,
+  `register()`, `bind()`, `singleton()`, `make()`, `terminate()` and the
+  `@internal` setters; `boot()` replaces `bootstrap()` and returns
+  `BootReport` instead of `BootstrapResult`. The application is
+  `final readonly`; services come from `$application->container`.
+- The bootstrapper chain (LoadEnvironment, LoadConfiguration,
+  RegisterProviders, BootProviders, SetupExceptionHandling) is withdrawn:
+  the entry script passes the environment, the container and the provider
+  instances, and no `config/*.php` is loaded (ADR-013).
+- Deferred providers and `ProviderManifest` are withdrawn; the container
+  defers (ADR-002).
+- `HttpKernel` is a PSR-15 `RequestHandlerInterface` built from a handler
+  and a middleware list (or `fromContainer()`); `HttpKernelAdapter`,
+  `handleRequest()`, `addMiddleware()`, `prependMiddleware()`,
+  `whenTerminating()`, `AbstractKernel`, `ConsoleKernel`, `KernelType`
+  and `BootPhase` are withdrawn (ADR-006, ADR-010).
+- The twelve integration bridges and the eight framework providers are
+  withdrawn; each component's own provider replaces them (ADR-007).
+- `AbstractDpo`, `CommandBus`, `QueryBus`, `AggregateRoot`,
+  `DomainEvent`, the `app()`, `config()` and `trans()` helpers,
+  `ApplicationTestCase`, `MockServiceProvider` and the `#[AsProvider]`,
+  `#[Component]` and `#[AsMiddleware]` attributes are withdrawn (ADR-004,
+  ADR-009).
+- `Environment::fromResolver()` replaces `fromEnv()`; an unknown value
+  throws instead of becoming `local` (ADR-008).
+- Exceptions are built on kariricode/exception with codes `[FW_9300]` to
+  `[FW_9322]` (FW 9300–9399): `FrameworkException` is the marker
+  interface, `ConfigurationException` and `ProviderException` the
+  classes. `FrameworkException` as a base class, `ApplicationException`,
+  `BootstrapException`, `KernelException` and the string codes `FW-9000`
+  to `FW-9042` are withdrawn (ADR-012).
+
+**Fixed**
+
+- The cache, logging and event providers probed class names the packages
+  do not have (`Cache\CacheManager`, `Logging\LoggerFactory`,
+  `EventDispatcher\EventDispatcher`): with kariricode/cache installed the
+  cache was a no-op whose `set()` returned false, with kariricode/logging
+  the logger a `NullLogger`, with kariricode/event-dispatcher the
+  dispatcher dropped every event, without a word.
+- With kariricode/dependency-injection installed, the tarball probed
+  `DependencyInjection\Container` (the class is `Core\Container`) and ran
+  on its own stub container.
+- `APP_ENV=prod`, an empty value or any misspelling became `local`, with
+  debug on; an unset variable did too.
+- A misspelt provider class in `config/app.php` was skipped silently, and
+  any error while reading the configuration was swallowed.
+- Nothing stopped `register()` from resolving services, so a provider
+  could depend on the order of the list.
+- `HttpKernel` wrapped every exception of the pipeline in KernelException
+  9023, repeating the original message: a NotFound from the router became
+  a generic failure (500, not 404).
+- `HttpKernel` resolved every middleware from the container on every
+  request, and a failing middleware factory lost its cause.
+- `ConsoleKernel` looked for `Console\Application`; with kariricode/console
+  bound under `Core\Application` it threw "requires a Console\Application
+  bound".
+- The codes 9000–9099 collided with console 4.6.0 (9001–9007).
+
+**Security**
+
+- APP_ENV fails closed: unknown values are refused and an unset variable
+  means production, so debug output is never turned on by a typo (OWASP
+  ASVS 5.0 V13.4.2).
+- No fail-open fallback: a missing or mismatched component is an error at
+  boot, never a silent no-op (Spec V4.3.3 §8.3, §18).
+- Exception messages carry no rejected value, path or nested message
+  (E-047); the kernel installs no global error handler.
+- No mutable static state: the process-wide singleton behind `app()` is
+  gone (§12, §18).
+- `path()` refuses `..` segments, absolute paths and NUL bytes.
+
+**Added**
+
+- `Application\RegistrationContainer`, which refuses `get()` while
+  providers register (ADR-001), and `Application\BootReport`.
+- `Application::path()`.
+- `HttpKernel::fromContainer()`, resolving the handler and the
+  middleware once, at boot.
+- Quality gates through KaririCode Devkit 1.3.1 (ADR-011): PHPStan max on
+  `src` and `tests`, Psalm level 1, PER-CS, complexity budgets, unit,
+  integration and conformance suites, mutation testing, security and
+  SBOM; CI on PHP 8.4 and 8.5.
+- ADR-001 to ADR-013 (the tarball's six rewritten or superseded, seven
+  new), SPEC-001 rewritten, README, SECURITY.md, CONTRIBUTING.md and the
+  QD-V433 quality record. The tarball's QD-V40 record and its task list
+  were not carried over: their claims described the withdrawn code.
+
+### The 4.0.1 tarball (2026-03-08), never released
+
+An application kernel with a two-phase bootstrap through five
+bootstrappers, deferred providers, HTTP and console kernels, twelve
+integration bridges and eight providers for other KaririCode packages,
+DPO, CQRS and event-sourcing base classes, global helpers and a PHPUnit
+test base.
