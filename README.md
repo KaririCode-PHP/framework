@@ -1,25 +1,48 @@
 # KaririCode Framework
 
 [![CI](https://github.com/KaririCode-PHP/framework/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/framework/actions/workflows/ci.yml)
-![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4)
-![ARFA 1.3 level 1](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)
-![License MIT](https://img.shields.io/badge/license-MIT-green)
+[![Packagist](https://img.shields.io/packagist/v/kariricode/framework)](https://packagist.org/packages/kariricode/framework)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
 
-The application kernel of the KaririCode Framework, for PHP 8.4. It boots
-the service providers each KaririCode component ships, on the container
-you choose, in two phases: every provider registers its bindings, then
-every provider boots, with all of them in place; a provider that resolves
-a service too early, or throws, stops the boot with a coded exception.
-It reads the environment without guessing, and serves HTTP through a
-PSR-15 middleware pipeline built once, at boot, that kariricode/runtime
-runs on FrankenPHP, RoadRunner, Swoole or PHP-FPM. Spec V4.3.3, ARFA 1.3
-level 1.
+The application kernel: boots the service providers in two phases and serves HTTP through a PSR-15 pipeline.
+
+The application kernel of the KaririCode Framework, for PHP 8.4. It boots the
+service providers each KaririCode component ships, on the container you choose,
+in two phases: every provider registers its bindings, then every provider boots,
+with all of them in place; a provider that resolves a service too early, or
+throws, stops the boot with a coded exception. It reads the environment without
+guessing, and serves HTTP through a PSR-15 middleware pipeline built once, at
+boot, that kariricode/runtime runs on FrankenPHP, RoadRunner, Swoole or PHP-FPM.
 
 No KaririCode component is required: the kernel depends on
 kariricode/contract, kariricode/exception and PSR-7/PSR-15, and finds
 nothing by class name (ADR-003).
 
-## 1. Features
+## Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Providers](#providers)
+- [Boot report](#boot-report)
+- [Environment](#environment)
+- [HTTP kernel](#http-kernel)
+- [Paths](#paths)
+- [Errors](#errors)
+- [Conformance](#conformance)
+- [Upgrading](#upgrading)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Features
 
 - **Two-phase boot, enforced**: `register()` on every provider, then
   `boot()`; `get()` is refused while providers register, so the order of
@@ -38,7 +61,18 @@ nothing by class name (ADR-003).
 - **Coded exceptions**: block FW 9300–9399 on kariricode/exception
   (ADR-012).
 
-## 2. Installation
+## Requirements
+
+- PHP ^8.4
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.12
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3
+- [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0
+- [psr/http-server-handler](https://packagist.org/packages/psr/http-server-handler)
+  ^1.0
+- [psr/http-server-middleware](https://packagist.org/packages/psr/http-server-middleware)
+  ^1.0
+
+## Installation
 
 ```bash
 composer require kariricode/framework
@@ -49,7 +83,7 @@ Then a container and the components you use, for example
 `kariricode/http` and `kariricode/configurator` (for an
 `EnvironmentResolver`). PHP 8.4 or later.
 
-## 3. Quick Start
+## Usage
 
 ```php
 // bootstrap/app.php
@@ -97,7 +131,7 @@ before another can still use its services in `boot()`: the tenancy
 provider above reads the runtime's sandbox, bound by the provider after
 it.
 
-## 4. Providers
+## Providers
 
 A provider binds in `register()` and resolves in `boot()` or later:
 
@@ -115,7 +149,7 @@ final class AppServiceProvider implements ServiceProvider
         ), singleton: true);
         $container->bind('status', static fn(): Closure => static fn(): array => ['status' => 'ok']);
         $container->bind(CorsMiddleware::class, static fn(): CorsMiddleware => new CorsMiddleware(), singleton: true);
-        // What the tenancy provider takes from the application (tenancy README §3, §10):
+        // What the tenancy provider takes from the application (see the tenancy README):
         $container->bind(ResponseFactoryInterface::class, static fn(): Psr17Factory => new Psr17Factory(), singleton: true);
         $container->bind(TenantLoader::class, static fn(): TenantLoader => new TenantStore($rows), singleton: true);
     }
@@ -134,7 +168,7 @@ booting), with its exception as the previous one.
 Deferred providers belong to the container: add them to
 kariricode/dependency-injection with `addProvider()` (ADR-002).
 
-## 5. Boot Report
+## Boot report
 
 ```php
 $report = $application->boot();
@@ -148,7 +182,7 @@ $report->durationMs;    // 3.1
 container under their classes. A container boots one application once:
 a second `boot()`, or one after a failed boot, throws 9310.
 
-## 6. Environment
+## Environment
 
 ```php
 $environment = Environment::fromResolver(new SystemEnvironmentResolver());   // reads APP_ENV
@@ -163,7 +197,7 @@ $environment->isDebug();   // true for local and testing only
 | `local`, `testing`, `staging`, `production` (any case, spaces trimmed) | that environment |
 | anything else (`prod`, `dev`, empty) | `ConfigurationException` 9303, naming the variable, not the value |
 
-## 7. HTTP Kernel
+## HTTP kernel
 
 ```php
 $kernel = new HttpKernel($router, [$cors, $tenant]);                        // objects
@@ -179,7 +213,7 @@ boot. Exceptions pass through unchanged; kariricode/runtime logs them and
 answers with a generic 500, and an error middleware can map
 kariricode/contract's families (NotFound to 404) first.
 
-## 8. Paths
+## Paths
 
 ```php
 $application->path();                 // the base path, canonical
@@ -187,7 +221,7 @@ $application->path('storage/cache');  // /srv/app/storage/cache
 $application->path('../etc');         // ConfigurationException 9304
 ```
 
-## 9. Errors
+## Errors
 
 | Code | Exception | When |
 |---|---|---|
@@ -204,7 +238,19 @@ Every exception implements `FrameworkException` and carries a
 `FrameworkCode` in `$errorCode`; messages name variables, classes and
 service ids, never rejected values, paths or nested messages.
 
-## 10. Coming from the 4.0.1 tarball
+## Conformance
+
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 2 |
+| Error codes | FW 9300–9399 |
+
+The quality gates and their latest results:
+[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
+## Upgrading
 
 The bridges, the framework's own providers, the bootstrapper chain, the
 console kernel, `AbstractDpo`, the buses, `AggregateRoot`, the `app()`
@@ -214,12 +260,7 @@ ADR-010, ADR-013); each component's own provider replaces the bridges.
 `KaririCode\Contract\DI` (ADR-005). The CHANGELOG lists every change and
 the defects each one fixes.
 
-## 11. Security
-
-See [SECURITY.md](SECURITY.md) for the threat model and the ASVS 5.0
-mapping, and SPEC-001 §9 for the fail-closed cases.
-
-## 12. Development
+## Development
 
 The quality gates run through KaririCode Devkit (`kcode` 1.3.1), with the
 configs committed at the root; there is no QA tool in `require-dev`
@@ -245,6 +286,31 @@ composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 [CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
 in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 
-## 13. License
+## Documentation
 
-MIT — see [LICENSE](LICENSE).
+- [SPEC-001: kariricode/framework 4.1.0](docs/spec/SPEC-001-framework.md)
+- [Architecture decision records](docs/adr) (13)
+- [QD-V433-COMPLIANCE: kariricode/framework 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for the threat model and the ASVS 5.0
+mapping, and SPEC-001 §9 for the fail-closed cases.
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/framework/issues); pull
+requests must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © KaririCode Framework
