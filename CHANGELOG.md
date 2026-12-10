@@ -6,6 +6,12 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- The ARFA 1.3 level names in SPEC-001 and the QD-V433 record: level 1 is
+  Core, not Structural, and persistent workers belong to level 3 (Full),
+  not level 2 (ARFA 1.3 §6). No code or declared level changes.
+
 ## [4.1.0] - 2026-12-06
 
 The first tagged release. Nothing was tagged or published on Packagist

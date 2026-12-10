@@ -3,7 +3,7 @@
 - **Status: PASS** (automated gates)
 - **Date:** 2026-12-06
 - **Component:** kariricode/framework 4.1.0; kariricode/contract ^2.12 (2.12.1 locked), kariricode/exception ^2.0.3 (2.0.3 locked), psr/http-message ^2.0, psr/http-server-handler ^1.0, psr/http-server-middleware ^1.0; kariricode/dependency-injection, runtime, http, dotenv and configurator suggested
-- **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1 (Structural); OWASP ASVS 5.0 level 2
+- **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1 (Core); OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
 Every automated gate of §29.1 passes, locally (§1) and in CI: run
