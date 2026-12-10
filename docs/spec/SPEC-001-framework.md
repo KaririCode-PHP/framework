@@ -2,7 +2,7 @@
 
 - **Status:** Accepted — 4.1.0
 - **Date:** 2026-12-06
-- **Standards:** KaririCode Spec V4.3.3; ARFA 1.3 level 1 (Structural);
+- **Standards:** KaririCode Spec V4.3.3; ARFA 1.3 level 1 (Core);
   OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
@@ -111,7 +111,11 @@ message (Spec V4.3.3 E-047, ADR-012).
 | P4 Protocol agnosticism | the application knows no protocol; HTTP lives in `Http\` |
 | P5 Continuous observability | `BootReport`: environment, providers, duration |
 
-Level 1. Level 2 (persistent workers) is kariricode/runtime's.
+Level 1, Core (ARFA 1.3 §6.2): synchronous execution on any PHP 8.4
+runtime, with no event loop and no extension. Level 2, Reactive (§6.3),
+adds futures, a non-blocking event loop and non-blocking I/O. Persistent
+workers belong to level 3, Full (§6.4), which also requires level 2;
+worker mode is kariricode/runtime's.
 
 ## 8. Ecosystem
 
