@@ -14,12 +14,14 @@ when `composer check` passes.
 There is no QA tool in `require-dev`, no Docker and no Makefile: kcode
 installs the toolchain pinned in `devkit.php` into `.kcode/` and runs it
 with the configs committed at the root (ADR-011). `require-dev` holds
-only nyholm/psr7, which the suites build messages with.
+nyholm/psr7, which the suites build messages with, and
+kariricode/dependency-injection, the container the guides' examples boot
+(ADR-014).
 
 ```bash
 git clone https://github.com/KaririCode-PHP/framework.git
 cd framework
-composer install     # the runtime and nyholm/psr7, from composer.lock
+composer install     # the runtime and the development packages, from composer.lock
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # cs-check, phpstan, psalm, complexity, the three suites, mutation
 composer security    # validate, audit of both locks, secret scan

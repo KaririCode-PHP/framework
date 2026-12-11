@@ -68,7 +68,8 @@ Level 2 is the target. The controls above map to these tests:
   own; `path()` only joins strings.
 - `composer.lock` is committed, resolved from Packagist with a clean
   Composer home, with no path repository; `require-dev` holds nyholm/psr7,
-  which the suites build messages with, no QA tool.
+  which the suites build messages with, and kariricode/dependency-injection,
+  the container the guides' examples boot (ADR-014), no QA tool.
 - `composer security` validates the manifest and the lock, audits the
   lock and the toolchain lock (`.kcode/composer.lock`) for advisories,
   and scans the tree for secrets (`kcode secret:scan`).

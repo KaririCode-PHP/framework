@@ -6,6 +6,28 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Guides in the kinds of KaririCode Specification 4.5.0 §17.2, indexed in
+  [docs/README.md](docs/README.md#guides): a tutorial
+  ([build your first application](docs/tutorials/first-application.md)),
+  five how-to guides (service providers, the environment, the HTTP
+  pipeline, tests, production with kariricode/runtime) and three
+  explanations (the two-phase boot, failing at boot, what the kernel leaves
+  to the components). Every PHP example in them and in the README asserts
+  what the text says and passes `kcode docs:examples:run` (Devkit,
+  unreleased); those that need packages this one does not install are
+  marked `// illustrative` with the reason (ADR-014).
+
+### Changed
+
+- `require-dev` adds kariricode/dependency-injection ^4.0, the container
+  the guides' examples boot; `require` is unchanged (ADR-014).
+- The README's *Usage* is the smallest application that runs; the
+  production composition root it showed moved to
+  [Serve the application with kariricode/runtime](docs/how-to/serve-with-kariricode-runtime.md).
+  The boot report and path examples are complete programs.
+
 ### Fixed
 
 - The ARFA 1.3 level names in SPEC-001 and the QD-V433 record: level 1 is
