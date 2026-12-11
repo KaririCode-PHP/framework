@@ -455,9 +455,13 @@ final class ArfaConformanceTest extends TestCase
             ['kariricode/dependency-injection', 'kariricode/runtime', 'kariricode/http', 'kariricode/dotenv', 'kariricode/configurator'],
             array_keys((array) self::at($composer, 'suggest')),
         );
-        // The PSR-7 implementation the suites build messages with, never a QA
-        // tool: the toolchain comes from devkit.php (ADR-011).
-        self::assertSame(['nyholm/psr7' => '^1.8.2'], self::at($composer, 'require-dev'));
+        // The PSR-7 implementation the suites build messages with and the
+        // container the guides' examples boot (ADR-014), never a QA tool: the
+        // toolchain comes from devkit.php (ADR-011).
+        self::assertSame(
+            ['kariricode/dependency-injection' => '^4.0', 'nyholm/psr7' => '^1.8.2'],
+            self::at($composer, 'require-dev'),
+        );
     }
 
     #[Test]
@@ -622,7 +626,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(13, $adrs);
+        self::assertCount(14, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

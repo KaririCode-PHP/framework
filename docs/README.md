@@ -1,0 +1,45 @@
+# Documentation
+
+## Guides
+
+The guides follow the four needs of a reader: to learn, to get a task done,
+to understand a design, and to look a fact up. Every PHP example in them runs
+as written, except those marked `// illustrative`, which say what they need.
+
+| Kind | Guide | What it gives you |
+| --- | --- | --- |
+| Tutorial | [Build your first application](tutorials/first-application.md) | A handler, a provider, the boot, a middleware and a server |
+| How-to | [Write a service provider](how-to/write-a-service-provider.md) | Binding, wiring, the errors, deferred providers |
+| How-to | [Choose the environment](how-to/choose-the-environment.md) | `APP_ENV` through a resolver, what fails, `isDebug()` |
+| How-to | [Build the HTTP pipeline](how-to/build-the-http-pipeline.md) | Middleware order, the kernel from the container, errors as responses |
+| How-to | [Test an application](how-to/test-an-application.md) | A fresh boot per test, test doubles, requests in memory |
+| How-to | [Serve the application with kariricode/runtime](how-to/serve-with-kariricode-runtime.md) | The production composition root and worker rules |
+| Explanation | [Why the boot has two phases](explanation/two-phase-boot.md) | Order independence, the enforced rule, failed boots |
+| Explanation | [Why mistakes stop the boot](explanation/fail-at-boot.md) | Failing closed, and messages safe to show |
+| Explanation | [What the kernel leaves to the components](explanation/what-the-kernel-leaves-out.md) | Providers in the components, no global state |
+| Reference | The docblocks of `src/`, published as the API reference of the [KaririCode portal](https://kariricode.org/) | Every public type and member |
+
+## Specification and quality
+
+- [SPEC-001: kariricode/framework 4.1.0](spec/SPEC-001-framework.md)
+- [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md): the quality gates and
+  their latest results
+
+## Architecture decision records
+
+| Record | Decision |
+| --- | --- |
+| [ADR-001](adr/ADR-001-two-phase-boot.md) | Two-phase boot, enforced |
+| [ADR-002](adr/ADR-002-deferred-providers.md) | Deferred providers belong to the container |
+| [ADR-003](adr/ADR-003-dependencies.md) | Dependencies through kariricode/contract, nothing looked up by name |
+| [ADR-004](adr/ADR-004-attribute-discovery.md) | Attribute-driven discovery |
+| [ADR-005](adr/ADR-005-bindable-container.md) | BindableContainer |
+| [ADR-006](adr/ADR-006-http-kernel.md) | The HTTP kernel is a PSR-15 handler built once |
+| [ADR-007](adr/ADR-007-bridges-and-providers-withdrawn.md) | The integration bridges and the framework's providers are withdrawn |
+| [ADR-008](adr/ADR-008-environment-fails-closed.md) | The environment fails closed |
+| [ADR-009](adr/ADR-009-patterns-and-helpers.md) | Patterns, helpers and the test base leave the kernel |
+| [ADR-010](adr/ADR-010-console-and-queue-kernels.md) | The console and queue kernels are withdrawn |
+| [ADR-011](adr/ADR-011-toolchain-through-kcode.md) | Quality gates through KaririCode Devkit |
+| [ADR-012](adr/ADR-012-coded-exceptions.md) | Coded exceptions in FW 9300–9399 |
+| [ADR-013](adr/ADR-013-bootstrappers-withdrawn.md) | The bootstrapper chain is withdrawn |
+| [ADR-014](adr/ADR-014-runnable-guides.md) | Guides whose examples run, with the container they need |
