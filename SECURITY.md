@@ -75,8 +75,9 @@ Level 2 is the target. The controls above map to these tests:
   and scans the tree for secrets (`kcode secret:scan`).
 - `composer sbom` writes a CycloneDX 1.5 document (`kcode sbom`); CI
   keeps it as a build artifact.
-- The toolchain is pinned in `devkit.php`; CI installs kcode 1.3.1 with
-  a verified SHA-256, pins every action by its full commit SHA and runs
+- The toolchain is pinned in `devkit.php`; CI installs kcode 1.3.1 for
+  the gates and 1.6.0 for the documentation examples, each with a
+  verified SHA-256, pins every action by its full commit SHA and runs
   the dependency review on pull requests.
 - Release tags are created by the maintainer (Spec V4.3.3 §32).
 

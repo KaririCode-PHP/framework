@@ -15,7 +15,7 @@ the kernel is and why, but no path for a reader who comes to learn it or to
 get one task done. KaririCode Specification 4.5.0 §17.2 asks for the kinds
 of document Diátaxis names, and §17.3 asks that every PHP example of the
 README and of `docs/` run, after the package's autoloader, as
-`kcode docs:examples:run` (Devkit, unreleased) checks. Measured on this
+`kcode docs:examples:run` (Devkit 1.6.0) checks. Measured on this
 revision, the README's seven examples ran one: the others needed
 `$application` from an earlier block, classes they did not import, or
 components this package does not install (kariricode/configurator, http,
@@ -49,6 +49,9 @@ of which a reader would use.
 - The README's *Usage* is the smallest application that runs; the
   production composition root it showed (configurator, http, runtime,
   tenancy) moves to the how-to guide on kariricode/runtime.
+- CI runs `kcode docs:examples:run` on every push and pull request, in a
+  job that pins Devkit 1.6.0, the first release with the command, by
+  version and SHA-256. The gates keep the Devkit of ADR-011.
 
 ## Consequences
 
@@ -56,7 +59,7 @@ of which a reader would use.
 
 - A reader can paste any runnable example into a project with the same three
   packages and get what the text promises; a change that breaks one fails
-  `kcode docs:examples:run`.
+  `kcode docs:examples:run`, and with it CI.
 - The guides document the boot, the environment and the HTTP kernel with the
   container applications use, not a stand-in.
 
@@ -67,6 +70,8 @@ of which a reader would use.
   which `composer audit` covers like the rest.
 - The examples that need the other components cannot run here; they are
   marked, and the guides keep them out of the runnable path.
+- Until the gates move to Devkit 1.6.0, CI installs two Devkit releases:
+  1.3.1 for the gates and 1.6.0 for the examples.
 
 ## Alternatives Considered
 
