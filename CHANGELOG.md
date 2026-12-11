@@ -15,12 +15,16 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   pipeline, tests, production with kariricode/runtime) and three
   explanations (the two-phase boot, failing at boot, what the kernel leaves
   to the components). Every PHP example in them and in the README asserts
-  what the text says and passes `kcode docs:examples:run` (Devkit,
-  unreleased); those that need packages this one does not install are
+  what the text says and passes `kcode docs:examples:run` (Devkit
+  1.6.0); those that need packages this one does not install are
   marked `// illustrative` with the reason (ADR-014).
 
 ### Changed
 
+- CI runs the PHP examples of the README, the guides and the docblocks
+  with `kcode docs:examples:run`, in a job of its own that pins Devkit
+  1.6.0, the first release with the command, by version and SHA-256; the
+  gates keep Devkit 1.3.1 (ADR-014).
 - `require-dev` adds kariricode/dependency-injection ^4.0, the container
   the guides' examples boot; `require` is unchanged (ADR-014).
 - The README's *Usage* is the smallest application that runs; the
