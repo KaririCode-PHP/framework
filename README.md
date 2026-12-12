@@ -32,6 +32,7 @@ nothing by class name (ADR-003).
 - [Environment](#environment)
 - [HTTP kernel](#http-kernel)
 - [Paths](#paths)
+- [Limits](#limits)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -257,6 +258,14 @@ try {
     assert($exception->getCode() === 9304);
 }
 ```
+
+## Limits
+
+- Attribute discovery of providers is not implemented: providers are listed in code ([ADR-004](docs/adr/ADR-004-attribute-discovery.md), deferred).
+- Middleware cannot be added after the HTTP kernel is built; build another kernel instead ([ADR-006](docs/adr/ADR-006-http-kernel.md)).
+- A boot that failed cannot be retried on the same container (9310): build a new application ([ADR-001](docs/adr/ADR-001-two-phase-boot.md)).
+- The console and queue kernels need their packages installed; no kernel probes for a package it does not depend on ([ADR-010](docs/adr/ADR-010-console-and-queue-kernels.md)).
+- The kernel never reads `getenv()` or `$_ENV`: the environment comes from an `EnvironmentResolver` you bind ([choose the environment](docs/how-to/choose-the-environment.md)).
 
 ## Errors
 
