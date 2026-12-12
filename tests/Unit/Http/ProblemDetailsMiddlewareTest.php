@@ -102,9 +102,21 @@ final class ProblemDetailsMiddlewareTest extends TestCase
         $serverError = new \RuntimeException('Database down.');
 
         $middleware->process(new ServerRequest('GET', '/'), self::throwing(new class ('[APP_2] No such order.') extends \RuntimeException implements NotFound {}));
-        $middleware->process(new ServerRequest('GET', '/'), self::throwing($serverError));
+        $response = $middleware->process(new ServerRequest('GET', '/'), self::throwing($serverError));
 
         self::assertSame([$serverError], $reported->getArrayCopy());
+        self::assertSame('The server could not complete the request.', self::body($response)['detail'], 'debug is off unless asked for');
+    }
+
+    #[Test]
+    public function theBodyKeepsSlashesAndAccentsReadable(): void
+    {
+        $error = new class ('[APP_1] O campo e-mail/telefone é obrigatório.') extends \DomainException implements Validation {};
+
+        $body = (string) self::middleware()->process(new ServerRequest('POST', '/'), self::throwing($error))->getBody();
+
+        self::assertStringContainsString('"about:blank"', $body);
+        self::assertStringContainsString('e-mail/telefone é obrigatório', $body);
     }
 
     #[Test]

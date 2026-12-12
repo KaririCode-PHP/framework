@@ -109,7 +109,7 @@ final readonly class ProblemDetailsMiddleware implements MiddlewareInterface
         $response = $this->responses->createResponse($status, $title)
             ->withHeader('Content-Type', 'application/problem+json')
             ->withBody($this->streams->createStream($body));
-        $delay = $status === 503 && $error instanceof CallNotPermittedException ? $error->retryAfterSeconds : null;
+        $delay = $error instanceof CallNotPermittedException ? $error->retryAfterSeconds : null;
 
         return $delay === null ? $response : $response->withHeader('Retry-After', (string) $delay);
     }
