@@ -31,13 +31,16 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     applying `SkipStage` and returning `Alert`.
   - `Flow\Flow` and `FlowResult`: the canonical execution of ARFA 1.3
     §3.3, whose `$next` carries adaptation to the next input.
+  - `Http\FlowHandler`: a flow as the PSR-15 handler of a route, between
+    a decode closure and an encode closure; every request runs the flow
+    the handler was built with.
   - `Exception\FlowConfigurationException` (Configuration family) for
     setup errors and `Exception\FlowException` (Runtime family) for
     failures while a flow runs, with codes 9330–9361 in block FW: the
     state 9330–9339, the pipeline 9340–9349, the preparation 9350–9359,
     the adaptive control 9360–9369.
   - The guide [Run input through the ARFA flow](docs/how-to/run-input-through-the-arfa-flow.md),
-    the README's *ARFA core* section and SPEC-001 §7.1–§7.5, with
+    the README's *ARFA core* section and SPEC-001 §7.1–§7.6, with
     examples that run, and the explanation
     [The cost of the ARFA core](docs/explanation/the-cost-of-the-arfa-core.md),
     measured with `composer bench` and gated by `kcode perf:cachegrind`

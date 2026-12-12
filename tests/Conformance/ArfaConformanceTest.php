@@ -93,6 +93,7 @@ final class ArfaConformanceTest extends TestCase
     private const array IMMUTABLE_TYPES = [
         'Application/Application.php',
         'Application/BootReport.php',
+        'Http/FlowHandler.php',
         'Http/HttpKernel.php',
         'Http/MiddlewareHandler.php',
         'Adaptive/AdaptationAction.php',
@@ -197,7 +198,7 @@ final class ArfaConformanceTest extends TestCase
             self::assertTrue($type->isFinal() && $type->isReadOnly(), $relative);
         }
 
-        self::assertCount(23, self::IMMUTABLE_TYPES);
+        self::assertCount(24, self::IMMUTABLE_TYPES);
     }
 
     #[Test]

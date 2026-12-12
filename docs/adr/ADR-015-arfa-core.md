@@ -65,6 +65,10 @@ other parts of ARFA exist in their own packages and stay there:
     `AdaptationKind`.
   - `Flow\`: `Flow` (steps 2 to 10 of §3.3) and `FlowResult`, whose
     `$next` carries adaptation forward as a value.
+  - `Http\FlowHandler`: steps 1 and 11 over PSR-15. A decode closure turns
+    the request into the flow's input and an encode closure turns the
+    `FlowResult` into the response, so the protocol stays in closures
+    (P4) and the kernel takes no PSR-17 factory.
 - Stages and phases are closures. A stage needs no interface, and the
   package keeps declaring no contract of its own for components
   (ADR-003); the DPO phases call the attribute processors of the
@@ -104,6 +108,8 @@ other parts of ARFA exist in their own packages and stay there:
   request. No action restores a skipped stage, so a flow kept across
   requests in a worker stays reconfigured; adaptation across requests,
   with a restoring action and hysteresis, belongs to level 3 (§6.4).
+  `FlowHandler` therefore runs the flow it was built with for every
+  request and drops `$next` with the request.
 - Every new type is `@experimental` in 4.2.0: public and documented,
   outside the compatibility promise (Spec 4.6 §32.3) until the API is
   reviewed and promoted to `@api`.
@@ -123,7 +129,7 @@ other parts of ARFA exist in their own packages and stay there:
 
 ### Negative
 
-- The package grows from ten source files to thirty-seven, and is no
+- The package grows from ten source files to thirty-eight, and is no
   longer the kernel alone.
 - The data in a pipeline is dynamically typed: stages receive `mixed`
   and narrow it themselves.

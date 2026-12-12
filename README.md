@@ -72,8 +72,9 @@ nothing by class name (ADR-003).
   encryption (ARFA 1.3 §12.5); `StatePipeline` with
   FailFast, Accumulate and Custom strategies and per-run metrics; the
   `Preparation` gateway that builds a DPO only from validated input;
-  `AdaptiveControl` with operator-written threshold rules; and `Flow`,
-  which runs them in ARFA's order.
+  `AdaptiveControl` with operator-written threshold rules; `Flow`,
+  which runs them in ARFA's order; and `FlowHandler`, which serves a flow
+  as a PSR-15 handler, from the decoded request to the encoded response.
 
 ## Requirements
 
@@ -257,11 +258,17 @@ state through the pipeline and lets the rules reconfigure the next run:
 
 ```php
 use KaririCode\Framework\Flow\Flow;
+use KaririCode\Framework\Flow\FlowResult;
+use KaririCode\Framework\Http\FlowHandler;
 use KaririCode\Framework\Pipeline\Stage;
 use KaririCode\Framework\Pipeline\StatePipeline;
 use KaririCode\Framework\Preparation\Preparation;
 use KaririCode\Framework\Preparation\PreparationError;
 use KaririCode\Framework\State\RetentionPolicy;
+use Nyholm\Psr7\Response;
+use Nyholm\Psr7\ServerRequest;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 
 $flow = new Flow(
     preparation: new Preparation(
@@ -284,6 +291,19 @@ assert($result->run->state->version === 2 && $result->run->state->hasIntactHisto
 
 $rejected = $flow->run(['quantity' => 'four']);
 assert($rejected->isRejected() && $rejected->errors[0]->field === 'quantity');
+
+// one route over HTTP: decode the request, run the flow, encode the result
+$orders = new FlowHandler(
+    flow: $flow,
+    decode: static fn(ServerRequestInterface $request): mixed => $request->getParsedBody(),
+    encode: static fn(FlowResult $result): ResponseInterface => $result->isRejected()
+        ? new Response(422, [], json_encode(array_map(static fn(PreparationError $error): string => $error->message, $result->errors), JSON_THROW_ON_ERROR))
+        : new Response(201, [], json_encode($result->run?->state->data, JSON_THROW_ON_ERROR)),
+);
+
+$created = $orders->handle((new ServerRequest('POST', '/orders'))->withParsedBody(['quantity' => '4']));
+assert($created->getStatusCode() === 201 && (string) $created->getBody() === '{"quantity":4,"total":100}');
+assert($orders->handle((new ServerRequest('POST', '/orders'))->withParsedBody(['quantity' => 'four']))->getStatusCode() === 422);
 ```
 
 Invalid input never becomes state. A stage that throws stops the run
@@ -328,7 +348,7 @@ try {
 - The kernel never reads `getenv()` or `$_ENV`: the environment comes from an `EnvironmentResolver` you bind ([choose the environment](docs/how-to/choose-the-environment.md)).
 - The ARFA core is `@experimental`, outside the compatibility promise until it is reviewed ([ADR-015](docs/adr/ADR-015-arfa-core.md)).
 - Adaptive rules compare one run's metrics, Above or Below a threshold; percentiles and error rates over many requests need a worker runtime (ARFA level 3).
-- At ARFA level 1 a flow's `$next` serves the next input of the same request; no rule brings a skipped stage back, so a flow kept across requests stays reconfigured (ARFA 1.3 §6.4 keeps cross-request adaptation for level 3).
+- At ARFA level 1 a flow's `$next` serves the next input of the same request; no rule brings a skipped stage back, so a flow kept across requests stays reconfigured (ARFA 1.3 §6.4 keeps cross-request adaptation for level 3). `FlowHandler` runs the flow it was built with for every request: the `$next` of one request reaches its encoder and goes no further.
 - Every state serializes its data and hashes it with SHA-256 (ARFA 1.3 invariant I4): the cost grows with the size of the data, about 0.12 ms per state for 130 KB on the CI runner, machine-specific ([measured](docs/explanation/the-cost-of-the-arfa-core.md)).
 - Timestamps have microsecond precision, the finest wall-clock time PHP reads; ARFA 1.3 §4.2.1 asks for nanoseconds.
 - Pipeline data is dynamically typed: a stage receives `mixed` and narrows it.
@@ -369,7 +389,7 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 8 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. The 26 types of the ARFA core are tagged `@experimental`: public and documented, outside the promise, so a minor release may change them and the CHANGELOG says how to upgrade ([ADR-015](docs/adr/ADR-015-arfa-core.md)). Message texts, performance and cache or serialized formats are not part of the promise.
+The 8 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. The 27 types of the ARFA core are tagged `@experimental`: public and documented, outside the promise, so a minor release may change them and the CHANGELOG says how to upgrade ([ADR-015](docs/adr/ADR-015-arfa-core.md)). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
 

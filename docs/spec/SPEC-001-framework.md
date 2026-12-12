@@ -28,6 +28,7 @@ state, the pipeline over it, the DPO gateway and the adaptive rules
 | `Enum\Environment` | local, testing, staging, production; `fromResolver()`, `isDebug()` |
 | `Http\HttpKernel` | PSR-15 handler: the middleware pipeline, built once, in front of a request handler; `fromContainer()` |
 | `Http\MiddlewareHandler` (internal) | one layer of the pipeline |
+| `Http\FlowHandler` | PSR-15 handler of one route: decode closure, `Flow::run()`, encode closure (§7.6) |
 | `Exception\*` | `FrameworkException` marker, `ConfigurationException`, `ProviderException`, `FlowConfigurationException`, `FlowException`, `FrameworkCode` |
 | `State\PayloadState`, `StateTransition`, `TransitionMeta`, `RetentionPolicy`, `RetentionMode`, `HistoryProtection`, `ProcessingError`, `SystemClock` (internal) | ARFA's immutable state, its history, how the history is kept and sealed, its errors and its clock (§7.1) |
 | `Pipeline\StatePipeline`, `Stage`, `ErrorStrategy`, `ErrorAction`, `PipelineRun`, `StageRun`, `StageOutcome` | Algorithm 1 and the measurements of a run (§7.2) |
@@ -234,6 +235,20 @@ when none matched). At level 1, `next` serves the next input of the same
 request: no rule brings a skipped stage back, and adaptation across
 requests is level 3 (ARFA 1.3 §6.4).
 
+### 7.6 FlowHandler (4.2.0, experimental)
+
+`new FlowHandler(flow, decode, encode, metadata = null)` is a PSR-15
+`RequestHandlerInterface`. `handle(request)` calls `decode(request)` for
+the flow's input and, when given, `metadata(request)` for the state's
+metadata, runs `flow->run(input, metadata)` and returns
+`encode(result, request)`. The closures carry the protocol (steps 1 and 11
+of ARFA 1.3 §3.3), so the kernel needs no PSR-17 factory. Every request
+runs the flow the handler was built with; `FlowResult::$next` reaches the
+encoder and is dropped with the request. An encoder that returns no
+`ResponseInterface` is a `TypeError` at the return of `handle()`; the
+flow's own errors (9330, 9332, 9343, 9344, 9350) reach the caller
+unchanged, so the kernel's error middleware maps them.
+
 ## 8. Ecosystem
 
 | Package | Relation |
@@ -306,7 +321,7 @@ Spec V4.3.3 §29.1 through kcode 1.3.1 (ADR-011); the record is
 | L-8 | Pipeline data is dynamically typed: stages narrow `mixed` themselves | — (by design, ADR-015) |
 | L-9 | Every state hashes its data with SHA-256 (invariant I4): the cost grows with the data ([measured](../explanation/the-cost-of-the-arfa-core.md)) | ARFA 1.4, a declared hash |
 | L-10 | Timestamps have microsecond precision; ARFA 1.3 §4.2.1 asks for nanoseconds | — (PHP's wall clock) |
-| L-11 | At level 1, `FlowResult::$next` serves the same request; no rule restores a skipped stage | level 3, with a restoring action |
+| L-11 | At level 1, `FlowResult::$next` serves the same request; no rule restores a skipped stage; `FlowHandler` drops it with the request | level 3, with a restoring action |
 
 ## 12. Errata
 
