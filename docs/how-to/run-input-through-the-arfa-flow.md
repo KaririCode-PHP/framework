@@ -55,6 +55,57 @@ Version 1 has no transition, so keep the first state to go back to it.
 When the history holds personal data, drop it with `withoutHistory()` once
 it is no longer needed.
 
+### Seal personal data and fix the time
+
+ARFA 1.3 §12.5 asks for the sensitive fields of a history to be encrypted.
+`sealedWith()` gives a policy your own seal and unseal functions: the
+history keeps every snapshot sealed, and `revertTo()` and
+`hasIntactHistory()` open it again. Timestamps come from a PSR-20 clock;
+pass one to make them exact in tests and replays.
+
+```php
+use KaririCode\Framework\State\HistoryProtection;
+use KaririCode\Framework\State\PayloadState;
+use KaririCode\Framework\State\RetentionPolicy;
+use Psr\Clock\ClockInterface;
+
+$key = sodium_crypto_secretbox_keygen(); // a key per customer lets you shred that customer's histories
+$encrypt = static function (string $plain) use ($key): string {
+    $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+
+    return $nonce . sodium_crypto_secretbox($plain, $nonce, $key);
+};
+$decrypt = static function (string $sealed) use ($key): string {
+    $nonce = substr($sealed, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $plain = sodium_crypto_secretbox_open(substr($sealed, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $nonce, $key);
+    assert(is_string($plain));
+
+    return $plain;
+};
+$sealing = RetentionPolicy::full()->sealedWith(new HistoryProtection(
+    seal: static fn(array $data): array => array_replace($data, ['email' => $encrypt($data['email'])]),
+    unseal: static fn(array $data): array => array_replace($data, ['email' => $decrypt($data['email'])]),
+));
+$clock = new class implements ClockInterface {
+    public function now(): DateTimeImmutable
+    {
+        return new DateTimeImmutable('2026-12-12T10:00:00+00:00');
+    }
+};
+
+$signUp = PayloadState::create(data: ['email' => 'ana@example.com', 'plan' => 'free'], retention: $sealing, clock: $clock);
+$upgraded = $signUp->transform(static fn(array $data): array => array_replace($data, ['plan' => 'pro']));
+
+assert($upgraded->history[0]->snapshot['email'] !== 'ana@example.com'); // kept encrypted
+assert($upgraded->hasIntactHistory());                                    // opened to be checked
+assert($upgraded->revertTo(2)?->data === ['email' => 'ana@example.com', 'plan' => 'pro']);
+assert($upgraded->timestamp === 1_797_069_600_000_000_000);              // nanoseconds since the epoch
+```
+
+`unseal` must give back the bytes the data had: `array_replace()` keeps
+the order of the keys, where `+` moves the replaced key to the front and
+breaks the hash check. Without a clock, a state reads the system clock.
+
 ## 2. Run stages in a pipeline
 
 A stage is a name and a closure. `Stage::data()` receives the data and
@@ -218,5 +269,7 @@ rules over many requests need a worker runtime (level 3).
 - [ADR-015: the kernel implements the ARFA 1.3 Core](../adr/ADR-015-arfa-core.md)
 - [SPEC-001 §6 and §7.1 to §7.5](../spec/SPEC-001-framework.md): the
   types, their rules and their error codes
+- [The cost of the ARFA core](../explanation/the-cost-of-the-arfa-core.md):
+  what the state, its hash and its history cost, measured
 - ARFA 1.3 §3.3 (the execution), §4 (state and pipeline), §5 (DPO) and §9
   (adaptive control), in [KaririCode-PHP/specification](https://github.com/KaririCode-PHP/specification/tree/main/arfa)

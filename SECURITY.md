@@ -49,7 +49,7 @@ request ─► runtime ─► HttpKernel ─► middleware … ─► request ha
 | Invalid input reaching domain types or the state | `Preparation` transforms and constructs the DPO only when validation returned no error; a rejected input creates no state; a validation phase that returns anything else stops with 9350 | the phases' rules are the application's | V2.2.1 |
 | A failed stage taken for a result | `StatePipeline` fails fast by default (9343, the error in the state); collecting errors is an explicit strategy; an `Error` always reaches the caller | under Accumulate the caller must read `$state->errors` | V16.5.3 |
 | State tampered with or changed in place | `PayloadState` is immutable and hashes every version; `hasIntactHistory()` detects a snapshot changed after it was recorded | objects inside the data must be readonly to be protected | V15.4 |
-| Personal data kept in the history | retention policies bound the history; `withoutHistory()` purges it | snapshots are whole copies of the data | — (ARFA 1.3 §12.5) |
+| Personal data kept in the history | `RetentionPolicy::sealedWith()` stores snapshots sealed by the application's encryption; retention policies bound the history; `withoutHistory()` purges it; a key per entity shreds its histories | the seal's fields and keys are the application's; an unsealed policy keeps whole copies of the data | V14.2.4 (ARFA 1.3 §12.5) |
 
 ## ASVS 5.0
 
@@ -62,7 +62,7 @@ Level 2 is the target. The controls above map to these tests:
 | Kernel services checked at boot; exceptions unchanged | `HttpKernelTest` |
 | No values, paths or nested messages in messages | `ExceptionsTest`, `ApplicationTest` |
 | Nothing probed by class name; no static state | the conformance rules (`noDuckTypingOrDebuggingCallsRemain`, `noTypeKeepsMutableStaticState`, `servicesKeepNoMutableStateOutsideTheDocumentedExceptions`) |
-| Input validated before use; failures fail closed; immutable, hashed state | `PreparationTest`, `StatePipelineTest`, `PayloadStateTest`, `FlowTest` (the `fail-closed` group) |
+| Input validated before use; failures fail closed; immutable, hashed state; sealed history | `PreparationTest`, `StatePipelineTest`, `PayloadStateTest`, `FlowTest` (the `fail-closed` group) |
 | No secrets committed | `kcode secret:scan` and its self-test |
 
 ## Supply Chain

@@ -67,7 +67,9 @@ nothing by class name (ADR-003).
 - **Coded exceptions**: block FW 9300–9399 on kariricode/exception
   (ADR-012).
 - **The ARFA 1.3 Core** (experimental, ADR-015): `PayloadState` with
-  versions, retention and a SHA-256 hash chain; `StatePipeline` with
+  versions, retention, a SHA-256 hash chain, timestamps from a PSR-20
+  clock and history snapshots sealed by the application's own
+  encryption (ARFA 1.3 §12.5); `StatePipeline` with
   FailFast, Accumulate and Custom strategies and per-run metrics; the
   `Preparation` gateway that builds a DPO only from validated input;
   `AdaptiveControl` with operator-written threshold rules; and `Flow`,
@@ -286,8 +288,14 @@ assert($rejected->isRejected() && $rejected->errors[0]->field === 'quantity');
 
 Invalid input never becomes state. A stage that throws stops the run
 with 9343 by default, the error kept in the state; `ErrorStrategy::Accumulate`
-collects the errors and runs on. [Run input through the ARFA flow](docs/how-to/run-input-through-the-arfa-flow.md)
-covers state, retention, strategies, the DPO phases and adaptive rules.
+collects the errors and runs on. Timestamps are nanoseconds since the Unix
+epoch from the PSR-20 clock a flow or a state is given, the system clock by
+default. A retention policy keeps every transition unless you choose
+otherwise, and `sealedWith()` encrypts what it keeps with functions you
+supply. [Run input through the ARFA flow](docs/how-to/run-input-through-the-arfa-flow.md)
+covers state, retention, sealing, the clock, strategies, the DPO phases and
+adaptive rules; [The cost of the ARFA core](docs/explanation/the-cost-of-the-arfa-core.md)
+measures what the state and its hashes cost.
 
 ## Paths
 
@@ -320,6 +328,9 @@ try {
 - The kernel never reads `getenv()` or `$_ENV`: the environment comes from an `EnvironmentResolver` you bind ([choose the environment](docs/how-to/choose-the-environment.md)).
 - The ARFA core is `@experimental`, outside the compatibility promise until it is reviewed ([ADR-015](docs/adr/ADR-015-arfa-core.md)).
 - Adaptive rules compare one run's metrics, Above or Below a threshold; percentiles and error rates over many requests need a worker runtime (ARFA level 3).
+- At ARFA level 1 a flow's `$next` serves the next input of the same request; no rule brings a skipped stage back, so a flow kept across requests stays reconfigured (ARFA 1.3 §6.4 keeps cross-request adaptation for level 3).
+- Every state hashes its data with SHA-256 (ARFA 1.3 invariant I4): the cost grows with the size of the data, about 0.6 ms per state for 130 KB on the machine [measured](docs/explanation/the-cost-of-the-arfa-core.md).
+- Timestamps have microsecond precision, the finest wall-clock time PHP reads; ARFA 1.3 §4.2.1 asks for nanoseconds.
 - Pipeline data is dynamically typed: a stage receives `mixed` and narrows it.
 
 ## Errors
@@ -334,12 +345,12 @@ try {
 | 9311 | ConfigurationException | a service was resolved while providers registered |
 | 9312, 9313 | ProviderException | a provider threw while registering or booting |
 | 9320–9322 | ConfigurationException | the kernel's handler or middleware is of the wrong kind or cannot be resolved |
-| 9330, 9331 | ConfigurationException | state metadata that is not a map of scalars; a bounded retention below one |
+| 9330, 9331 | FlowConfigurationException | state metadata that is not a map of scalars; a bounded retention below one |
 | 9332 | FlowException | the state's data does not serialize, so it has no hash |
-| 9340–9342, 9345 | ConfigurationException | a stage name outside the alphabet, a stage listed twice, an error handler for the wrong strategy, a skipped stage the pipeline does not have |
+| 9340–9342, 9345 | FlowConfigurationException | a stage name outside the alphabet, a stage listed twice, an error handler for the wrong strategy, a skipped stage the pipeline does not have |
 | 9343, 9344 | FlowException | a stage failed and the strategy halted (the state is in the exception); a stage returned no state |
 | 9350 | FlowException | the validation phase returned something other than a list of PreparationError |
-| 9360, 9361 | ConfigurationException | a malformed threshold rule; more than 32 rules |
+| 9360, 9361 | FlowConfigurationException | a malformed threshold rule; more than 32 rules |
 
 Every exception implements `FrameworkException` and carries a
 `FrameworkCode` in `$errorCode`; messages name variables, classes and
@@ -358,7 +369,7 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 8 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 2 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. The 23 types of the ARFA core are tagged `@experimental`: public and documented, outside the promise, so a minor release may change them and the CHANGELOG says how to upgrade ([ADR-015](docs/adr/ADR-015-arfa-core.md)). Message texts, performance and cache or serialized formats are not part of the promise.
+The 8 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. The 26 types of the ARFA core are tagged `@experimental`: public and documented, outside the promise, so a minor release may change them and the CHANGELOG says how to upgrade ([ADR-015](docs/adr/ADR-015-arfa-core.md)). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
 
@@ -384,6 +395,8 @@ kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # style, PHPStan, Psalm, complexity, the three suites, mutation
 composer security    # validate, audit of both locks, secret scan
 composer sbom        # CycloneDX 1.5 to sbom.cdx.json
+composer bench       # timings of the ARFA core on this machine
+composer perf-cachegrind  # its instructions against the baseline, where Valgrind is installed
 ```
 
 | Gate | Result |
@@ -392,6 +405,7 @@ composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
 | Mutation testing | MSI recorded in [QD-V433](docs/quality/QD-V433-COMPLIANCE.md) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
+| Performance | `kcode perf:audit` (Spec 4.6 §13.3); the instructions of the ARFA core against [a baseline](tools/quality/devkit-instructions.json) (§13.4) |
 | End to end | booted with kariricode/dependency-injection and the tenancy, runtime and circuit-breaker providers, served over HTTP by kariricode/runtime (QD-V433 §2) |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are

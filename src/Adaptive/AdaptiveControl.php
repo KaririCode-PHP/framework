@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Adaptive;
 
-use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Pipeline\PipelineRun;
 use KaririCode\Framework\Pipeline\StatePipeline;
 
@@ -57,16 +57,16 @@ final readonly class AdaptiveControl
     /**
      * @param array<mixed> $rules evaluated in this order
      *
-     * @throws ConfigurationException 9360 for an entry that is no ThresholdRule, 9361 for more than MAX_RULES
+     * @throws FlowConfigurationException 9360 for an entry that is no ThresholdRule, 9361 for more than MAX_RULES
      */
     public function __construct(array $rules)
     {
         if (count($rules) > self::MAX_RULES) {
-            throw ConfigurationException::tooManyRules(self::MAX_RULES);
+            throw FlowConfigurationException::tooManyRules(self::MAX_RULES);
         }
 
         $this->rules = array_map(
-            static fn(mixed $rule): ThresholdRule => $rule instanceof ThresholdRule ? $rule : throw ConfigurationException::invalidRule(),
+            static fn(mixed $rule): ThresholdRule => $rule instanceof ThresholdRule ? $rule : throw FlowConfigurationException::invalidRule(),
             array_values($rules),
         );
     }
@@ -78,7 +78,8 @@ final readonly class AdaptiveControl
      */
     public function evaluate(PipelineRun $run): array
     {
-        $matched = array_filter($this->rules, static fn(ThresholdRule $rule): bool => $rule->matches($run));
+        $metrics = $run->metrics();
+        $matched = array_filter($this->rules, static fn(ThresholdRule $rule): bool => $rule->holds($metrics));
 
         return array_values(array_map(static fn(ThresholdRule $rule): AdaptationAction => $rule->action, $matched));
     }
@@ -89,7 +90,7 @@ final readonly class AdaptiveControl
      *
      * @param list<AdaptationAction> $actions
      *
-     * @throws ConfigurationException 9345 for a SkipStage action on a stage the pipeline does not have
+     * @throws FlowConfigurationException 9345 for a SkipStage action on a stage the pipeline does not have
      */
     public function adapt(StatePipeline $pipeline, array $actions): StatePipeline
     {

@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Tests\Unit\State;
 
-use KaririCode\Framework\Exception\ConfigurationException;
+use DateTimeImmutable;
+use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Exception\FlowException;
 use KaririCode\Framework\Exception\FrameworkCode;
+use KaririCode\Framework\State\HistoryProtection;
 use KaririCode\Framework\State\PayloadState;
 use KaririCode\Framework\State\ProcessingError;
 use KaririCode\Framework\State\RetentionMode;
 use KaririCode\Framework\State\RetentionPolicy;
 use KaririCode\Framework\State\StateTransition;
+use KaririCode\Framework\State\SystemClock;
+use KaririCode\Framework\State\TransitionMeta;
+use KaririCode\Framework\Tests\Support\FrozenClock;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -22,6 +27,9 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(StateTransition::class)]
 #[CoversClass(RetentionPolicy::class)]
 #[CoversClass(ProcessingError::class)]
+#[CoversClass(SystemClock::class)]
+#[CoversClass(TransitionMeta::class)]
+#[CoversClass(HistoryProtection::class)]
 final class PayloadStateTest extends TestCase
 {
     // ── Creation ─────────────────────────────────────────────────────────
@@ -51,7 +59,7 @@ final class PayloadStateTest extends TestCase
         try {
             PayloadState::create(data: 1, metadata: $metadata);
             self::fail('The metadata was accepted.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::InvalidMetadata, $error->errorCode);
             self::assertSame('[FW_9330] The metadata entry ' . $entry . ' needs a non-empty string key and a scalar or null value.', $error->getMessage());
         }
@@ -171,6 +179,7 @@ final class PayloadStateTest extends TestCase
         $forged = new StateTransition(version: 3, timestamp: 1, inputHash: str_repeat('0', 64), outputHash: hash('sha256', serialize(3)), snapshot: 3);
         $broken = (new \ReflectionClass(PayloadState::class))->newInstanceWithoutConstructor();
         (new \ReflectionProperty(PayloadState::class, 'history'))->setValue($broken, [$state->history[0], $forged]);
+        (new \ReflectionProperty(PayloadState::class, 'retention'))->setValue($broken, $state->retention);
         (new \ReflectionProperty(PayloadState::class, 'version'))->setValue($broken, 3);
         (new \ReflectionProperty(PayloadState::class, 'hash'))->setValue($broken, $state->hash);
 
@@ -184,6 +193,7 @@ final class PayloadStateTest extends TestCase
         $state = PayloadState::create(data: 1)->transform(static fn(int $n): int => $n + 1);
         $broken = (new \ReflectionClass(PayloadState::class))->newInstanceWithoutConstructor();
         (new \ReflectionProperty(PayloadState::class, 'history'))->setValue($broken, $state->history);
+        (new \ReflectionProperty(PayloadState::class, 'retention'))->setValue($broken, $state->retention);
         (new \ReflectionProperty(PayloadState::class, 'version'))->setValue($broken, 2);
         (new \ReflectionProperty(PayloadState::class, 'hash'))->setValue($broken, str_repeat('f', 64));
 
@@ -345,7 +355,7 @@ final class PayloadStateTest extends TestCase
         try {
             RetentionPolicy::bounded($last);
             self::fail('The bound was accepted.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::InvalidRetention, $error->errorCode);
         }
     }
@@ -374,7 +384,7 @@ final class PayloadStateTest extends TestCase
     #[Test]
     public function sampledRetentionKeepsWhatThePredicateAccepts(): void
     {
-        $policy = RetentionPolicy::sampled(static fn(StateTransition $transition): bool => $transition->version % 2 === 0);
+        $policy = RetentionPolicy::sampled(static fn(TransitionMeta $meta): bool => $meta->version % 2 === 0);
         $state = PayloadState::create(data: 0, retention: $policy);
 
         for ($i = 1; $i <= 4; ++$i) {
@@ -394,5 +404,143 @@ final class PayloadStateTest extends TestCase
         self::assertSame(RetentionMode::Full, $policy->mode);
         self::assertSame(0, $policy->limit);
         self::assertNull($policy->keep);
+    }
+
+    #[Test]
+    public function theSampledPredicateSeesTheVersionTheTimeAndWhetherItIsAReversionOnly(): void
+    {
+        /** @var \ArrayObject<int, array{int, int, bool}> $seen */
+        $seen = new \ArrayObject();
+        $policy = RetentionPolicy::sampled(static function (TransitionMeta $meta) use ($seen): bool {
+            $seen[] = [$meta->version, $meta->timestamp, $meta->isRevert];
+
+            return true;
+        });
+        $state = PayloadState::create(data: 1, retention: $policy, clock: self::clock())->transform(static fn(int $n): int => $n + 1);
+        $state->revertTo(2);
+
+        self::assertSame([[2, self::EPOCH_NS, false], [3, self::EPOCH_NS, true]], $seen->getArrayCopy());
+    }
+
+    // ── Time ─────────────────────────────────────────────────────────────
+
+    #[Test]
+    public function timestampsAreNanosecondsSinceTheEpochFromTheClock(): void
+    {
+        $clock = new FrozenClock(new DateTimeImmutable('2026-12-12T10:00:00.123456+00:00'));
+        $state = PayloadState::create(data: 1, clock: $clock);
+        $next = $state->transform(static fn(int $n): int => $n + 1);
+
+        self::assertSame(1_797_069_600_123_456_000, $state->timestamp);
+        self::assertSame(1_797_069_600_123_456_000, $next->timestamp);
+        self::assertSame(1_797_069_600_123_456_000, $next->history[0]->timestamp);
+    }
+
+    #[Test]
+    public function everySuccessorReadsTheClockTheFirstVersionWasGiven(): void
+    {
+        $state = PayloadState::create(data: 1, clock: self::clock())->transform(static fn(int $n): int => $n + 1);
+        $later = $state->withError(new ProcessingError(stage: 'audit', type: 'RuntimeException', code: 0, message: 'x'))->withoutHistory()->transform(static fn(int $n): int => $n + 1);
+
+        self::assertSame(self::EPOCH_NS, $state->timestamp);
+        self::assertSame(self::EPOCH_NS, $later->timestamp);
+        self::assertSame(self::EPOCH_NS, $state->revertTo(2)?->timestamp);
+    }
+
+    #[Test]
+    public function withoutAClockAStateReadsTheSystemClock(): void
+    {
+        $before = (int) (microtime(true) * 1_000_000) * 1000;
+        $state = PayloadState::create(data: 1);
+        $after = (int) (microtime(true) * 1_000_000) * 1000;
+
+        self::assertGreaterThanOrEqual($before - 1_000_000, $state->timestamp);
+        self::assertLessThanOrEqual($after + 1_000_000, $state->timestamp);
+        self::assertGreaterThanOrEqual($state->timestamp, $state->transform(static fn(int $n): int => $n + 1)->timestamp);
+    }
+
+    // ── Sealed history ───────────────────────────────────────────────────
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aSealingPolicyKeepsSnapshotsSealedAndOpensThemToRevertAndToVerify(): void
+    {
+        $policy = RetentionPolicy::full()->sealedWith(self::reversal());
+        $v1 = PayloadState::create(data: ['email' => 'ana@example.com', 'total' => 1], retention: $policy);
+        $v2 = $v1->transform(static fn(array $d): array => array_replace($d, ['total' => 2]));
+        $v3 = $v2->transform(static fn(array $d): array => array_replace($d, ['email' => 'bia@example.com']));
+
+        self::assertSame(['email' => 'moc.elpmaxe@ana', 'total' => 2], $v3->history[0]->snapshot);
+        self::assertSame(['email' => 'moc.elpmaxe@aib', 'total' => 2], $v3->history[1]->snapshot);
+        self::assertSame($v2->hash, $v3->history[0]->outputHash);
+        self::assertTrue($v3->hasIntactHistory());
+        self::assertSame(['email' => 'ana@example.com', 'total' => 2], $v3->revertTo(2)?->data);
+        self::assertSame(['email' => 'ana@example.com', 'total' => 2], $v3->retention->open($v3->history[0]->snapshot));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aSnapshotThatDoesNotOpenToItsDataBreaksTheChain(): void
+    {
+        $leaky = new HistoryProtection(
+            seal: static fn(array $d): array => array_replace($d, ['email' => self::reversed($d['email'])]),
+            unseal: static fn(array $d): array => $d,
+        );
+        $state = PayloadState::create(data: ['email' => 'ana@example.com'], retention: RetentionPolicy::full()->sealedWith($leaky))->transform(static fn(array $d): array => $d + ['n' => 1]);
+
+        self::assertFalse($state->hasIntactHistory());
+    }
+
+    #[Test]
+    public function boundedAndSampledPoliciesSealWhatTheyKeep(): void
+    {
+        $protection = self::reversal();
+
+        foreach ([RetentionPolicy::bounded(1)->sealedWith($protection), RetentionPolicy::sampled(static fn(TransitionMeta $meta): bool => true)->sealedWith($protection)] as $policy) {
+            $state = PayloadState::create(data: ['email' => 'ana@example.com'], retention: $policy)->transform(static fn(array $d): array => $d + ['n' => 1]);
+
+            self::assertSame(['email' => 'moc.elpmaxe@ana', 'n' => 1], $state->history[0]->snapshot);
+            self::assertTrue($state->hasIntactHistory());
+        }
+    }
+
+    #[Test]
+    public function sealingKeepsTheModeTheLimitAndThePredicate(): void
+    {
+        $keep = static fn(TransitionMeta $meta): bool => true;
+        $protection = self::reversal();
+        $sampled = RetentionPolicy::sampled($keep)->sealedWith($protection);
+
+        self::assertSame(RetentionMode::Sampled, $sampled->mode);
+        self::assertSame($keep, $sampled->keep);
+        self::assertSame($protection, $sampled->protection);
+        self::assertSame(3, RetentionPolicy::bounded(3)->sealedWith($protection)->limit);
+        self::assertNull(RetentionPolicy::full()->protection);
+        self::assertSame('as kept', RetentionPolicy::full()->open('as kept'));
+        self::assertSame([], RetentionPolicy::disabled()->sealedWith($protection)->retain([], new StateTransition(version: 2, timestamp: 1, inputHash: 'a', outputHash: 'b', snapshot: ['email' => 'x'])));
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────
+
+    /** 2001-09-09T01:46:40Z, the Unix time 1,000,000,000, in nanoseconds. */
+    private const int EPOCH_NS = 1_000_000_000_000_000_000;
+
+    private static function clock(): FrozenClock
+    {
+        return new FrozenClock(new DateTimeImmutable('@1000000000'));
+    }
+
+    private static function reversed(mixed $text): string
+    {
+        return is_string($text) ? strrev($text) : '';
+    }
+
+    /** A reversible seal of the suites: the email reversed in place, the key order kept. */
+    private static function reversal(): HistoryProtection
+    {
+        return new HistoryProtection(
+            seal: static fn(array $d): array => array_replace($d, ['email' => self::reversed($d['email'])]),
+            unseal: static fn(array $d): array => array_replace($d, ['email' => self::reversed($d['email'])]),
+        );
     }
 }

@@ -10,6 +10,7 @@ use KaririCode\Contract\Exception\ContainerFailure;
 use KaririCode\Contract\Exception\Runtime;
 use KaririCode\Exception\ErrorCodeTable;
 use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Exception\FlowException;
 use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Exception\FrameworkException;
@@ -22,6 +23,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ConfigurationException::class)]
 #[CoversClass(ProviderException::class)]
+#[CoversClass(FlowConfigurationException::class)]
 #[CoversClass(FlowException::class)]
 #[CoversClass(FrameworkCode::class)]
 final class ExceptionsTest extends TestCase
@@ -106,12 +108,12 @@ final class ExceptionsTest extends TestCase
             'The middleware "cors" could not be resolved from the container.',
         ];
         yield 'metadata' => [
-            static fn(): FrameworkException => ConfigurationException::invalidMetadata('user'),
+            static fn(): FrameworkException => FlowConfigurationException::invalidMetadata('user'),
             FrameworkCode::InvalidMetadata, Configuration::class,
             'The metadata entry "user" needs a non-empty string key and a scalar or null value.',
         ];
         yield 'a retention bound' => [
-            static fn(): FrameworkException => ConfigurationException::invalidRetention(),
+            static fn(): FrameworkException => FlowConfigurationException::invalidRetention(),
             FrameworkCode::InvalidRetention, Configuration::class,
             'A bounded retention policy keeps at least one transition.',
         ];
@@ -121,17 +123,17 @@ final class ExceptionsTest extends TestCase
             'The data of a state must serialize for its SHA-256 hash (ARFA 1.3 invariant I4); keep closures and resources out of it.',
         ];
         yield 'a stage name' => [
-            static fn(): FrameworkException => ConfigurationException::invalidStageName(),
+            static fn(): FrameworkException => FlowConfigurationException::invalidStageName(),
             FrameworkCode::InvalidStageName, Configuration::class,
             'A stage name is 1 to 64 lowercase letters, digits, ".", "_" or "-", and starts with a letter or a digit.',
         ];
         yield 'a stage listed twice' => [
-            static fn(): FrameworkException => ConfigurationException::duplicateStage('total'),
+            static fn(): FrameworkException => FlowConfigurationException::duplicateStage('total'),
             FrameworkCode::DuplicateStage, Configuration::class,
             'The stage "total" is listed twice; each stage runs once per pipeline run.',
         ];
         yield 'a handler for the wrong strategy' => [
-            static fn(): FrameworkException => ConfigurationException::errorHandlerMismatch(),
+            static fn(): FrameworkException => FlowConfigurationException::errorHandlerMismatch(),
             FrameworkCode::ErrorHandlerMismatch, Configuration::class,
             'The Custom error strategy needs a handler, and the FailFast and Accumulate strategies take none.',
         ];
@@ -146,7 +148,7 @@ final class ExceptionsTest extends TestCase
             'The stage "audit" returned null, not a KaririCode\Framework\State\PayloadState.',
         ];
         yield 'a stage the pipeline does not have' => [
-            static fn(): FrameworkException => ConfigurationException::unknownStage('totl'),
+            static fn(): FrameworkException => FlowConfigurationException::unknownStage('totl'),
             FrameworkCode::UnknownStage, Configuration::class,
             'The pipeline has no stage "totl" to skip.',
         ];
@@ -156,12 +158,12 @@ final class ExceptionsTest extends TestCase
             'The validation phase returns a list of KaririCode\Framework\Preparation\PreparationError, not bool.',
         ];
         yield 'a malformed rule' => [
-            static fn(): FrameworkException => ConfigurationException::invalidRule(),
+            static fn(): FrameworkException => FlowConfigurationException::invalidRule(),
             FrameworkCode::InvalidRule, Configuration::class,
             'A threshold rule names a metric of ARFA 1.3 §9.2 that a pipeline run reports, and a finite threshold.',
         ];
         yield 'too many rules' => [
-            static fn(): FrameworkException => ConfigurationException::tooManyRules(32),
+            static fn(): FrameworkException => FlowConfigurationException::tooManyRules(32),
             FrameworkCode::TooManyRules, Configuration::class,
             'Adaptive control evaluates at most 32 rules after each run, so its cost per run stays bounded.',
         ];

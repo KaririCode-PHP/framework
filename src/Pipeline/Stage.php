@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Pipeline;
 
 use Closure;
-use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\State\PayloadState;
 
 // ── Pipeline: Stage ──────────────────────────────────────────────────
@@ -53,7 +53,7 @@ final readonly class Stage
     /**
      * @param Closure(PayloadState): mixed $step receives the state and returns the next one
      *
-     * @throws ConfigurationException 9340 for a name outside the alphabet
+     * @throws FlowConfigurationException 9340 for a name outside the alphabet
      */
     public static function state(string $name, Closure $step): self
     {
@@ -63,16 +63,16 @@ final readonly class Stage
     /**
      * @param Closure $transform fn(mixed $data): mixed, receives the data and returns the next data
      *
-     * @throws ConfigurationException 9340 for a name outside the alphabet
+     * @throws FlowConfigurationException 9340 for a name outside the alphabet
      */
     public static function data(string $name, Closure $transform): self
     {
         return new self(self::name($name), static fn(PayloadState $state): PayloadState => $state->transform($transform));
     }
 
-    /** @throws ConfigurationException 9340 */
+    /** @throws FlowConfigurationException 9340 */
     private static function name(string $name): string
     {
-        return preg_match(self::NAME, $name) === 1 ? $name : throw ConfigurationException::invalidStageName();
+        return preg_match(self::NAME, $name) === 1 ? $name : throw FlowConfigurationException::invalidStageName();
     }
 }

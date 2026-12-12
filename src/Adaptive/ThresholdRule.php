@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Adaptive;
 
-use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Pipeline\PipelineRun;
 
 // ── Adaptive: ThresholdRule ──────────────────────────────────────────
@@ -46,7 +46,7 @@ final readonly class ThresholdRule
 {
     private const string METRIC = '/\A(?:pipeline\.(?:duration|state\.version|errors\.count)|processor\.[a-z0-9][a-z0-9._-]{0,63}\.(?:duration|success|failure))\z/';
 
-    /** @throws ConfigurationException 9360 for a metric no run reports or a threshold that is not finite */
+    /** @throws FlowConfigurationException 9360 for a metric no run reports or a threshold that is not finite */
     public function __construct(
         public string $metric,
         public Comparison $comparison,
@@ -54,13 +54,25 @@ final readonly class ThresholdRule
         public AdaptationAction $action,
     ) {
         if (preg_match(self::METRIC, $metric) !== 1 || !is_finite($threshold)) {
-            throw ConfigurationException::invalidRule();
+            throw FlowConfigurationException::invalidRule();
         }
     }
 
     public function matches(PipelineRun $run): bool
     {
-        $value = $run->metric($this->metric);
+        return $this->holds($run->metrics());
+    }
+
+    /**
+     * Whether the rule holds for a run's metrics, listed as
+     * PipelineRun::metrics() lists them; a metric the run lacks holds
+     * nothing.
+     *
+     * @param array<string, float> $metrics
+     */
+    public function holds(array $metrics): bool
+    {
+        $value = $metrics[$this->metric] ?? null;
 
         return $value !== null && $this->comparison->holds(value: $value, threshold: $this->threshold);
     }

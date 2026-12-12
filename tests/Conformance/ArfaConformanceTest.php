@@ -40,7 +40,7 @@ final class ArfaConformanceTest extends TestCase
     private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
 
     /** The concrete exceptions of the package, each built by named constructors only. */
-    private const array EXCEPTIONS = ['ConfigurationException', 'ProviderException', 'FlowException'];
+    private const array EXCEPTIONS = ['ConfigurationException', 'ProviderException', 'FlowConfigurationException', 'FlowException'];
 
     /**
      * Spec V4.3.3 §12: no mutable service state, except the flag that
@@ -107,22 +107,27 @@ final class ArfaConformanceTest extends TestCase
         'Preparation/Preparation.php',
         'Preparation/PreparationError.php',
         'Preparation/PreparationResult.php',
+        'State/HistoryProtection.php',
         'State/PayloadState.php',
         'State/ProcessingError.php',
         'State/RetentionPolicy.php',
         'State/StateTransition.php',
+        'State/SystemClock.php',
+        'State/TransitionMeta.php',
     ];
 
     /**
      * Where each namespace from outside the package may be imported (§31):
      * the DI contracts where providers boot and the kernel resolves its
      * services, the environment contract in Environment, kariricode/exception
-     * in the exceptions, PSR-7 and PSR-15 in the HTTP kernel.
+     * in the exceptions, PSR-7 and PSR-15 in the HTTP kernel, and PSR-20
+     * where the ARFA core reads time.
      */
     private const array IMPORTS = [
         'KaririCode\\Contract\\DI' => ['Application/', 'Http/HttpKernel.php'],
         'KaririCode\\Contract\\Environment' => ['Enum/Environment.php'],
         'KaririCode\\Exception' => ['Exception/'],
+        'Psr\\Clock' => ['State/PayloadState.php', 'State/SystemClock.php', 'Flow/Flow.php'],
         'Psr\\Http' => ['Http/'],
     ];
 
@@ -192,7 +197,7 @@ final class ArfaConformanceTest extends TestCase
             self::assertTrue($type->isFinal() && $type->isReadOnly(), $relative);
         }
 
-        self::assertCount(20, self::IMMUTABLE_TYPES);
+        self::assertCount(23, self::IMMUTABLE_TYPES);
     }
 
     #[Test]
@@ -473,14 +478,16 @@ final class ArfaConformanceTest extends TestCase
             'Spec V4.3.3 E-044 and gate G4',
         );
 
-        // Spec V4.3.3 §31: PHP, the integrator packages and the PSR
-        // interfaces the HTTP kernel speaks. No KaririCode component is
-        // required: each ships its own provider (ADR-003, ADR-007).
+        // Spec V4.3.3 §31: PHP, the integrator packages, the PSR interfaces
+        // the HTTP kernel speaks and the PSR-20 clock of the ARFA core. No
+        // KaririCode component is required: each ships its own provider
+        // (ADR-003, ADR-007, ADR-015).
         self::assertSame(
             [
                 'php' => '^8.4',
                 'kariricode/contract' => '^2.12',
                 'kariricode/exception' => '^2.0.3',
+                'psr/clock' => '^1.0',
                 'psr/http-message' => '^2.0',
                 'psr/http-server-handler' => '^1.0',
                 'psr/http-server-middleware' => '^1.0',

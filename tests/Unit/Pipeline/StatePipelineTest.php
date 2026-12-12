@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Tests\Unit\Pipeline;
 
-use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Exception\FlowException;
 use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Pipeline\ErrorAction;
@@ -240,7 +240,7 @@ final class StatePipelineTest extends TestCase
         try {
             new StatePipeline([Stage::data('total', static fn(int $n): int => $n), Stage::data('total', static fn(int $n): int => $n)]);
             self::fail('The duplicate was accepted.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::DuplicateStage, $error->errorCode);
             self::assertStringContainsString('"total" is listed twice', $error->getMessage());
         }
@@ -254,7 +254,7 @@ final class StatePipelineTest extends TestCase
         try {
             new StatePipeline(stages: [], strategy: $strategy, handler: $withHandler ? static fn(ProcessingError $error): ErrorAction => ErrorAction::Skip : null);
             self::fail('The handler and the strategy did not match, and the pipeline was built.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::ErrorHandlerMismatch, $error->errorCode);
         }
     }
@@ -275,14 +275,14 @@ final class StatePipelineTest extends TestCase
         try {
             Stage::data($name, static fn(mixed $data): mixed => $data);
             self::fail('The name was accepted.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::InvalidStageName, $error->errorCode);
         }
 
         try {
             Stage::state($name, static fn(PayloadState $state): PayloadState => $state);
             self::fail('The name was accepted.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::InvalidStageName, $error->errorCode);
         }
     }
@@ -369,7 +369,7 @@ final class StatePipelineTest extends TestCase
         try {
             (new StatePipeline([Stage::data('total', static fn(mixed $d): mixed => $d)]))->skipping('totl');
             self::fail('An unknown stage was skipped.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::UnknownStage, $error->errorCode);
             self::assertSame('[FW_9345] The pipeline has no stage "totl" to skip.', $error->getMessage());
         }

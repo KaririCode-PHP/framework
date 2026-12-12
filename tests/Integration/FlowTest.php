@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Tests\Integration;
 
+use DateTimeImmutable;
 use KaririCode\Framework\Adaptive\AdaptationAction;
 use KaririCode\Framework\Adaptive\AdaptiveControl;
 use KaririCode\Framework\Adaptive\Comparison;
 use KaririCode\Framework\Adaptive\ThresholdRule;
-use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Flow\Flow;
 use KaririCode\Framework\Flow\FlowResult;
@@ -22,6 +23,7 @@ use KaririCode\Framework\Preparation\PreparationError;
 use KaririCode\Framework\State\PayloadState;
 use KaririCode\Framework\State\RetentionMode;
 use KaririCode\Framework\State\RetentionPolicy;
+use KaririCode\Framework\Tests\Support\FrozenClock;
 use KaririCode\Framework\Tests\Support\SignUp;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -102,6 +104,7 @@ final class FlowTest extends TestCase
         self::assertSame($control, $first->next->control);
         self::assertSame($flow->preparation, $first->next->preparation);
         self::assertSame($flow->retention, $first->next->retention);
+        self::assertSame($flow->clock, $first->next->clock);
 
         $second = $first->next->run(['email' => 'bia@example.com', 'name' => 'Bia']);
 
@@ -109,6 +112,15 @@ final class FlowTest extends TestCase
         self::assertSame(StageOutcome::Skipped, $second->run?->stages[1]->outcome);
         self::assertSame([$alert], $second->actions);
         self::assertSame($first->next->pipeline->skipped, $second->next->pipeline->skipped);
+    }
+
+    #[Test]
+    public function theStatesOfAFlowReadTheClockItWasGiven(): void
+    {
+        $result = $this->flow()->run(['email' => 'ana@example.com', 'name' => 'Ana']);
+
+        self::assertSame(1_000_000_000_000_000_000, $result->run?->state->timestamp);
+        self::assertNull((new Flow(preparation: $this->flow()->preparation, pipeline: $this->flow()->pipeline, retention: RetentionPolicy::full()))->clock);
     }
 
     #[Test]
@@ -141,7 +153,7 @@ final class FlowTest extends TestCase
                 new ThresholdRule(metric: 'pipeline.duration', comparison: Comparison::Above, threshold: 1.0, action: AdaptationAction::skipStage('persit')),
             ]));
             self::fail('The misspelt stage was accepted.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::UnknownStage, $error->errorCode);
         }
     }
@@ -171,7 +183,7 @@ final class FlowTest extends TestCase
             strategy: ErrorStrategy::FailFast,
         );
 
-        return new Flow(preparation: $preparation, pipeline: $pipeline, retention: RetentionPolicy::bounded(10), control: $control);
+        return new Flow(preparation: $preparation, pipeline: $pipeline, retention: RetentionPolicy::bounded(10), control: $control, clock: new FrozenClock(new DateTimeImmutable('@1000000000')));
     }
 
     private static function field(mixed $fields, string $name): string

@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace KaririCode\Framework\State;
 
 use Closure;
-use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Exception\FlowException;
+use Psr\Clock\ClockInterface;
 
 // ── State: PayloadState ──────────────────────────────────────────────
 // ARFA's immutable state: the data, its metadata and errors, the
@@ -28,16 +29,20 @@ use KaririCode\Framework\Exception\FlowException;
  * history no longer than the versions before it, and the hash of the
  * data it carries. The data should be arrays, scalars or readonly
  * objects such as a DPO: an object changed in place breaks the chain,
- * which is how that change shows.
+ * which is how that change shows. Time comes from the PSR-20 clock
+ * given to create(), the system clock by default, and every successor
+ * reads the same clock. When the retention policy seals snapshots
+ * (ARFA 1.3 §12.5), revertTo() and hasIntactHistory() open them first.
  *
  * Preconditions: the data serializes; metadata has non-empty string
  * keys and scalar or null values.
  *
  * Thread-safety: immutable; any number of readers may share a state
- * (ARFA 1.3 Theorem 4.4.1). `$timestamp` is hrtime() nanoseconds.
+ * (ARFA 1.3 Theorem 4.4.1). `$timestamp` is nanoseconds since the Unix
+ * epoch, at the microsecond precision PHP reads the wall clock with.
  *
- * Side effects: none; serialize() runs __serialize() on objects in the
- * data.
+ * Side effects: reads the clock; serialize() runs __serialize() on
+ * objects in the data.
  *
  * Example:
  *
@@ -66,18 +71,22 @@ final readonly class PayloadState
         public int $version,
         public int $timestamp,
         public string $hash,
+        private ClockInterface $clock,
     ) {}
 
     /**
      * Version 1: the prepared data, its hash, no history and no errors.
      *
      * @param array<array-key, mixed> $metadata protocol context and correlation ids
+     * @param ClockInterface|null $clock the clock this state and its successors read; the system clock when null
      *
-     * @throws ConfigurationException 9330 for a metadata entry that is not a non-empty string key with a scalar or null value
+     * @throws FlowConfigurationException 9330 for a metadata entry that is not a non-empty string key with a scalar or null value
      * @throws FlowException 9332 when the data does not serialize
      */
-    public static function create(mixed $data, ?RetentionPolicy $retention = null, array $metadata = []): self
+    public static function create(mixed $data, ?RetentionPolicy $retention = null, array $metadata = [], ?ClockInterface $clock = null): self
     {
+        $clock ??= new SystemClock();
+
         return new self(
             data: $data,
             metadata: self::metadata($metadata),
@@ -85,8 +94,9 @@ final readonly class PayloadState
             history: [],
             retention: $retention ?? RetentionPolicy::full(),
             version: 1,
-            timestamp: self::now(),
+            timestamp: self::nanoseconds($clock),
             hash: self::hashOf($data),
+            clock: $clock,
         );
     }
 
@@ -117,13 +127,15 @@ final readonly class PayloadState
             version: $this->version,
             timestamp: $this->timestamp,
             hash: $this->hash,
+            clock: $this->clock,
         );
     }
 
     /**
      * A new state, one version higher, with the data of `$version`; null
      * when the history did not keep that version. Version 1 has no
-     * transition, so keep the first state itself to go back to it.
+     * transition, so keep the first state itself to go back to it. A
+     * sealed snapshot is opened first.
      *
      * @throws FlowException 9332 when the kept snapshot no longer serializes
      */
@@ -132,7 +144,7 @@ final readonly class PayloadState
         /** @var StateTransition|null $target */
         $target = array_find($this->history, static fn(StateTransition $transition): bool => $transition->version === $version);
 
-        return $target === null ? null : $this->successor($target->snapshot, $version);
+        return $target === null ? null : $this->successor($this->retention->open($target->snapshot), $version);
     }
 
     /**
@@ -150,6 +162,7 @@ final readonly class PayloadState
             version: $this->version,
             timestamp: $this->timestamp,
             hash: $this->hash,
+            clock: $this->clock,
         );
     }
 
@@ -165,7 +178,8 @@ final readonly class PayloadState
      * transition that follows the one before it starts from that one's
      * hash, and the newest one, when it made this version, ends at this
      * hash. Under full retention that is the whole chain of Theorem
-     * 4.4.5; the other policies leave gaps it does not cross.
+     * 4.4.5; the other policies leave gaps it does not cross. Sealed
+     * snapshots are opened before they are hashed.
      *
      * @throws FlowException 9332 when a snapshot no longer serializes
      */
@@ -174,7 +188,7 @@ final readonly class PayloadState
         $previous = null;
 
         foreach ($this->history as $transition) {
-            if ($transition->outputHash !== self::hashOf($transition->snapshot)) {
+            if ($transition->outputHash !== self::hashOf($this->retention->open($transition->snapshot))) {
                 return false;
             }
 
@@ -188,7 +202,7 @@ final readonly class PayloadState
         return $previous === null || $previous->version !== $this->version || $previous->outputHash === $this->hash;
     }
 
-    // ── Hashing ──────────────────────────────────────────────────────────
+    // ── Hashing and time ─────────────────────────────────────────────────
 
     /**
      * The state one version higher holding `$data`, with its transition
@@ -200,7 +214,7 @@ final readonly class PayloadState
     private function successor(mixed $data, ?int $targetVersion): self
     {
         $hash = self::hashOf($data);
-        $now = self::now();
+        $now = self::nanoseconds($this->clock);
         $transition = new StateTransition(
             version: $this->version + 1,
             timestamp: $now,
@@ -219,6 +233,7 @@ final readonly class PayloadState
             version: $this->version + 1,
             timestamp: $now,
             hash: $hash,
+            clock: $this->clock,
         );
     }
 
@@ -237,7 +252,7 @@ final readonly class PayloadState
      *
      * @return array<string, scalar|null>
      *
-     * @throws ConfigurationException 9330
+     * @throws FlowConfigurationException 9330
      */
     private static function metadata(array $metadata): array
     {
@@ -246,7 +261,7 @@ final readonly class PayloadState
         /** @var mixed $value */
         foreach ($metadata as $key => $value) {
             if (!is_string($key) || $key === '' || !(is_scalar($value) || $value === null)) {
-                throw ConfigurationException::invalidMetadata(is_string($key) ? $key : '#' . $key);
+                throw FlowConfigurationException::invalidMetadata(is_string($key) ? $key : '#' . $key);
             }
 
             $valid[$key] = $value;
@@ -255,8 +270,9 @@ final readonly class PayloadState
         return $valid;
     }
 
-    private static function now(): int
+    /** Nanoseconds since the Unix epoch, at the microsecond precision PHP reads the wall clock with. */
+    private static function nanoseconds(ClockInterface $clock): int
     {
-        return (int) hrtime(true);
+        return (int) $clock->now()->format('Uu') * 1000;
     }
 }

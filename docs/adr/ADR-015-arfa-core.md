@@ -18,9 +18,10 @@ request, observability per execution and a configurable retention policy
 are recommended. ARFA 1.3 §13.2 names the KaririCode Framework as its
 reference implementation.
 
-A survey of the 52 public repositories of KaririCode-PHP that hold code
-(2026-12-12) found no PayloadState, retention policy, state transition,
-error strategy, DPO gateway or threshold rule in any of them. The 4.0.1
+A survey of the 65 repositories of KaririCode-PHP (2026-12-12: 55
+public, 50 of them with PHP sources, and 10 private, two of them with
+code) found no PayloadState, retention policy, state transition, error
+strategy, DPO gateway or threshold rule in any of them. The 4.0.1
 tarball had a PayloadState in this package (`Framework\Core\State`), and
 4.1.0 withdrew it with the rest of the tarball (ADR-007, ADR-009). The
 other parts of ARFA exist in their own packages and stay there:
@@ -44,12 +45,14 @@ other parts of ARFA exist in their own packages and stay there:
 
 ## Decision
 
-- The package implements the Core-level parts no other package has, with
-  no new dependency:
+- The package implements the Core-level parts no other package has. Its
+  one new dependency is psr/clock, the PSR-20 interface, which ADR-003
+  admits as it admits the PSR-7 and PSR-15 interfaces:
   - `State\`: `PayloadState` (create, transform, withError, revertTo,
     withoutHistory, hasIntactHistory), `StateTransition`,
-    `RetentionPolicy` (full, bounded, sampled, disabled), `RetentionMode`
-    and `ProcessingError`.
+    `RetentionPolicy` (full, bounded, sampled, disabled; `sealedWith()`),
+    `RetentionMode`, `TransitionMeta`, `HistoryProtection`,
+    `ProcessingError` and the internal `SystemClock`.
   - `Pipeline\`: `StatePipeline` (Algorithm 1), `Stage`, `ErrorStrategy`
     (FailFast by default), `ErrorAction`, and the per-run measurements
     `PipelineRun`, `StageRun` and `StageOutcome`.
@@ -69,6 +72,21 @@ other parts of ARFA exist in their own packages and stay there:
 - The hash is the SHA-256 of `serialize()` of the data and is computed
   for every new version, reversions included, so invariant I4 holds by
   construction. Data that does not serialize is refused (9332).
+- Time comes from a PSR-20 clock, the system clock when none is given:
+  `timestamp` is nanoseconds since the Unix epoch, at the microsecond
+  precision PHP reads the wall clock with, so a history is comparable
+  across processes and a test or a replay can fix the time. Durations
+  stay on `hrtime()`, which is monotonic.
+- The Sampled predicate receives a `TransitionMeta` (version, timestamp,
+  whether it is a reversion), as ARFA 1.3 §4.2.1 defines it: what a
+  history keeps never depends on the data it keeps.
+- ARFA 1.3 §12.5 requires field-level encryption of sensitive history
+  entries. `RetentionPolicy::sealedWith(HistoryProtection)` applies the
+  application's `seal` to every snapshot before the history keeps it and
+  its `unseal` when `revertTo()` or `hasIntactHistory()` reads it back.
+  The functions and their keys stay with the application (ext-sodium, a
+  KMS), so the package takes no cryptographic dependency; a key per
+  entity purges that entity's histories when it is deleted.
 - An `Exception` thrown by a stage is a processing error that the
   strategy handles; an `Error` is a defect and reaches the caller under
   every strategy.
@@ -79,6 +97,13 @@ other parts of ARFA exist in their own packages and stay there:
   metrics kept across requests, which is level 3.
 - Codes 9330–9369 of block FW: the state 9330–9339, the pipeline
   9340–9349, the preparation 9350–9359, the adaptive control 9360–9369.
+  Setup errors are `FlowConfigurationException` (Configuration family),
+  apart from the kernel's `ConfigurationException`; failures while a flow
+  runs are `FlowException` (Runtime family).
+- At level 1, `FlowResult::$next` serves the next input of the same
+  request. No action restores a skipped stage, so a flow kept across
+  requests in a worker stays reconfigured; adaptation across requests,
+  with a restoring action and hysteresis, belongs to level 3 (§6.4).
 - Every new type is `@experimental` in 4.2.0: public and documented,
   outside the compatibility promise (Spec 4.6 §32.3) until the API is
   reviewed and promoted to `@api`.
@@ -98,13 +123,15 @@ other parts of ARFA exist in their own packages and stay there:
 
 ### Negative
 
-- The package grows from ten source files to thirty-three, and is no
+- The package grows from ten source files to thirty-seven, and is no
   longer the kernel alone.
 - The data in a pipeline is dynamically typed: stages receive `mixed`
   and narrow it themselves.
 - Hashing serializes the data on every version: O(size of the data) per
-  transform. A bounded or disabled retention limits the memory of the
-  history, not the cost of the hash.
+  transform, which ARFA 1.3 §11.2 lists as O(1). A bounded or disabled
+  retention limits the memory of the history, not the cost of the hash;
+  [The cost of the ARFA core](../explanation/the-cost-of-the-arfa-core.md)
+  measures it, and choosing the hash is a question for ARFA 1.4.
 - A component that wants to depend on PayloadState (an asynchronous
   state at level 2, for example) would depend on the framework; the State
   namespace then moves to a package of its own, which is a major version

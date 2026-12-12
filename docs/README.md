@@ -18,6 +18,7 @@ as written, except those marked `// illustrative`, which say what they need.
 | Explanation | [Why the boot has two phases](explanation/two-phase-boot.md) | Order independence, the enforced rule, failed boots |
 | Explanation | [Why mistakes stop the boot](explanation/fail-at-boot.md) | Failing closed, and messages safe to show |
 | Explanation | [What the kernel leaves to the components](explanation/what-the-kernel-leaves-out.md) | Providers in the components, no global state |
+| Explanation | [The cost of the ARFA core](explanation/the-cost-of-the-arfa-core.md) | What the state, its hash and its history cost, measured |
 | Reference | The docblocks of `src/`, published as the API reference of the [KaririCode portal](https://kariricode.org/) | Every public type and member |
 
 ## Specification and quality

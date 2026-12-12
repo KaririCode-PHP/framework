@@ -11,27 +11,37 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The ARFA 1.3 Core, which no package of the ecosystem implemented
   ([ADR-015](docs/adr/ADR-015-arfa-core.md)), all `@experimental`:
   - `State\PayloadState`: versions, metadata, errors, a history under a
-    `RetentionPolicy` (full, bounded, sampled, disabled) and the SHA-256
-    of the data; `transform()`, `withError()`, `revertTo()`,
-    `withoutHistory()` and `hasIntactHistory()` (invariants I1–I4,
-    Algorithm 7, Theorem 4.4.5).
+    `RetentionPolicy` (full, bounded, sampled on a `TransitionMeta`,
+    disabled) and the SHA-256 of the data; `transform()`, `withError()`,
+    `revertTo()`, `withoutHistory()` and `hasIntactHistory()` (invariants
+    I1–I4, Algorithm 7, Theorem 4.4.5). Timestamps are nanoseconds since
+    the Unix epoch from a PSR-20 clock, the system clock by default.
+  - `RetentionPolicy::sealedWith(HistoryProtection)`: snapshots kept
+    sealed by the application's own encryption and opened to revert and
+    to verify (ARFA 1.3 §12.5).
   - `Pipeline\StatePipeline`: Algorithm 1 over named `Stage` closures,
     with `ErrorStrategy` FailFast (default), Accumulate and Custom
-    (`ErrorAction` Continue, Halt, Skip), and a `PipelineRun` that
-    answers the per-execution metrics of ARFA 1.3 §9.2.
+    (`ErrorAction` Continue, Halt, Skip), and a `PipelineRun` that lists
+    the per-execution metrics of ARFA 1.3 §9.2 (`metrics()`, `metric()`).
   - `Preparation\Preparation`: the DPO gateway of Algorithm 3, which
     transforms and constructs only input that passed validation, with
     `PreparationResult` and `PreparationError`.
   - `Adaptive\AdaptiveControl`: Algorithm 6 once per run, at most 32
-    `ThresholdRule`s, applying `SkipStage` and returning `Alert`.
+    `ThresholdRule`s evaluated on the run's metrics listed once,
+    applying `SkipStage` and returning `Alert`.
   - `Flow\Flow` and `FlowResult`: the canonical execution of ARFA 1.3
     §3.3, whose `$next` carries adaptation to the next input.
-  - `Exception\FlowException` (Runtime family) and codes 9330–9361 in
-    block FW: the state 9330–9339, the pipeline 9340–9349, the
-    preparation 9350–9359, the adaptive control 9360–9369.
+  - `Exception\FlowConfigurationException` (Configuration family) for
+    setup errors and `Exception\FlowException` (Runtime family) for
+    failures while a flow runs, with codes 9330–9361 in block FW: the
+    state 9330–9339, the pipeline 9340–9349, the preparation 9350–9359,
+    the adaptive control 9360–9369.
   - The guide [Run input through the ARFA flow](docs/how-to/run-input-through-the-arfa-flow.md),
     the README's *ARFA core* section and SPEC-001 §7.1–§7.5, with
-    examples that run.
+    examples that run, and the explanation
+    [The cost of the ARFA core](docs/explanation/the-cost-of-the-arfa-core.md),
+    measured with `composer bench` and gated by `kcode perf:cachegrind`
+    against `tools/quality/devkit-instructions.json` (Spec 4.6 §13.4).
 
 - Guides in the kinds of KaririCode Specification 4.5.0 §17.2, indexed in
   [docs/README.md](docs/README.md#guides): a tutorial
@@ -46,9 +56,12 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- The conformance suite lists the ARFA core: twenty final readonly
-  types, six pure enums, the third exception class, twenty-four codes in
-  seven documented ranges and fifteen ADRs.
+- The conformance suite lists the ARFA core: twenty-three final readonly
+  types, six pure enums, the third and fourth exception classes,
+  twenty-four codes in seven documented ranges, fifteen ADRs and PSR-20
+  where the core reads time.
+- `require` adds psr/clock ^1.0, the PSR-20 interface the ARFA core
+  reads time from; ADR-003 records the amendment (ADR-015).
 - CI runs the PHP examples of the README, the guides and the docblocks
   with `kcode docs:examples:run`, in a job of its own that pins Devkit
   1.6.0, the first release with the command, by version and SHA-256; the

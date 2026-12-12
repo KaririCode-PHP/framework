@@ -16,8 +16,11 @@ namespace KaririCode\Framework\State;
  * it, so revertTo() reads an old version in O(1) once found instead of
  * replaying anything. A reversion is the same record with
  * `$targetVersion` set: the version whose data it restored (the
- * ReversionTransition of ARFA). `$timestamp` is hrtime() nanoseconds, a
- * monotonic clock for ordering and durations, not a date.
+ * ReversionTransition of ARFA). `$timestamp` is nanoseconds since the
+ * Unix epoch, read from the state's PSR-20 clock. When the retention
+ * policy seals snapshots (ARFA 1.3 §12.5), the history keeps the record
+ * with `$snapshot` in its sealed form, and the hashes are those of the
+ * data before sealing.
  *
  * Preconditions: built by PayloadState; the hashes are 64 lowercase
  * hexadecimal digits.

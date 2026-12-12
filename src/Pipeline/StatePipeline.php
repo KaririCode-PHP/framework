@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Pipeline;
 
 use Closure;
-use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Exception\FlowException;
 use KaririCode\Framework\State\PayloadState;
 use KaririCode\Framework\State\ProcessingError;
@@ -71,7 +71,7 @@ final readonly class StatePipeline
      * @param (Closure(ProcessingError): ErrorAction)|null $handler the Custom strategy's decision, and only its
      * @param list<string> $skipped names of stages to leave out of each run; a name given twice is kept once
      *
-     * @throws ConfigurationException 9341 for a stage listed twice, 9342 for a handler given to the wrong strategy, 9345 for a skipped stage the pipeline does not have
+     * @throws FlowConfigurationException 9341 for a stage listed twice, 9342 for a handler given to the wrong strategy, 9345 for a skipped stage the pipeline does not have
      */
     public function __construct(array $stages, ErrorStrategy $strategy = ErrorStrategy::FailFast, ?Closure $handler = null, array $skipped = [])
     {
@@ -84,7 +84,7 @@ final readonly class StatePipeline
     /**
      * The same pipeline, with `$stage` skipped on every later run.
      *
-     * @throws ConfigurationException 9345 when the pipeline has no such stage
+     * @throws FlowConfigurationException 9345 when the pipeline has no such stage
      */
     public function skipping(string $stage): self
     {
@@ -165,7 +165,7 @@ final readonly class StatePipeline
      *
      * @return list<Stage>
      *
-     * @throws ConfigurationException 9341
+     * @throws FlowConfigurationException 9341
      */
     private static function unique(array $stages): array
     {
@@ -173,7 +173,7 @@ final readonly class StatePipeline
 
         foreach ($stages as $stage) {
             if (isset($names[$stage->name])) {
-                throw ConfigurationException::duplicateStage($stage->name);
+                throw FlowConfigurationException::duplicateStage($stage->name);
             }
 
             $names[$stage->name] = true;
@@ -187,14 +187,14 @@ final readonly class StatePipeline
      *
      * @return Closure(ProcessingError): ErrorAction
      *
-     * @throws ConfigurationException 9342
+     * @throws FlowConfigurationException 9342
      */
     private static function decision(ErrorStrategy $strategy, ?Closure $handler): Closure
     {
         return match ($strategy) {
-            ErrorStrategy::FailFast => $handler === null ? static fn(): ErrorAction => ErrorAction::Halt : throw ConfigurationException::errorHandlerMismatch(),
-            ErrorStrategy::Accumulate => $handler === null ? static fn(): ErrorAction => ErrorAction::Continue : throw ConfigurationException::errorHandlerMismatch(),
-            ErrorStrategy::Custom => $handler ?? throw ConfigurationException::errorHandlerMismatch(),
+            ErrorStrategy::FailFast => $handler === null ? static fn(): ErrorAction => ErrorAction::Halt : throw FlowConfigurationException::errorHandlerMismatch(),
+            ErrorStrategy::Accumulate => $handler === null ? static fn(): ErrorAction => ErrorAction::Continue : throw FlowConfigurationException::errorHandlerMismatch(),
+            ErrorStrategy::Custom => $handler ?? throw FlowConfigurationException::errorHandlerMismatch(),
         };
     }
 
@@ -203,7 +203,7 @@ final readonly class StatePipeline
      *
      * @return list<string>
      *
-     * @throws ConfigurationException 9345
+     * @throws FlowConfigurationException 9345
      */
     private function known(array $skipped): array
     {
@@ -211,7 +211,7 @@ final readonly class StatePipeline
 
         foreach ($skipped as $name) {
             if (!in_array(needle: $name, haystack: $names, strict: true)) {
-                throw ConfigurationException::unknownStage($name);
+                throw FlowConfigurationException::unknownStage($name);
             }
         }
 

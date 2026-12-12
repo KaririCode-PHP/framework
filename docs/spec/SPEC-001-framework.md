@@ -28,8 +28,8 @@ state, the pipeline over it, the DPO gateway and the adaptive rules
 | `Enum\Environment` | local, testing, staging, production; `fromResolver()`, `isDebug()` |
 | `Http\HttpKernel` | PSR-15 handler: the middleware pipeline, built once, in front of a request handler; `fromContainer()` |
 | `Http\MiddlewareHandler` (internal) | one layer of the pipeline |
-| `Exception\*` | `FrameworkException` marker, `ConfigurationException`, `ProviderException`, `FlowException`, `FrameworkCode` |
-| `State\PayloadState`, `StateTransition`, `RetentionPolicy`, `RetentionMode`, `ProcessingError` | ARFA's immutable state, its history and its errors (§7.1) |
+| `Exception\*` | `FrameworkException` marker, `ConfigurationException`, `ProviderException`, `FlowConfigurationException`, `FlowException`, `FrameworkCode` |
+| `State\PayloadState`, `StateTransition`, `TransitionMeta`, `RetentionPolicy`, `RetentionMode`, `HistoryProtection`, `ProcessingError`, `SystemClock` (internal) | ARFA's immutable state, its history, how the history is kept and sealed, its errors and its clock (§7.1) |
 | `Pipeline\StatePipeline`, `Stage`, `ErrorStrategy`, `ErrorAction`, `PipelineRun`, `StageRun`, `StageOutcome` | Algorithm 1 and the measurements of a run (§7.2) |
 | `Preparation\Preparation`, `PreparationResult`, `PreparationError` | the DPO gateway, Algorithm 3 (§7.3) |
 | `Adaptive\AdaptiveControl`, `ThresholdRule`, `Comparison`, `AdaptationAction`, `AdaptationKind` | Algorithm 6, once per run (§7.4) |
@@ -37,8 +37,9 @@ state, the pipeline over it, the DPO gateway and the adaptive rules
 
 The package depends on kariricode/contract (`DI\ServiceProvider`,
 `DI\BindableContainer`, `Environment\EnvironmentResolver`, the exception
-families), kariricode/exception and PSR-7 and PSR-15. No KaririCode
-component is required (ADR-003).
+families), kariricode/exception, PSR-7 and PSR-15, and PSR-20 for the
+clock of the ARFA core (ADR-015). No KaririCode component is required
+(ADR-003).
 
 ## 3. Application
 
@@ -105,18 +106,18 @@ answers exceptions (ADR-006).
 | 9320 | NotARequestHandler | ConfigurationException (Configuration) |
 | 9321 | NotAMiddleware | ConfigurationException (Configuration) |
 | 9322 | ServiceUnresolvable | ConfigurationException (Configuration) |
-| 9330 | InvalidMetadata | ConfigurationException (Configuration) |
-| 9331 | InvalidRetention | ConfigurationException (Configuration) |
+| 9330 | InvalidMetadata | FlowConfigurationException (Configuration) |
+| 9331 | InvalidRetention | FlowConfigurationException (Configuration) |
 | 9332 | UnhashableData | FlowException (Runtime) |
-| 9340 | InvalidStageName | ConfigurationException (Configuration) |
-| 9341 | DuplicateStage | ConfigurationException (Configuration) |
-| 9342 | ErrorHandlerMismatch | ConfigurationException (Configuration) |
+| 9340 | InvalidStageName | FlowConfigurationException (Configuration) |
+| 9341 | DuplicateStage | FlowConfigurationException (Configuration) |
+| 9342 | ErrorHandlerMismatch | FlowConfigurationException (Configuration) |
 | 9343 | StageFailed | FlowException (Runtime), carries the state |
 | 9344 | NotAState | FlowException (Runtime) |
-| 9345 | UnknownStage | ConfigurationException (Configuration) |
+| 9345 | UnknownStage | FlowConfigurationException (Configuration) |
 | 9350 | NotAPreparationError | FlowException (Runtime) |
-| 9360 | InvalidRule | ConfigurationException (Configuration) |
-| 9361 | TooManyRules | ConfigurationException (Configuration) |
+| 9360 | InvalidRule | FlowConfigurationException (Configuration) |
+| 9361 | TooManyRules | FlowConfigurationException (Configuration) |
 | 9370–9399 | not used | — |
 
 Messages start with `[FW_NNNN]` and name variables, classes and service
@@ -145,23 +146,32 @@ worker mode is kariricode/runtime's.
 
 ### 7.1 State (4.2.0, experimental)
 
-`PayloadState::create(data, retention = full, metadata = [])` is version 1:
-the data, metadata (non-empty string keys, scalar or null values, else
-9330), no errors, no history, `hash = sha256(serialize(data))` (9332 when
-the data does not serialize) and `timestamp = hrtime()`.
+`PayloadState::create(data, retention = full, metadata = [], clock = system)`
+is version 1: the data, metadata (non-empty string keys, scalar or null
+values, else 9330), no errors, no history, `hash = sha256(serialize(data))`
+(9332 when the data does not serialize) and `timestamp` in nanoseconds
+since the Unix epoch, read from the PSR-20 clock at microsecond precision.
+Every successor reads the same clock.
 
 | Operation | Result |
 |---|---|
 | `transform(fn)` | version + 1; the data `fn` returns; a `StateTransition` (version, timestamp, input and output hash, snapshot) appended and kept as the retention policy says |
 | `withError(error)` | same data, version, hash, history and timestamp; one more `ProcessingError` (Axiom 4.1.3) |
-| `revertTo(version)` | null unless the history kept that version; else version + 1 with that snapshot, and a transition whose `targetVersion` is the version restored (Algorithm 7) |
+| `revertTo(version)` | null unless the history kept that version; else version + 1 with that snapshot, opened when the policy seals, and a transition whose `targetVersion` is the version restored (Algorithm 7) |
 | `withoutHistory()` | the same state with an empty history (ARFA 1.3 §12.5) |
-| `hasIntactHistory()` | every snapshot hashes to its transition, consecutive transitions chain, and the newest ends at the state's hash (Theorem 4.4.5) |
+| `hasIntactHistory()` | every snapshot, opened when the policy seals, hashes to its transition; consecutive transitions chain; the newest ends at the state's hash (Theorem 4.4.5) |
 
-`RetentionPolicy`: `full()`, `bounded(last ≥ 1)` (else 9331), `sampled(fn)`,
-`disabled()`. Invariants: I1 immutable (`final readonly`), I2 a version
-only grows, I3 `count(history) ≤ version − 1`, I4 the hash of every
-version is computed from its data, reversions included.
+`RetentionPolicy`: `full()` (the default), `bounded(last ≥ 1)` (else 9331),
+`sampled(fn)`, whose predicate receives a `TransitionMeta` (version,
+timestamp, `isRevert`) and never the data, and `disabled()`.
+`sealedWith(HistoryProtection(seal, unseal))` returns the same policy
+keeping every snapshot sealed: the application's `seal` encrypts the
+sensitive fields before the history keeps them and `unseal` opens them
+for `revertTo()` and `hasIntactHistory()` (ARFA 1.3 §12.5); the hashes
+are those of the data before sealing. Invariants: I1 immutable
+(`final readonly`), I2 a version only grows, I3 `count(history) ≤
+version − 1`, I4 the hash of every version is computed from its data,
+reversions included.
 
 ### 7.2 Pipeline (4.2.0, experimental)
 
@@ -183,11 +193,12 @@ one `StageRun` per stage, duration in nanoseconds):
 | returns anything else | 9344 | 9344 | 9344 |
 | is skipped | `StageOutcome::Skipped`, 0 ns | the same | the same |
 
-`PipelineRun::metric(name)`: `pipeline.duration` (ms),
+`PipelineRun::metrics()` lists, by name, `pipeline.duration` (ms),
 `pipeline.state.version`, `pipeline.errors.count`, and
 `processor.{stage}.duration` (ms), `.success` and `.failure` (1.0 or
-0.0) for each stage that ran; null otherwise. `skipping(stage)` returns
-the same pipeline with the stage skipped.
+0.0) for each stage that ran; `metric(name)` answers one of them, null
+otherwise. `skipping(stage)` returns the same pipeline with the stage
+skipped.
 
 ### 7.3 Preparation (4.2.0, experimental)
 
@@ -203,22 +214,25 @@ when validation returns errors, the result is rejected and neither
 `new ThresholdRule(metric, comparison, threshold, action)` refuses a
 metric a run does not report or a threshold that is not finite (9360).
 `new AdaptiveControl(rules)` takes at most `MAX_RULES` = 32 (9361) and
-only rules (9360). `evaluate(run)` returns the actions of the rules the
-run matches, in order: `Comparison::Above` and `Below` are strict, and a
-rule on a stage that did not run does not match. `adapt(pipeline,
+only rules (9360). `evaluate(run)` lists the run's metrics once and
+returns the actions of the rules that hold on them, in order:
+`Comparison::Above` and `Below` are strict, and a rule on a stage that
+did not run does not hold. `adapt(pipeline,
 actions)` applies `SkipStage` through `skipping()` (9345 for a stage the
 pipeline does not have) and ignores `Alert`.
 
 ### 7.5 Flow (4.2.0, experimental)
 
-`new Flow(preparation, pipeline, retention, control = null)` checks every
-`SkipStage` action of the rules against the pipeline (9345). `run(input,
+`new Flow(preparation, pipeline, retention, control = null, clock = null)`
+checks every `SkipStage` action of the rules against the pipeline (9345). `run(input,
 metadata = [])`: a rejected input returns `FlowResult` with its errors,
 no run and `next` the same flow, and no state is created; a prepared one
-becomes `PayloadState::create(value, retention, metadata)`, runs through
-the pipeline, and, with adaptive control, returns the actions and as
-`next` a flow whose pipeline those actions reconfigured (the same flow
-when none matched).
+becomes `PayloadState::create(value, retention, metadata, clock)`, runs
+through the pipeline, and, with adaptive control, returns the actions and
+as `next` a flow whose pipeline those actions reconfigured (the same flow
+when none matched). At level 1, `next` serves the next input of the same
+request: no rule brings a skipped stage back, and adaptation across
+requests is level 3 (ARFA 1.3 §6.4).
 
 ## 8. Ecosystem
 
@@ -252,6 +266,7 @@ when none matched).
 | A stage that returns no state | 9344 under every strategy |
 | Data that does not serialize | 9332, no state without its hash |
 | A rule skipping a stage the pipeline lacks | 9345 when the flow is built |
+| A sealed snapshot that does not open to its data | `hasIntactHistory()` is false |
 
 The suites' `fail-closed` group holds these cases.
 
@@ -270,6 +285,7 @@ with a generic body.
 | No values in messages | V16.2.5 |
 | No global or static mutable state | V15.4 |
 | Input validated before it reaches a domain type or the state (the DPO gateway) | V2.2.1 |
+| Sensitive fields of the history encrypted by the application's seal, retention bounded, integrity checked (ARFA 1.3 §12.5) | V14.2.4 |
 
 ## 10. Quality Gates
 
@@ -288,6 +304,9 @@ Spec V4.3.3 §29.1 through kcode 1.3.1 (ADR-011); the record is
 | L-6 | The ARFA core is `@experimental`: outside the compatibility promise | its review (ADR-015) |
 | L-7 | Adaptive conditions are Above and Below on one run; windowed conditions need metrics across requests | level 3, kariricode/runtime |
 | L-8 | Pipeline data is dynamically typed: stages narrow `mixed` themselves | — (by design, ADR-015) |
+| L-9 | Every state hashes its data with SHA-256 (invariant I4): the cost grows with the data ([measured](../explanation/the-cost-of-the-arfa-core.md)) | ARFA 1.4, a declared hash |
+| L-10 | Timestamps have microsecond precision; ARFA 1.3 §4.2.1 asks for nanoseconds | — (PHP's wall clock) |
+| L-11 | At level 1, `FlowResult::$next` serves the same request; no rule restores a skipped stage | level 3, with a restoring action |
 
 ## 12. Errata
 

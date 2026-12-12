@@ -9,7 +9,7 @@ use KaririCode\Framework\Adaptive\AdaptationKind;
 use KaririCode\Framework\Adaptive\AdaptiveControl;
 use KaririCode\Framework\Adaptive\Comparison;
 use KaririCode\Framework\Adaptive\ThresholdRule;
-use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Pipeline\PipelineRun;
 use KaririCode\Framework\Pipeline\Stage;
@@ -17,6 +17,7 @@ use KaririCode\Framework\Pipeline\StageOutcome;
 use KaririCode\Framework\Pipeline\StageRun;
 use KaririCode\Framework\Pipeline\StatePipeline;
 use KaririCode\Framework\State\PayloadState;
+use KaririCode\Framework\State\ProcessingError;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -27,6 +28,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ThresholdRule::class)]
 #[CoversClass(AdaptationAction::class)]
 #[CoversClass(Comparison::class)]
+#[CoversClass(PipelineRun::class)]
 final class AdaptiveControlTest extends TestCase
 {
     // ── Rules ────────────────────────────────────────────────────────────
@@ -72,6 +74,44 @@ final class AdaptiveControlTest extends TestCase
     }
 
     #[Test]
+    public function aRunListsItsMetricsByNameAndASkippedStageListsNone(): void
+    {
+        $run = new PipelineRun(
+            state: PayloadState::create(data: 1)->withError(new ProcessingError(stage: 'payment', type: 'RuntimeException', code: 0, message: 'x')),
+            stages: [
+                new StageRun(stage: 'analytics', outcome: StageOutcome::Skipped, durationNs: 0),
+                new StageRun(stage: 'payment', outcome: StageOutcome::Failed, durationNs: 2_500_000),
+                new StageRun(stage: 'receipt', outcome: StageOutcome::Succeeded, durationNs: 500_000),
+            ],
+            durationNs: 4_000_000,
+        );
+
+        self::assertSame([
+            'pipeline.duration' => 4.0,
+            'pipeline.state.version' => 1.0,
+            'pipeline.errors.count' => 1.0,
+            'processor.payment.duration' => 2.5,
+            'processor.payment.success' => 0.0,
+            'processor.payment.failure' => 1.0,
+            'processor.receipt.duration' => 0.5,
+            'processor.receipt.success' => 1.0,
+            'processor.receipt.failure' => 0.0,
+        ], $run->metrics());
+        self::assertSame(2.5, $run->metric('processor.payment.duration'));
+        self::assertNull($run->metric('processor.analytics.duration'));
+    }
+
+    #[Test]
+    public function aRuleHoldsOnTheMetricsOfARunAndNotOnOneTheRunLacks(): void
+    {
+        $rule = new ThresholdRule(metric: 'processor.payment.failure', comparison: Comparison::Above, threshold: 0.0, action: AdaptationAction::alert('x'));
+
+        self::assertTrue($rule->holds(['processor.payment.failure' => 1.0]));
+        self::assertFalse($rule->holds(['processor.payment.failure' => 0.0]));
+        self::assertFalse($rule->holds(['processor.payment.success' => 1.0]));
+    }
+
+    #[Test]
     public function actionsKeepTheirKindAndTarget(): void
     {
         self::assertSame([AdaptationKind::SkipStage, 'analytics'], [AdaptationAction::skipStage('analytics')->kind, AdaptationAction::skipStage('analytics')->target]);
@@ -89,7 +129,7 @@ final class AdaptiveControlTest extends TestCase
         try {
             new ThresholdRule(metric: $metric, comparison: Comparison::Above, threshold: $threshold, action: AdaptationAction::alert('x'));
             self::fail('The rule was accepted.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::InvalidRule, $error->errorCode);
             self::assertSame('[FW_9360] A threshold rule names a metric of ARFA 1.3 §9.2 that a pipeline run reports, and a finite threshold.', $error->getMessage());
         }
@@ -113,7 +153,7 @@ final class AdaptiveControlTest extends TestCase
         try {
             new AdaptiveControl([new ThresholdRule(metric: 'pipeline.duration', comparison: Comparison::Above, threshold: 1.0, action: AdaptationAction::alert('x')), 'pipeline.duration > 1']);
             self::fail('A string was taken for a rule.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::InvalidRule, $error->errorCode);
         }
     }
@@ -129,7 +169,7 @@ final class AdaptiveControlTest extends TestCase
         try {
             new AdaptiveControl(array_fill(0, AdaptiveControl::MAX_RULES + 1, $rule));
             self::fail('The budget was exceeded.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::TooManyRules, $error->errorCode);
             self::assertSame('[FW_9361] Adaptive control evaluates at most 32 rules after each run, so its cost per run stays bounded.', $error->getMessage());
         }
@@ -167,7 +207,7 @@ final class AdaptiveControlTest extends TestCase
         try {
             (new AdaptiveControl([]))->adapt(new StatePipeline([]), [AdaptationAction::skipStage('analytics')]);
             self::fail('An unknown stage was skipped.');
-        } catch (ConfigurationException $error) {
+        } catch (FlowConfigurationException $error) {
             self::assertSame(FrameworkCode::UnknownStage, $error->errorCode);
         }
     }

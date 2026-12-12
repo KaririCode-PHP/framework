@@ -7,12 +7,13 @@ namespace KaririCode\Framework\Flow;
 use KaririCode\Framework\Adaptive\AdaptationAction;
 use KaririCode\Framework\Adaptive\AdaptiveControl;
 use KaririCode\Framework\Adaptive\ThresholdRule;
-use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Exception\FlowException;
 use KaririCode\Framework\Pipeline\StatePipeline;
 use KaririCode\Framework\Preparation\Preparation;
 use KaririCode\Framework\State\PayloadState;
 use KaririCode\Framework\State\RetentionPolicy;
+use Psr\Clock\ClockInterface;
 
 // ── Flow ─────────────────────────────────────────────────────────────
 // ARFA's canonical execution, at the Core level: DPO, then state, then
@@ -31,10 +32,17 @@ use KaririCode\Framework\State\RetentionPolicy;
  * to the protocol (kariricode/router's normalizers, kariricode/http), so
  * the flow is the same for HTTP, CLI, gRPC or GraphQL (ARFA 1.3 P4).
  * Every rule that skips a stage is checked against the pipeline when the
- * flow is built, so a misspelt stage fails at boot.
+ * flow is built, so a misspelt stage fails at boot. States read the
+ * PSR-20 clock given here, the system clock by default. At ARFA level 1
+ * the flow in FlowResult::$next serves the next input of the same
+ * request: reusing it across requests is cross-request adaptation,
+ * which ARFA 1.3 keeps for level 3 (§6.4), and no rule here brings a
+ * skipped stage back, so a stage skipped once stays skipped in that
+ * flow's lineage.
  *
  * Preconditions: every SkipStage action of the rules names a stage of
- * the pipeline.
+ * the pipeline; at level 1, FlowResult::$next does not outlive the
+ * request.
  *
  * Thread-safety: immutable; adaptation produces a new flow, so a flow
  * shared by the requests of a worker never changes under them.
@@ -54,12 +62,13 @@ use KaririCode\Framework\State\RetentionPolicy;
  */
 final readonly class Flow
 {
-    /** @throws ConfigurationException 9345 for a rule that skips a stage the pipeline does not have */
+    /** @throws FlowConfigurationException 9345 for a rule that skips a stage the pipeline does not have */
     public function __construct(
         public Preparation $preparation,
         public StatePipeline $pipeline,
         public RetentionPolicy $retention,
         public ?AdaptiveControl $control = null,
+        public ?ClockInterface $clock = null,
     ) {
         if ($control !== null) {
             $control->adapt($pipeline, array_map(static fn(ThresholdRule $rule): AdaptationAction => $rule->action, $control->rules));
@@ -72,7 +81,7 @@ final readonly class Flow
      *
      * @param array<array-key, mixed> $metadata protocol context and correlation ids for the state
      *
-     * @throws ConfigurationException 9330 for a metadata entry that is not a non-empty string key with a scalar or null value
+     * @throws FlowConfigurationException 9330 for a metadata entry that is not a non-empty string key with a scalar or null value
      * @throws FlowException 9332, 9343, 9344 or 9350, as the state, the pipeline and the preparation raise them
      */
     public function run(mixed $input, array $metadata = []): FlowResult
@@ -83,7 +92,7 @@ final readonly class Flow
             return FlowResult::rejected(errors: $prepared->errors, next: $this);
         }
 
-        $run = $this->pipeline->run(PayloadState::create(data: $prepared->value, retention: $this->retention, metadata: $metadata));
+        $run = $this->pipeline->run(PayloadState::create(data: $prepared->value, retention: $this->retention, metadata: $metadata, clock: $this->clock));
         $actions = $this->control?->evaluate($run) ?? [];
 
         return FlowResult::completed(run: $run, actions: $actions, next: $this->adapted($actions));
@@ -103,6 +112,7 @@ final readonly class Flow
             pipeline: $this->control->adapt($this->pipeline, $actions),
             retention: $this->retention,
             control: $this->control,
+            clock: $this->clock,
         );
     }
 }
