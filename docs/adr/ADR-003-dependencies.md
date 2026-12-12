@@ -4,7 +4,9 @@
 
 Accepted — V4.1.0 (rewrites the 4.0.1 tarball's ADR-003). Amended by
 ADR-015 in V4.2.0: `require` adds psr/clock, the PSR-20 interface the
-ARFA core reads time from.
+ARFA core reads time from. Amended by ADR-016 in V4.4.0: `require` adds
+psr/http-factory, the PSR-17 interfaces `ProblemDetailsMiddleware` builds
+its responses with.
 
 ## Date
 

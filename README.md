@@ -62,8 +62,12 @@ nothing by class name (ADR-003).
   value it does not know is refused, never turned into a debug
   environment (ADR-008).
 - **HTTP kernel**: a PSR-15 handler; the pipeline is composed once and
-  resolved from the container once; exceptions reach the runtime
-  unchanged, so a 404 stays a 404 (ADR-006).
+  resolved from the container once; exceptions pass it unchanged, so a
+  404 stays a 404 (ADR-006).
+- **Problem details** (experimental, ADR-016): `ProblemDetailsMiddleware`
+  answers every exception as RFC 9457 `application/problem+json`, with
+  the status of its kariricode/contract family (422, 404, 400, 503, 500)
+  and no internal message on a 5xx outside debug.
 - **Coded exceptions**: block FW 9300–9399 on kariricode/exception
   (ADR-012).
 - **The ARFA 1.3 Core** (experimental, ADR-015): `PayloadState` with
@@ -246,9 +250,44 @@ $response = $kernel->handle($request);   // CORS, then the router
 Middleware runs outermost first. `fromContainer()` resolves every id when
 the kernel is built and refuses a handler or middleware of the wrong kind
 (9320, 9321) or one the container cannot build (9322), so a typo fails at
-boot. Exceptions pass through unchanged; kariricode/runtime logs them and
-answers with a generic 500, and an error middleware can map
-kariricode/contract's families (NotFound to 404) first.
+boot. Exceptions pass through the kernel unchanged, so their
+kariricode/contract family survives; without anything else,
+kariricode/runtime logs them and answers a generic 500.
+
+`ProblemDetailsMiddleware`, placed outermost, answers each exception as
+RFC 9457 problem details with the status its family names: Validation
+422, NotFound 404, Protocol 400, an open circuit that knows its delay 503
+with `Retry-After`, everything else 500. A 4xx carries the exception's
+message; a 5xx carries a generic one unless `debug` is on, and goes to
+the `report` closure first, for your logger ([ADR-016](docs/adr/ADR-016-problem-details.md)).
+
+```php
+use KaririCode\Contract\Exception\NotFound;
+use KaririCode\Framework\Http\HttpKernel;
+use KaririCode\Framework\Http\ProblemDetailsMiddleware;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7\ServerRequest;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+
+final class OrderNotFound extends \RuntimeException implements NotFound {}
+
+$orders = new class implements RequestHandlerInterface {
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        throw new OrderNotFound('Order 42 does not exist.');
+    }
+};
+
+$factory = new Psr17Factory();
+$kernel = new HttpKernel($orders, [new ProblemDetailsMiddleware(responses: $factory, streams: $factory)]);
+$response = $kernel->handle(new ServerRequest('GET', '/orders/42'));
+
+assert($response->getStatusCode() === 404);
+assert($response->getHeaderLine('Content-Type') === 'application/problem+json');
+assert(json_decode((string) $response->getBody(), true)['detail'] === 'Order 42 does not exist.');
+```
 
 ## ARFA core
 
@@ -396,7 +435,7 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 8 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. The 27 types of the ARFA core are tagged `@experimental`: public and documented, outside the promise, so a minor release may change them and the CHANGELOG says how to upgrade ([ADR-015](docs/adr/ADR-015-arfa-core.md)). Message texts, performance and cache or serialized formats are not part of the promise.
+The 8 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. The 28 types of the ARFA core and of `ProblemDetailsMiddleware` are tagged `@experimental`: public and documented, outside the promise, so a minor release may change them and the CHANGELOG says how to upgrade ([ADR-015](docs/adr/ADR-015-arfa-core.md)). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
 

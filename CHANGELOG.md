@@ -4,6 +4,26 @@ All notable changes to kariricode/framework are documented here. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.4.0] - 2026-12-12
+
+Exceptions reach the client as RFC 9457 problem details with the status
+of their kariricode/contract family (ADR-016). Nothing is removed.
+
+### Added
+
+- `Http\ProblemDetailsMiddleware` (`@experimental`): placed outermost in
+  `HttpKernel`, it answers Validation with 422, NotFound with 404,
+  Protocol with 400, an open circuit that knows its delay with 503 and
+  `Retry-After`, and anything else with 500, as `application/problem+json`.
+  A 4xx carries the exception's message; a 5xx a generic detail unless
+  `debug` is on, after handing the exception to an optional `report`
+  closure (OWASP ASVS 5.0 V16.5.1, CWE-209).
+
+### Changed
+
+- `require` adds psr/http-factory ^1.1, the PSR-17 interfaces the
+  middleware builds its responses with; ADR-003 records the amendment.
+
 ## [4.3.0] - 2026-12-12
 
 `Preparation` takes the results of the components' engines as they come,

@@ -14,7 +14,8 @@ vulnerabilities. The fix timeline is agreed per report.
 
 | Version | Status |
 |---|---|
-| 4.3.0 | Supported; the types of the ARFA core are `@experimental` ([ADR-015](docs/adr/ADR-015-arfa-core.md)) |
+| 4.4.0 | Supported; the types of the ARFA core and `ProblemDetailsMiddleware` are `@experimental` (ADR-015, ADR-016) |
+| 4.3.0 | Supported |
 | 4.2.0 | Supported |
 | 4.1.0 | Supported; QD-V433 (`docs/quality/QD-V433-COMPLIANCE.md`) |
 | The 4.0.1 tarball | Not supported; it ran without cache, logs or events when the class names it guessed did not match, turned an unknown APP_ENV into a debug environment and dropped misspelt providers silently (see CHANGELOG, Fixed) |
@@ -44,7 +45,8 @@ request ─► runtime ─► HttpKernel ─► middleware … ─► request ha
 | A component silently missing | nothing is probed by class name and nothing falls back to a no-op; providers are objects; a provider that throws stops the boot | the entry script decides which providers to list | V16.5.3 |
 | An order-dependent provider booting half-configured | `get()` refused while providers register; every `boot()` runs after every `register()` | a provider can still misbehave inside `boot()` | V16.5.3 |
 | A middleware dropped by a typo | `fromContainer()` resolves every id at boot and refuses a missing or wrong service | — | V16.5.3 |
-| An exception's family lost | pipeline exceptions reach the runtime unchanged; NotFound stays NotFound | the runtime or an error middleware maps families to statuses | V16.5.3 |
+| An exception's family lost | pipeline exceptions pass the kernel unchanged; `ProblemDetailsMiddleware` answers each with its family's status | without the middleware the runtime answers 500 | V16.5.3 |
+| Internal details in error responses | `ProblemDetailsMiddleware` answers a 5xx with a generic detail outside debug and hands the exception to the `report` closure | a component that puts internal data in a Validation, NotFound or Protocol message exposes it in the 4xx detail | V16.5.1 (CWE-209) |
 | Request data in messages and logs | messages name variables, classes and ids only; nested messages stay in the previous exception | the previous exception's message is the component's | V16.2.5 |
 | State shared between requests | the application, the kernel and its layers are immutable; no static state; one flag, closed at boot | middleware written by the application must be stateless itself | V15.4 |
 | Path traversal through `path()` | `..` segments, absolute paths and NUL bytes refused | — | — (CWE-22) |
@@ -62,6 +64,7 @@ Level 2 is the target. The controls above map to these tests:
 | APP_ENV fails closed | `EnvironmentTest` (the `fail-closed` group), `ApplicationStackTest::aTypoInAppEnvStopsTheApplicationBeforeItIsBuilt` |
 | Boot stops on any provider failure; get() refused while registering | `ApplicationTest`, `RegistrationContainerTest`, `ApplicationStackTest` |
 | Kernel services checked at boot; exceptions unchanged | `HttpKernelTest` |
+| Exceptions answered by family; no internal message on a 5xx | `ProblemDetailsMiddlewareTest` (the `fail-closed` group) |
 | No values, paths or nested messages in messages | `ExceptionsTest`, `ApplicationTest` |
 | Nothing probed by class name; no static state | the conformance rules (`noDuckTypingOrDebuggingCallsRemain`, `noTypeKeepsMutableStaticState`, `servicesKeepNoMutableStateOutsideTheDocumentedExceptions`) |
 | Input validated before use; failures fail closed; immutable, hashed state; sealed history | `PreparationTest`, `StatePipelineTest`, `PayloadStateTest`, `FlowTest` (the `fail-closed` group) |

@@ -29,6 +29,7 @@ state, the pipeline over it, the DPO gateway and the adaptive rules
 | `Http\HttpKernel` | PSR-15 handler: the middleware pipeline, built once, in front of a request handler; `fromContainer()` |
 | `Http\MiddlewareHandler` (internal) | one layer of the pipeline |
 | `Http\FlowHandler` | PSR-15 handler of one route: decode closure, `Flow::run()`, encode closure (§7.6) |
+| `Http\ProblemDetailsMiddleware` | PSR-15 middleware: every exception as RFC 9457 problem details, with the status of its contract family (§5) |
 | `Exception\*` | `FrameworkException` marker, `ConfigurationException`, `ProviderException`, `FlowConfigurationException`, `FlowException`, `FrameworkCode` |
 | `State\PayloadState`, `StateTransition`, `TransitionMeta`, `RetentionPolicy`, `RetentionMode`, `HistoryProtection`, `ProcessingError`, `SystemClock` (internal) | ARFA's immutable state, its history, how the history is kept and sealed, its errors and its clock (§7.1) |
 | `Pipeline\StatePipeline`, `Stage`, `ErrorStrategy`, `ErrorAction`, `PipelineRun`, `StageRun`, `StageOutcome` | Algorithm 1 and the measurements of a run (§7.2) |
@@ -38,7 +39,7 @@ state, the pipeline over it, the DPO gateway and the adaptive rules
 
 The package depends on kariricode/contract (`DI\ServiceProvider`,
 `DI\BindableContainer`, `Environment\EnvironmentResolver`, the exception
-families), kariricode/exception, PSR-7 and PSR-15, and PSR-20 for the
+families), kariricode/exception, PSR-7, PSR-15 and PSR-17, and PSR-20 for the
 clock of the ARFA core (ADR-015). No KaririCode component is required
 (ADR-003).
 
@@ -88,8 +89,24 @@ without a `..` segment, a leading separator, a drive or a NUL byte (9304).
 | `HttpKernel::fromContainer($container, $handler, $middleware)` | each id resolved once: a failure is 9322 (previous kept); a handler that is no `RequestHandlerInterface` is 9320; a middleware that is no `MiddlewareInterface` is 9321 |
 | `handle($request)` | runs the pipeline; exceptions reach the caller unchanged |
 
-The kernel installs no error handler; kariricode/runtime serves it and
-answers exceptions (ADR-006).
+The kernel itself installs no error handler; kariricode/runtime serves it
+and answers an exception with a generic 500 (ADR-006).
+`ProblemDetailsMiddleware` (4.4.0, experimental, ADR-016), placed
+outermost, answers instead:
+
+| Exception | Status | `detail` |
+|---|---|---|
+| `Contract\Exception\Validation` | 422 | the message |
+| `Contract\Exception\NotFound` | 404 | the message |
+| `Contract\Exception\Protocol` | 400 | the message |
+| `CallNotPermittedException` with `retryAfterSeconds` | 503 and `Retry-After` | generic, or the message in debug |
+| any other Throwable (Configuration, ContainerFailure, Runtime, `Error`) | 500 | generic, or the message in debug |
+
+The body is `application/problem+json` with `type: about:blank`, the RFC
+9110 reason phrase as `title`, `status` and `detail`; invalid UTF-8 in a
+message is replaced, never an encoding failure. The `report` closure
+receives each exception answered with a 5xx before the response is
+built.
 
 ## 6. Error Codes: FW 9300–9399
 

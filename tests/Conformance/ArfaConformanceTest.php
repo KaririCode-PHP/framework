@@ -95,6 +95,7 @@ final class ArfaConformanceTest extends TestCase
         'Application/BootReport.php',
         'Http/FlowHandler.php',
         'Http/HttpKernel.php',
+        'Http/ProblemDetailsMiddleware.php',
         'Http/MiddlewareHandler.php',
         'Adaptive/AdaptationAction.php',
         'Adaptive/AdaptiveControl.php',
@@ -126,6 +127,8 @@ final class ArfaConformanceTest extends TestCase
      */
     private const array IMPORTS = [
         'KaririCode\\Contract\\DI' => ['Application/', 'Http/HttpKernel.php'],
+        'KaririCode\\Contract\\Exception' => ['Http/ProblemDetailsMiddleware.php'],
+        'KaririCode\\Contract\\Resilience' => ['Http/ProblemDetailsMiddleware.php'],
         'KaririCode\\Contract\\Environment' => ['Enum/Environment.php'],
         'KaririCode\\Contract\\Result' => ['Preparation/Preparation.php'],
         'KaririCode\\Exception' => ['Exception/'],
@@ -199,7 +202,7 @@ final class ArfaConformanceTest extends TestCase
             self::assertTrue($type->isFinal() && $type->isReadOnly(), $relative);
         }
 
-        self::assertCount(24, self::IMMUTABLE_TYPES);
+        self::assertCount(25, self::IMMUTABLE_TYPES);
     }
 
     #[Test]
@@ -481,7 +484,8 @@ final class ArfaConformanceTest extends TestCase
         );
 
         // Spec V4.3.3 §31: PHP, the integrator packages, the PSR interfaces
-        // the HTTP kernel speaks and the PSR-20 clock of the ARFA core. No
+        // the HTTP kernel speaks (PSR-17 for ProblemDetailsMiddleware, ADR-016)
+        // and the PSR-20 clock of the ARFA core. No
         // KaririCode component is required: each ships its own provider
         // (ADR-003, ADR-007, ADR-015).
         self::assertSame(
@@ -490,6 +494,7 @@ final class ArfaConformanceTest extends TestCase
                 'kariricode/contract' => '^2.13',
                 'kariricode/exception' => '^2.0.3',
                 'psr/clock' => '^1.0',
+                'psr/http-factory' => '^1.1',
                 'psr/http-message' => '^2.0',
                 'psr/http-server-handler' => '^1.0',
                 'psr/http-server-middleware' => '^1.0',
@@ -671,7 +676,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(15, $adrs);
+        self::assertCount(16, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

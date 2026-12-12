@@ -45,4 +45,5 @@ as written, except those marked `// illustrative`, which say what they need.
 | [ADR-012](adr/ADR-012-coded-exceptions.md) | Coded exceptions in FW 9300–9399 |
 | [ADR-013](adr/ADR-013-bootstrappers-withdrawn.md) | The bootstrapper chain is withdrawn |
 | [ADR-014](adr/ADR-014-runnable-guides.md) | Guides whose examples run, with the container they need |
-| [ADR-015](adr/ADR-015-arfa-core.md) | The kernel implements the ARFA 1.3 Core (proposed) |
+| [ADR-015](adr/ADR-015-arfa-core.md) | The kernel implements the ARFA 1.3 Core |
+| [ADR-016](adr/ADR-016-problem-details.md) | Exceptions answered as RFC 9457 problem details |
