@@ -31,6 +31,8 @@ use Throwable;
  *     Environment::fromResolver($resolver); // APP_ENV=prod: [FW_9303]
  *
  * References: ADR-008; ADR-012; Spec V4.3.3 §8.4, E-047.
+ *
+ * @api
  */
 final class ConfigurationException extends ConfigurationBase implements FrameworkException
 {

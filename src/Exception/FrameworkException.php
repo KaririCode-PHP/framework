@@ -33,6 +33,8 @@ use Throwable;
  *
  * References: ADR-012; kariricode/contract ADR-005 (exception families);
  * Spec V4.3.3 §8.4.
+ *
+ * @api
  */
 interface FrameworkException extends Throwable
 {

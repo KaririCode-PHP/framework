@@ -33,6 +33,8 @@ use Throwable;
  *
  * References: ADR-001; ADR-012; kariricode/contract ADR-005
  * (ContainerFailure).
+ *
+ * @api
  */
 final class ProviderException extends ContainerException implements FrameworkException
 {

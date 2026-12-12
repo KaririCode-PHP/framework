@@ -51,6 +51,8 @@ use KaririCode\Framework\Exception\ProviderException;
  * References: ADR-001; ADR-003; kariricode/contract ADR-005 (service
  * providers); Spec V4.3.3 §12, §31; Mark Seemann, "Composition Root"
  * (2011).
+ *
+ * @api
  */
 final readonly class Application
 {

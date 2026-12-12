@@ -34,6 +34,7 @@ nothing by class name (ADR-003).
 - [Paths](#paths)
 - [Errors](#errors)
 - [Conformance](#conformance)
+- [Compatibility](#compatibility)
 - [Upgrading](#upgrading)
 - [Development](#development)
 - [Documentation](#documentation)
@@ -285,6 +286,10 @@ service ids, never rejected values, paths or nested messages.
 
 The quality gates and their latest results:
 [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
+## Compatibility
+
+The 8 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 2 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
 

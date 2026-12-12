@@ -36,6 +36,8 @@ use KaririCode\Framework\Exception\ConfigurationException;
  * References: ADR-008; kariricode/contract EnvironmentResolver; The
  * Twelve-Factor App, "III. Config"; OWASP ASVS 5.0 V13.4.2 (debug modes
  * disabled in production).
+ *
+ * @api
  */
 enum Environment: string
 {
