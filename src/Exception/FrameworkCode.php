@@ -31,6 +31,8 @@ use KaririCode\Exception\ErrorCode;
  *     $error->errorCode === FrameworkCode::AlreadyBooted; // [FW_9310]
  *
  * References: ADR-012; kariricode/exception CODE-BLOCKS.md.
+ *
+ * @api
  */
 enum FrameworkCode: int implements ErrorCode
 {

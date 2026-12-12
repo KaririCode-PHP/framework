@@ -29,6 +29,8 @@ use KaririCode\Framework\Enum\Environment;
  *     $logger->info('Booted.', ['providers' => count($report->providers), 'ms' => $report->durationMs]);
  *
  * References: ADR-001; ARFA 1.3 P5 (continuous observability).
+ *
+ * @api
  */
 final readonly class BootReport
 {

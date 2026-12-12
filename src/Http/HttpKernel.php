@@ -46,6 +46,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * References: ADR-006; PHP-FIG PSR-15, "HTTP Server Request Handlers";
  * kariricode/runtime ADR-004 (framework integration boundary).
+ *
+ * @api
  */
 final readonly class HttpKernel implements RequestHandlerInterface
 {
