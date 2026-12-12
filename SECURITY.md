@@ -14,7 +14,8 @@ vulnerabilities. The fix timeline is agreed per report.
 
 | Version | Status |
 |---|---|
-| 4.1.0 | Supported once tagged; QD-V433 (`docs/quality/QD-V433-COMPLIANCE.md`) |
+| 4.2.0 | Supported; the types of the ARFA core are `@experimental` ([ADR-015](docs/adr/ADR-015-arfa-core.md)) |
+| 4.1.0 | Supported; QD-V433 (`docs/quality/QD-V433-COMPLIANCE.md`) |
 | The 4.0.1 tarball | Not supported; it ran without cache, logs or events when the class names it guessed did not match, turned an unknown APP_ENV into a debug environment and dropped misspelt providers silently (see CHANGELOG, Fixed) |
 
 ## Threat Model

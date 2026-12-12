@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — V4.2.0 (the new types are `@experimental` until reviewed)
+Accepted — V4.2.0 (the new types are `@experimental` until reviewed)
 
 ## Date
 
