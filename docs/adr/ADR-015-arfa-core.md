@@ -65,7 +65,7 @@ other parts of ARFA exist in their own packages and stay there:
     `AdaptationKind`.
   - `Flow\`: `Flow` (steps 2 to 10 of §3.3) and `FlowResult`, whose
     `$next` carries adaptation forward as a value.
-  - `Http\FlowHandler`: steps 1 and 11 over PSR-15. A decode closure turns
+  - `Http\FlowHandler`: steps 1, 11 and 13 over PSR-15. A decode closure turns
     the request into the flow's input and an encode closure turns the
     `FlowResult` into the response, so the protocol stays in closures
     (P4) and the kernel takes no PSR-17 factory.

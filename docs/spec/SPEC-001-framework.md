@@ -241,8 +241,8 @@ requests is level 3 (ARFA 1.3 §6.4).
 `RequestHandlerInterface`. `handle(request)` calls `decode(request)` for
 the flow's input and, when given, `metadata(request)` for the state's
 metadata, runs `flow->run(input, metadata)` and returns
-`encode(result, request)`. The closures carry the protocol (steps 1 and 11
-of ARFA 1.3 §3.3), so the kernel needs no PSR-17 factory. Every request
+`encode(result, request)`. The closures carry the protocol (steps 1, 11
+and 13 of ARFA 1.3 §3.3), so the kernel needs no PSR-17 factory. Every request
 runs the flow the handler was built with; `FlowResult::$next` reaches the
 encoder and is dropped with the request. An encoder that returns no
 `ResponseInterface` is a `TypeError` at the return of `handle()`; the
