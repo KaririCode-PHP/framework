@@ -7,11 +7,15 @@ namespace KaririCode\Framework\Tests\Unit\Exception;
 use Closure;
 use KaririCode\Contract\Exception\Configuration;
 use KaririCode\Contract\Exception\ContainerFailure;
+use KaririCode\Contract\Exception\Runtime;
 use KaririCode\Exception\ErrorCodeTable;
 use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
+use KaririCode\Framework\Exception\FlowException;
 use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Exception\FrameworkException;
 use KaririCode\Framework\Exception\ProviderException;
+use KaririCode\Framework\State\PayloadState;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -19,6 +23,8 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ConfigurationException::class)]
 #[CoversClass(ProviderException::class)]
+#[CoversClass(FlowConfigurationException::class)]
+#[CoversClass(FlowException::class)]
 #[CoversClass(FrameworkCode::class)]
 final class ExceptionsTest extends TestCase
 {
@@ -101,6 +107,66 @@ final class ExceptionsTest extends TestCase
             FrameworkCode::ServiceUnresolvable, Configuration::class,
             'The middleware "cors" could not be resolved from the container.',
         ];
+        yield 'metadata' => [
+            static fn(): FrameworkException => FlowConfigurationException::invalidMetadata('user'),
+            FrameworkCode::InvalidMetadata, Configuration::class,
+            'The metadata entry "user" needs a non-empty string key and a scalar or null value.',
+        ];
+        yield 'a retention bound' => [
+            static fn(): FrameworkException => FlowConfigurationException::invalidRetention(),
+            FrameworkCode::InvalidRetention, Configuration::class,
+            'A bounded retention policy keeps at least one transition.',
+        ];
+        yield 'data with no hash' => [
+            static fn(): FrameworkException => FlowException::unhashableData(new \LogicException('x')),
+            FrameworkCode::UnhashableData, Runtime::class,
+            'The data of a state must serialize for its SHA-256 hash (ARFA 1.3 invariant I4); keep closures and resources out of it.',
+        ];
+        yield 'a stage name' => [
+            static fn(): FrameworkException => FlowConfigurationException::invalidStageName(),
+            FrameworkCode::InvalidStageName, Configuration::class,
+            'A stage name is 1 to 64 lowercase letters, digits, ".", "_" or "-", and starts with a letter or a digit.',
+        ];
+        yield 'a stage listed twice' => [
+            static fn(): FrameworkException => FlowConfigurationException::duplicateStage('total'),
+            FrameworkCode::DuplicateStage, Configuration::class,
+            'The stage "total" is listed twice; each stage runs once per pipeline run.',
+        ];
+        yield 'a handler for the wrong strategy' => [
+            static fn(): FrameworkException => FlowConfigurationException::errorHandlerMismatch(),
+            FrameworkCode::ErrorHandlerMismatch, Configuration::class,
+            'The Custom error strategy needs a handler, and the FailFast and Accumulate strategies take none.',
+        ];
+        yield 'a stage that failed' => [
+            static fn(): FrameworkException => FlowException::stageFailed(stage: 'payment', state: PayloadState::create(data: 1), previous: new \RuntimeException('x')),
+            FrameworkCode::StageFailed, Runtime::class,
+            'The stage "payment" failed and the pipeline halted; the error is the last one of the state.',
+        ];
+        yield 'a stage that returned no state' => [
+            static fn(): FrameworkException => FlowException::notAState('audit', 'null'),
+            FrameworkCode::NotAState, Runtime::class,
+            'The stage "audit" returned null, not a KaririCode\Framework\State\PayloadState.',
+        ];
+        yield 'a stage the pipeline does not have' => [
+            static fn(): FrameworkException => FlowConfigurationException::unknownStage('totl'),
+            FrameworkCode::UnknownStage, Configuration::class,
+            'The pipeline has no stage "totl" to skip.',
+        ];
+        yield 'a validation of the wrong kind' => [
+            static fn(): FrameworkException => FlowException::notAPreparationError('bool'),
+            FrameworkCode::NotAPreparationError, Runtime::class,
+            'The validation phase returns a list of KaririCode\Framework\Preparation\PreparationError, not bool.',
+        ];
+        yield 'a malformed rule' => [
+            static fn(): FrameworkException => FlowConfigurationException::invalidRule(),
+            FrameworkCode::InvalidRule, Configuration::class,
+            'A threshold rule names a metric of ARFA 1.3 §9.2 that a pipeline run reports, and a finite threshold.',
+        ];
+        yield 'too many rules' => [
+            static fn(): FrameworkException => FlowConfigurationException::tooManyRules(32),
+            FrameworkCode::TooManyRules, Configuration::class,
+            'Adaptive control evaluates at most 32 rules after each run, so its cost per run stays bounded.',
+        ];
     }
 
     #[Test]
@@ -112,6 +178,8 @@ final class ExceptionsTest extends TestCase
             ProviderException::registrationFailed('App\P', $cause),
             ProviderException::bootFailed('App\P', $cause),
             ConfigurationException::serviceUnresolvable(role: 'middleware', id: 'cors', previous: $cause),
+            FlowException::unhashableData($cause),
+            FlowException::stageFailed(stage: 'payment', state: PayloadState::create(data: 1), previous: $cause),
         ] as $error) {
             self::assertSame($cause, $error->getPrevious());
             self::assertStringNotContainsString('REDIS_PASSWORD', $error->getMessage());

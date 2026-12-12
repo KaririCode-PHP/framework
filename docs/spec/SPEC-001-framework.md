@@ -1,7 +1,7 @@
 # SPEC-001: kariricode/framework 4.1.0
 
-- **Status:** Accepted — 4.1.0
-- **Date:** 2026-12-06
+- **Status:** Accepted — 4.1.0; §7.1–§7.5 Proposed for 4.2.0 (ADR-015)
+- **Date:** 2026-12-06; ARFA core 2026-12-12
 - **Standards:** KaririCode Spec V4.3.3; ARFA 1.3 level 1 (Core);
   OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
@@ -13,7 +13,10 @@ that boots the service providers each component ships, on a container
 the application chooses, and the HTTP entry point that runs the
 middleware pipeline in front of the application's request handler. It
 replaces the 4.0.1 tarball, never released, whose bridges, providers,
-patterns and kernels are withdrawn (§11, §12).
+patterns and kernels are withdrawn (§11, §12). From 4.2.0 it also
+implements the parts of the ARFA 1.3 Core that no component has: the
+state, the pipeline over it, the DPO gateway and the adaptive rules
+(§7.1–§7.5, ADR-015).
 
 ## 2. Components
 
@@ -25,12 +28,19 @@ patterns and kernels are withdrawn (§11, §12).
 | `Enum\Environment` | local, testing, staging, production; `fromResolver()`, `isDebug()` |
 | `Http\HttpKernel` | PSR-15 handler: the middleware pipeline, built once, in front of a request handler; `fromContainer()` |
 | `Http\MiddlewareHandler` (internal) | one layer of the pipeline |
-| `Exception\*` | `FrameworkException` marker, `ConfigurationException`, `ProviderException`, `FrameworkCode` |
+| `Http\FlowHandler` | PSR-15 handler of one route: decode closure, `Flow::run()`, encode closure (§7.6) |
+| `Exception\*` | `FrameworkException` marker, `ConfigurationException`, `ProviderException`, `FlowConfigurationException`, `FlowException`, `FrameworkCode` |
+| `State\PayloadState`, `StateTransition`, `TransitionMeta`, `RetentionPolicy`, `RetentionMode`, `HistoryProtection`, `ProcessingError`, `SystemClock` (internal) | ARFA's immutable state, its history, how the history is kept and sealed, its errors and its clock (§7.1) |
+| `Pipeline\StatePipeline`, `Stage`, `ErrorStrategy`, `ErrorAction`, `PipelineRun`, `StageRun`, `StageOutcome` | Algorithm 1 and the measurements of a run (§7.2) |
+| `Preparation\Preparation`, `PreparationResult`, `PreparationError` | the DPO gateway, Algorithm 3 (§7.3) |
+| `Adaptive\AdaptiveControl`, `ThresholdRule`, `Comparison`, `AdaptationAction`, `AdaptationKind` | Algorithm 6, once per run (§7.4) |
+| `Flow\Flow`, `FlowResult` | the canonical execution of ARFA 1.3 §3.3 (§7.5) |
 
 The package depends on kariricode/contract (`DI\ServiceProvider`,
 `DI\BindableContainer`, `Environment\EnvironmentResolver`, the exception
-families), kariricode/exception and PSR-7 and PSR-15. No KaririCode
-component is required (ADR-003).
+families), kariricode/exception, PSR-7 and PSR-15, and PSR-20 for the
+clock of the ARFA core (ADR-015). No KaririCode component is required
+(ADR-003).
 
 ## 3. Application
 
@@ -97,7 +107,19 @@ answers exceptions (ADR-006).
 | 9320 | NotARequestHandler | ConfigurationException (Configuration) |
 | 9321 | NotAMiddleware | ConfigurationException (Configuration) |
 | 9322 | ServiceUnresolvable | ConfigurationException (Configuration) |
-| 9330–9399 | not used | — |
+| 9330 | InvalidMetadata | FlowConfigurationException (Configuration) |
+| 9331 | InvalidRetention | FlowConfigurationException (Configuration) |
+| 9332 | UnhashableData | FlowException (Runtime) |
+| 9340 | InvalidStageName | FlowConfigurationException (Configuration) |
+| 9341 | DuplicateStage | FlowConfigurationException (Configuration) |
+| 9342 | ErrorHandlerMismatch | FlowConfigurationException (Configuration) |
+| 9343 | StageFailed | FlowException (Runtime), carries the state |
+| 9344 | NotAState | FlowException (Runtime) |
+| 9345 | UnknownStage | FlowConfigurationException (Configuration) |
+| 9350 | NotAPreparationError | FlowException (Runtime) |
+| 9360 | InvalidRule | FlowConfigurationException (Configuration) |
+| 9361 | TooManyRules | FlowConfigurationException (Configuration) |
+| 9370–9399 | not used | — |
 
 Messages start with `[FW_NNNN]` and name variables, classes and service
 ids, quoted; never a rejected value, a path or another exception's
@@ -107,15 +129,125 @@ message (Spec V4.3.3 E-047, ADR-012).
 
 | Principle | In this package |
 |---|---|
-| P1 Immutable state | `Application`, `HttpKernel`, `MiddlewareHandler` and `BootReport` are `final readonly`; the only mutable state is the registration window's flag |
-| P4 Protocol agnosticism | the application knows no protocol; HTTP lives in `Http\` |
-| P5 Continuous observability | `BootReport`: environment, providers, duration |
+| P1 Immutable state | `Application`, `HttpKernel`, `MiddlewareHandler`, `BootReport` and every type of the ARFA core are `final readonly`; `PayloadState` holds invariants I1–I4 (§7.1); the only mutable state is the registration window's flag |
+| P2 Reactive flow composition | `StatePipeline`: stages composed in order over PayloadState, synchronously (§7.2) |
+| P3 Metric-driven adaptive control | `AdaptiveControl`: threshold rules evaluated once per run, at most 32 (§7.4) |
+| P4 Protocol agnosticism | the application knows no protocol; HTTP lives in `Http\`; `Flow` starts after decoding and ends before encoding (§7.5) |
+| P5 Continuous observability | `BootReport`: environment, providers, duration; `PipelineRun`: the per-execution metrics of ARFA 1.3 §9.2 |
 
 Level 1, Core (ARFA 1.3 §6.2): synchronous execution on any PHP 8.4
-runtime, with no event loop and no extension. Level 2, Reactive (§6.3),
+runtime, with no event loop and no extension. The Core requirements are
+met here (state, synchronous pipeline, DPO gateway) and in the protocol
+packages (abstraction for request and response protocols: kariricode/router's
+normalizers); the recommended ones too (adaptive rules per run, metrics
+per execution, a configurable retention). Level 2, Reactive (§6.3),
 adds futures, a non-blocking event loop and non-blocking I/O. Persistent
 workers belong to level 3, Full (§6.4), which also requires level 2;
 worker mode is kariricode/runtime's.
+
+### 7.1 State (4.2.0, experimental)
+
+`PayloadState::create(data, retention = full, metadata = [], clock = system)`
+is version 1: the data, metadata (non-empty string keys, scalar or null
+values, else 9330), no errors, no history, `hash = sha256(serialize(data))`
+(9332 when the data does not serialize) and `timestamp` in nanoseconds
+since the Unix epoch, read from the PSR-20 clock at microsecond precision.
+Every successor reads the same clock.
+
+| Operation | Result |
+|---|---|
+| `transform(fn)` | version + 1; the data `fn` returns; a `StateTransition` (version, timestamp, input and output hash, snapshot) appended and kept as the retention policy says |
+| `withError(error)` | same data, version, hash, history and timestamp; one more `ProcessingError` (Axiom 4.1.3) |
+| `revertTo(version)` | null unless the history kept that version; else version + 1 with that snapshot, opened when the policy seals, and a transition whose `targetVersion` is the version restored (Algorithm 7) |
+| `withoutHistory()` | the same state with an empty history (ARFA 1.3 §12.5) |
+| `hasIntactHistory()` | every snapshot, opened when the policy seals, hashes to its transition; consecutive transitions chain; the newest ends at the state's hash (Theorem 4.4.5) |
+
+`RetentionPolicy`: `full()` (the default), `bounded(last ≥ 1)` (else 9331),
+`sampled(fn)`, whose predicate receives a `TransitionMeta` (version,
+timestamp, `isRevert`) and never the data, and `disabled()`.
+`sealedWith(HistoryProtection(seal, unseal))` returns the same policy
+keeping every snapshot sealed: the application's `seal` encrypts the
+sensitive fields before the history keeps them and `unseal` opens them
+for `revertTo()` and `hasIntactHistory()` (ARFA 1.3 §12.5); the hashes
+are those of the data before sealing. Invariants: I1 immutable
+(`final readonly`), I2 a version only grows, I3 `count(history) ≤
+version − 1`, I4 the hash of every version is computed from its data,
+reversions included.
+
+### 7.2 Pipeline (4.2.0, experimental)
+
+`new StatePipeline(stages, strategy = FailFast, handler = null, skipped = [])`
+refuses a stage listed twice (9341), a handler with FailFast or
+Accumulate or none with Custom (9342), and a skipped name it does not
+have (9345). A `Stage` is a name (`[a-z0-9][a-z0-9._-]{0,63}`, else 9340)
+and a closure: `Stage::state()` receives the state, `Stage::data()` the
+data, run through `transform()`.
+
+`run(state)` runs Algorithm 1 and returns a `PipelineRun` (final state,
+one `StageRun` per stage, duration in nanoseconds):
+
+| A stage… | FailFast | Accumulate | Custom |
+|---|---|---|---|
+| returns a state | next stage | next stage | next stage |
+| throws an `Exception` | 9343, carrying the state with the error | error added, next stage | the handler's `ErrorAction`: Continue (error added), Skip (error dropped), Halt (9343) |
+| throws an `Error` | reaches the caller | reaches the caller | reaches the caller |
+| returns anything else | 9344 | 9344 | 9344 |
+| is skipped | `StageOutcome::Skipped`, 0 ns | the same | the same |
+
+`PipelineRun::metrics()` lists, by name, `pipeline.duration` (ms),
+`pipeline.state.version`, `pipeline.errors.count`, and
+`processor.{stage}.duration` (ms), `.success` and `.failure` (1.0 or
+0.0) for each stage that ran; `metric(name)` answers one of them, null
+otherwise. `skipping(stage)` returns the same pipeline with the stage
+skipped.
+
+### 7.3 Preparation (4.2.0, experimental)
+
+`new Preparation(sanitize, validate, transform, construct)`;
+`prepare(input)` runs `sanitize`, then `validate` on the sanitized input;
+when validation returns errors, the result is rejected and neither
+`transform` nor `construct` runs; otherwise the result holds
+`construct(transform(sanitized))`. Validation returns a list of
+`PreparationError` (field, code, message); anything else is 9350.
+
+### 7.4 Adaptive control (4.2.0, experimental)
+
+`new ThresholdRule(metric, comparison, threshold, action)` refuses a
+metric a run does not report or a threshold that is not finite (9360).
+`new AdaptiveControl(rules)` takes at most `MAX_RULES` = 32 (9361) and
+only rules (9360). `evaluate(run)` lists the run's metrics once and
+returns the actions of the rules that hold on them, in order:
+`Comparison::Above` and `Below` are strict, and a rule on a stage that
+did not run does not hold. `adapt(pipeline,
+actions)` applies `SkipStage` through `skipping()` (9345 for a stage the
+pipeline does not have) and ignores `Alert`.
+
+### 7.5 Flow (4.2.0, experimental)
+
+`new Flow(preparation, pipeline, retention, control = null, clock = null)`
+checks every `SkipStage` action of the rules against the pipeline (9345). `run(input,
+metadata = [])`: a rejected input returns `FlowResult` with its errors,
+no run and `next` the same flow, and no state is created; a prepared one
+becomes `PayloadState::create(value, retention, metadata, clock)`, runs
+through the pipeline, and, with adaptive control, returns the actions and
+as `next` a flow whose pipeline those actions reconfigured (the same flow
+when none matched). At level 1, `next` serves the next input of the same
+request: no rule brings a skipped stage back, and adaptation across
+requests is level 3 (ARFA 1.3 §6.4).
+
+### 7.6 FlowHandler (4.2.0, experimental)
+
+`new FlowHandler(flow, decode, encode, metadata = null)` is a PSR-15
+`RequestHandlerInterface`. `handle(request)` calls `decode(request)` for
+the flow's input and, when given, `metadata(request)` for the state's
+metadata, runs `flow->run(input, metadata)` and returns
+`encode(result, request)`. The closures carry the protocol (steps 1, 11
+and 13 of ARFA 1.3 §3.3), so the kernel needs no PSR-17 factory. Every request
+runs the flow the handler was built with; `FlowResult::$next` reaches the
+encoder and is dropped with the request. An encoder that returns no
+`ResponseInterface` is a `TypeError` at the return of `handle()`; the
+flow's own errors (9330, 9332, 9343, 9344, 9350) reach the caller
+unchanged, so the kernel's error middleware maps them.
 
 ## 8. Ecosystem
 
@@ -144,6 +276,12 @@ worker mode is kariricode/runtime's.
 | Kernel service missing or of the wrong kind | 9320–9322 when the kernel is built |
 | Path with `..`, absolute, or with a NUL byte | 9304 |
 | Exception in the pipeline | reaches the caller unchanged, family intact |
+| Input that fails validation | rejected before transform, construct and state; no state is created (7.3, 7.5) |
+| A stage that throws, under the default strategy | 9343, the run stops with the error in the state |
+| A stage that returns no state | 9344 under every strategy |
+| Data that does not serialize | 9332, no state without its hash |
+| A rule skipping a stage the pipeline lacks | 9345 when the flow is built |
+| A sealed snapshot that does not open to its data | `hasIntactHistory()` is false |
 
 The suites' `fail-closed` group holds these cases.
 
@@ -161,6 +299,8 @@ with a generic body.
 | Errors handled without fail-open fallbacks; boot stops on any provider failure | V16.5.3 |
 | No values in messages | V16.2.5 |
 | No global or static mutable state | V15.4 |
+| Input validated before it reaches a domain type or the state (the DPO gateway) | V2.2.1 |
+| Sensitive fields of the history encrypted by the application's seal, retention bounded, integrity checked (ARFA 1.3 §12.5) | V14.2.4 |
 
 ## 10. Quality Gates
 
@@ -174,8 +314,14 @@ Spec V4.3.3 §29.1 through kcode 1.3.1 (ADR-011); the record is
 | L-1 | No deferred providers in the kernel; kariricode/dependency-injection defers them itself | — (by design, ADR-002) |
 | L-2 | No console or queue kernel | kariricode/queue is released (ADR-010) |
 | L-3 | No attribute discovery | built on kariricode/class-discovery (ADR-004) |
-| L-4 | No container in the package; kariricode/dependency-injection is not on Packagist yet | its release |
+| L-4 | No container in the package; the guides boot kariricode/dependency-injection, now on Packagist | — (by design, ADR-003) |
 | L-5 | `BootReport::$durationMs` is wall-clock time (`microtime(true)`) | — |
+| L-6 | The ARFA core is `@experimental`: outside the compatibility promise | its review (ADR-015) |
+| L-7 | Adaptive conditions are Above and Below on one run; windowed conditions need metrics across requests | level 3, kariricode/runtime |
+| L-8 | Pipeline data is dynamically typed: stages narrow `mixed` themselves | — (by design, ADR-015) |
+| L-9 | Every state hashes its data with SHA-256 (invariant I4): the cost grows with the data ([measured](../explanation/the-cost-of-the-arfa-core.md)) | ARFA 1.4, a declared hash |
+| L-10 | Timestamps have microsecond precision; ARFA 1.3 §4.2.1 asks for nanoseconds | — (PHP's wall clock) |
+| L-11 | At level 1, `FlowResult::$next` serves the same request; no rule restores a skipped stage; `FlowHandler` drops it with the request | level 3, with a restoring action |
 
 ## 12. Errata
 
@@ -202,7 +348,7 @@ installed before it was written down (QD-V433 §2).
 ## 13. References
 
 - KaririCode Spec V4.3.3 (§5.1, §8.3, §8.4, §12, §18, §29–§32, E-047);
-  ARFA 1.3.
+  ARFA 1.3 (§3.3, §4, §5, §6.2, §9, Appendices C and D); ADR-015.
 - kariricode/contract ADR-005; kariricode/runtime ADR-004.
 - PHP-FIG PSR-7, PSR-15; OWASP ASVS 5.0; Mark Seemann, "Composition
   Root" (2011).

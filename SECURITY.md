@@ -14,7 +14,8 @@ vulnerabilities. The fix timeline is agreed per report.
 
 | Version | Status |
 |---|---|
-| 4.1.0 | Supported once tagged; QD-V433 (`docs/quality/QD-V433-COMPLIANCE.md`) |
+| 4.2.0 | Supported; the types of the ARFA core are `@experimental` ([ADR-015](docs/adr/ADR-015-arfa-core.md)) |
+| 4.1.0 | Supported; QD-V433 (`docs/quality/QD-V433-COMPLIANCE.md`) |
 | The 4.0.1 tarball | Not supported; it ran without cache, logs or events when the class names it guessed did not match, turned an unknown APP_ENV into a debug environment and dropped misspelt providers silently (see CHANGELOG, Fixed) |
 
 ## Threat Model
@@ -46,6 +47,10 @@ request ─► runtime ─► HttpKernel ─► middleware … ─► request ha
 | Request data in messages and logs | messages name variables, classes and ids only; nested messages stay in the previous exception | the previous exception's message is the component's | V16.2.5 |
 | State shared between requests | the application, the kernel and its layers are immutable; no static state; one flag, closed at boot | middleware written by the application must be stateless itself | V15.4 |
 | Path traversal through `path()` | `..` segments, absolute paths and NUL bytes refused | — | — (CWE-22) |
+| Invalid input reaching domain types or the state | `Preparation` transforms and constructs the DPO only when validation returned no error; a rejected input creates no state; a validation phase that returns anything else stops with 9350 | the phases' rules are the application's | V2.2.1 |
+| A failed stage taken for a result | `StatePipeline` fails fast by default (9343, the error in the state); collecting errors is an explicit strategy; an `Error` always reaches the caller | under Accumulate the caller must read `$state->errors` | V16.5.3 |
+| State tampered with or changed in place | `PayloadState` is immutable and hashes every version; `hasIntactHistory()` detects a snapshot changed after it was recorded | objects inside the data must be readonly to be protected | V15.4 |
+| Personal data kept in the history | `RetentionPolicy::sealedWith()` stores snapshots sealed by the application's encryption; retention policies bound the history; `withoutHistory()` purges it; a key per entity shreds its histories | the seal's fields and keys are the application's; an unsealed policy keeps whole copies of the data | V14.2.4 (ARFA 1.3 §12.5) |
 
 ## ASVS 5.0
 
@@ -58,6 +63,7 @@ Level 2 is the target. The controls above map to these tests:
 | Kernel services checked at boot; exceptions unchanged | `HttpKernelTest` |
 | No values, paths or nested messages in messages | `ExceptionsTest`, `ApplicationTest` |
 | Nothing probed by class name; no static state | the conformance rules (`noDuckTypingOrDebuggingCallsRemain`, `noTypeKeepsMutableStaticState`, `servicesKeepNoMutableStateOutsideTheDocumentedExceptions`) |
+| Input validated before use; failures fail closed; immutable, hashed state; sealed history | `PreparationTest`, `StatePipelineTest`, `PayloadStateTest`, `FlowTest` (the `fail-closed` group) |
 | No secrets committed | `kcode secret:scan` and its self-test |
 
 ## Supply Chain
@@ -75,10 +81,10 @@ Level 2 is the target. The controls above map to these tests:
   and scans the tree for secrets (`kcode secret:scan`).
 - `composer sbom` writes a CycloneDX 1.5 document (`kcode sbom`); CI
   keeps it as a build artifact.
-- The toolchain is pinned in `devkit.php`; CI installs kcode 1.3.1 for
-  the gates and 1.6.0 for the documentation examples, each with a
-  verified SHA-256, pins every action by its full commit SHA and runs
-  the dependency review on pull requests.
+- The toolchain is pinned in `devkit.php`; CI installs kcode 1.8.0 for
+  the gates and the documentation examples, with a verified SHA-256,
+  pins every action by its full commit SHA and runs the dependency
+  review on pull requests.
 - Release tags are created by the maintainer (Spec V4.3.3 §32).
 
 ## Hardening checklist for applications

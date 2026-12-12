@@ -6,6 +6,17 @@ declare(strict_types=1);
 // with the configs committed at the root (ADR-011). Versions are exact,
 // so every run uses the toolchain the gates were last verified with (§32).
 return [
+    // Spec 4.6 §13.4: docs/explanation/the-cost-of-the-arfa-core.md rests on
+    // this workload; kcode perf:cachegrind gates its instructions against the
+    // baseline.
+    'performance' => [
+        'benchmarks' => [
+            'arfa-core' => ['script' => 'tools/quality/devkit-instructions.php'],
+        ],
+        'modes' => ['opcache'],
+        'tolerance' => 0.01,
+        'instruction_baseline' => 'tools/quality/devkit-instructions.json',
+    ],
     'root_configs' => true,
     'tools' => [
         'phpunit' => '11.5.56',

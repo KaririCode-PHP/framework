@@ -7,7 +7,7 @@
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
 
-The application kernel: boots the service providers in two phases and serves HTTP through a PSR-15 pipeline.
+The application kernel: boots the service providers in two phases, serves HTTP through a PSR-15 pipeline and runs the ARFA 1.3 Core.
 
 The application kernel of the KaririCode Framework, for PHP 8.4. It boots the
 service providers each KaririCode component ships, on the container you choose,
@@ -16,6 +16,9 @@ with all of them in place; a provider that resolves a service too early, or
 throws, stops the boot with a coded exception. It reads the environment without
 guessing, and serves HTTP through a PSR-15 middleware pipeline built once, at
 boot, that kariricode/runtime runs on FrankenPHP, RoadRunner, Swoole or PHP-FPM.
+It is also the reference implementation of the ARFA 1.3 Core: immutable
+state with a hash-chained history, a synchronous pipeline with error
+strategies, the DPO gateway and adaptive rules per run.
 
 No KaririCode component is required: the kernel depends on
 kariricode/contract, kariricode/exception and PSR-7/PSR-15, and finds
@@ -31,6 +34,7 @@ nothing by class name (ADR-003).
 - [Boot report](#boot-report)
 - [Environment](#environment)
 - [HTTP kernel](#http-kernel)
+- [ARFA core](#arfa-core)
 - [Paths](#paths)
 - [Limits](#limits)
 - [Errors](#errors)
@@ -62,6 +66,15 @@ nothing by class name (ADR-003).
   unchanged, so a 404 stays a 404 (ADR-006).
 - **Coded exceptions**: block FW 9300–9399 on kariricode/exception
   (ADR-012).
+- **The ARFA 1.3 Core** (experimental, ADR-015): `PayloadState` with
+  versions, retention, a SHA-256 hash chain, timestamps from a PSR-20
+  clock and history snapshots sealed by the application's own
+  encryption (ARFA 1.3 §12.5); `StatePipeline` with
+  FailFast, Accumulate and Custom strategies and per-run metrics; the
+  `Preparation` gateway that builds a DPO only from validated input;
+  `AdaptiveControl` with operator-written threshold rules; `Flow`,
+  which runs them in ARFA's order; and `FlowHandler`, which serves a flow
+  as a PSR-15 handler, from the decoded request to the encoded response.
 
 ## Requirements
 
@@ -237,6 +250,73 @@ boot. Exceptions pass through unchanged; kariricode/runtime logs them and
 answers with a generic 500, and an error middleware can map
 kariricode/contract's families (NotFound to 404) first.
 
+## ARFA core
+
+The types of the ARFA 1.3 Core ([ADR-015](docs/adr/ADR-015-arfa-core.md))
+are `@experimental` in this release. A flow prepares the input, runs the
+state through the pipeline and lets the rules reconfigure the next run:
+
+```php
+use KaririCode\Framework\Flow\Flow;
+use KaririCode\Framework\Flow\FlowResult;
+use KaririCode\Framework\Http\FlowHandler;
+use KaririCode\Framework\Pipeline\Stage;
+use KaririCode\Framework\Pipeline\StatePipeline;
+use KaririCode\Framework\Preparation\Preparation;
+use KaririCode\Framework\Preparation\PreparationError;
+use KaririCode\Framework\State\RetentionPolicy;
+use Nyholm\Psr7\Response;
+use Nyholm\Psr7\ServerRequest;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+
+$flow = new Flow(
+    preparation: new Preparation(
+        sanitize: static fn(mixed $raw): array => array_map(static fn(mixed $value): string => trim((string) $value), (array) $raw),
+        validate: static fn(mixed $clean): array => ctype_digit($clean['quantity'] ?? '')
+            ? []
+            : [new PreparationError(field: 'quantity', code: 'integer', message: 'The quantity must be a whole number.')],
+        transform: static fn(mixed $clean): array => ['quantity' => (int) $clean['quantity']],
+        construct: static fn(mixed $ready): array => $ready,
+    ),
+    pipeline: new StatePipeline([
+        Stage::data('price', static fn(array $order): array => [...$order, 'total' => $order['quantity'] * 25]),
+    ]),
+    retention: RetentionPolicy::full(),
+);
+
+$result = $flow->run(['quantity' => ' 4 ']);
+assert($result->run?->state->data === ['quantity' => 4, 'total' => 100]);
+assert($result->run->state->version === 2 && $result->run->state->hasIntactHistory());
+
+$rejected = $flow->run(['quantity' => 'four']);
+assert($rejected->isRejected() && $rejected->errors[0]->field === 'quantity');
+
+// one route over HTTP: decode the request, run the flow, encode the result
+$orders = new FlowHandler(
+    flow: $flow,
+    decode: static fn(ServerRequestInterface $request): mixed => $request->getParsedBody(),
+    encode: static fn(FlowResult $result): ResponseInterface => $result->isRejected()
+        ? new Response(422, [], json_encode(array_map(static fn(PreparationError $error): string => $error->message, $result->errors), JSON_THROW_ON_ERROR))
+        : new Response(201, [], json_encode($result->run?->state->data, JSON_THROW_ON_ERROR)),
+);
+
+$created = $orders->handle((new ServerRequest('POST', '/orders'))->withParsedBody(['quantity' => '4']));
+assert($created->getStatusCode() === 201 && (string) $created->getBody() === '{"quantity":4,"total":100}');
+assert($orders->handle((new ServerRequest('POST', '/orders'))->withParsedBody(['quantity' => 'four']))->getStatusCode() === 422);
+```
+
+Invalid input never becomes state. A stage that throws stops the run
+with 9343 by default, the error kept in the state; `ErrorStrategy::Accumulate`
+collects the errors and runs on. Timestamps are nanoseconds since the Unix
+epoch from the PSR-20 clock a flow or a state is given, the system clock by
+default. A retention policy keeps every transition unless you choose
+otherwise, and `sealedWith()` encrypts what it keeps with functions you
+supply. [Run input through the ARFA flow](docs/how-to/run-input-through-the-arfa-flow.md)
+covers state, retention, sealing, the clock, strategies, the DPO phases and
+adaptive rules; [The cost of the ARFA core](docs/explanation/the-cost-of-the-arfa-core.md)
+measures what the state and its hashes cost.
+
 ## Paths
 
 ```php
@@ -266,6 +346,12 @@ try {
 - A boot that failed cannot be retried on the same container (9310): build a new application ([ADR-001](docs/adr/ADR-001-two-phase-boot.md)).
 - The console and queue kernels need their packages installed; no kernel probes for a package it does not depend on ([ADR-010](docs/adr/ADR-010-console-and-queue-kernels.md)).
 - The kernel never reads `getenv()` or `$_ENV`: the environment comes from an `EnvironmentResolver` you bind ([choose the environment](docs/how-to/choose-the-environment.md)).
+- The ARFA core is `@experimental`, outside the compatibility promise until it is reviewed ([ADR-015](docs/adr/ADR-015-arfa-core.md)).
+- Adaptive rules compare one run's metrics, Above or Below a threshold; percentiles and error rates over many requests need a worker runtime (ARFA level 3).
+- At ARFA level 1 a flow's `$next` serves the next input of the same request; no rule brings a skipped stage back, so a flow kept across requests stays reconfigured (ARFA 1.3 §6.4 keeps cross-request adaptation for level 3). `FlowHandler` runs the flow it was built with for every request: the `$next` of one request reaches its encoder and goes no further.
+- Every state serializes its data and hashes it with SHA-256 (ARFA 1.3 invariant I4): the cost grows with the size of the data, about 0.12 ms per state for 130 KB on the CI runner, machine-specific ([measured](docs/explanation/the-cost-of-the-arfa-core.md)).
+- Timestamps have microsecond precision, the finest wall-clock time PHP reads; ARFA 1.3 §4.2.1 asks for nanoseconds.
+- Pipeline data is dynamically typed: a stage receives `mixed` and narrows it.
 
 ## Errors
 
@@ -279,6 +365,12 @@ try {
 | 9311 | ConfigurationException | a service was resolved while providers registered |
 | 9312, 9313 | ProviderException | a provider threw while registering or booting |
 | 9320–9322 | ConfigurationException | the kernel's handler or middleware is of the wrong kind or cannot be resolved |
+| 9330, 9331 | FlowConfigurationException | state metadata that is not a map of scalars; a bounded retention below one |
+| 9332 | FlowException | the state's data does not serialize, so it has no hash |
+| 9340–9342, 9345 | FlowConfigurationException | a stage name outside the alphabet, a stage listed twice, an error handler for the wrong strategy, a skipped stage the pipeline does not have |
+| 9343, 9344 | FlowException | a stage failed and the strategy halted (the state is in the exception); a stage returned no state |
+| 9350 | FlowException | the validation phase returned something other than a list of PreparationError |
+| 9360, 9361 | FlowConfigurationException | a malformed threshold rule; more than 32 rules |
 
 Every exception implements `FrameworkException` and carries a
 `FrameworkCode` in `$errorCode`; messages name variables, classes and
@@ -290,17 +382,14 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | V4.3.3 |
+| KaririCode Specification | 4.6.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | FW 9300–9399 |
 
-The quality gates and their latest results:
-[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
-
 ## Compatibility
 
-The 8 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 2 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 8 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. The 27 types of the ARFA core are tagged `@experimental`: public and documented, outside the promise, so a minor release may change them and the CHANGELOG says how to upgrade ([ADR-015](docs/adr/ADR-015-arfa-core.md)). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
 
@@ -314,7 +403,7 @@ the defects each one fixes.
 
 ## Development
 
-The quality gates run through KaririCode Devkit (`kcode` 1.3.1), with the
+The quality gates run through KaririCode Devkit (`kcode` 1.8.0), with the
 configs committed at the root; there is no QA tool in `require-dev` (only
 nyholm/psr7, which the suites build messages with, and
 kariricode/dependency-injection, the container the guides' examples boot,
@@ -326,6 +415,8 @@ kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # style, PHPStan, Psalm, complexity, the three suites, mutation
 composer security    # validate, audit of both locks, secret scan
 composer sbom        # CycloneDX 1.5 to sbom.cdx.json
+composer bench       # timings of the ARFA core on this machine
+composer perf-cachegrind  # its instructions against the baseline, where Valgrind is installed
 ```
 
 | Gate | Result |
@@ -334,6 +425,7 @@ composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
 | Mutation testing | MSI recorded in [QD-V433](docs/quality/QD-V433-COMPLIANCE.md) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
+| Performance | `kcode perf:audit` (Spec 4.6 §13.3); the instructions of the ARFA core against [a baseline](tools/quality/devkit-instructions.json) (§13.4) |
 | End to end | booted with kariricode/dependency-injection and the tenancy, runtime and circuit-breaker providers, served over HTTP by kariricode/runtime (QD-V433 §2) |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
@@ -349,7 +441,9 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
   [why mistakes stop the boot](docs/explanation/fail-at-boot.md) and
   [what the kernel leaves to the components](docs/explanation/what-the-kernel-leaves-out.md)
 - [SPEC-001: kariricode/framework 4.1.0](docs/spec/SPEC-001-framework.md)
-- [Architecture decision records](docs/adr) (14)
+- [Run input through the ARFA flow](docs/how-to/run-input-through-the-arfa-flow.md):
+  state, retention, error strategies, the DPO gateway and adaptive rules
+- [Architecture decision records](docs/adr) (15)
 - [QD-V433-COMPLIANCE: kariricode/framework 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)
 
 ## Security

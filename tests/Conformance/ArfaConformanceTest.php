@@ -40,7 +40,7 @@ final class ArfaConformanceTest extends TestCase
     private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
 
     /** The concrete exceptions of the package, each built by named constructors only. */
-    private const array EXCEPTIONS = ['ConfigurationException', 'ProviderException'];
+    private const array EXCEPTIONS = ['ConfigurationException', 'ProviderException', 'FlowConfigurationException', 'FlowException'];
 
     /**
      * Spec V4.3.3 §12: no mutable service state, except the flag that
@@ -53,6 +53,16 @@ final class ArfaConformanceTest extends TestCase
 
     /** ARFA 1.3 E-003: each backed enum and the external contract that needs its values. */
     private const array BACKED_ENUMS = ['Enum/Environment.php', 'Exception/FrameworkCode.php'];
+
+    /** The pure enums of the ARFA core (ADR-015): cases with no value of their own. */
+    private const array PURE_ENUMS = [
+        'Adaptive/AdaptationKind.php',
+        'Adaptive/Comparison.php',
+        'Pipeline/ErrorAction.php',
+        'Pipeline/ErrorStrategy.php',
+        'Pipeline/StageOutcome.php',
+        'State/RetentionMode.php',
+    ];
 
     private const int MARKER_WIDTH = 72;
 
@@ -75,19 +85,50 @@ final class ArfaConformanceTest extends TestCase
     /** The eight gates of Spec V4.3.3 §29.1. */
     private const array QUALITY_GATES = ['test', 'test-conformance', 'phpstan', 'psalm', 'cs-check', 'complexity', 'mutation', 'security'];
 
-    /** Values and the services every request of a worker shares: none holds state of its own. */
-    private const array IMMUTABLE_TYPES = ['Application/Application.php', 'Application/BootReport.php', 'Http/HttpKernel.php', 'Http/MiddlewareHandler.php'];
+    /**
+     * Values and the services every request of a worker shares: none
+     * holds state of its own. The ARFA core (ADR-015) is values and
+     * immutable services throughout.
+     */
+    private const array IMMUTABLE_TYPES = [
+        'Application/Application.php',
+        'Application/BootReport.php',
+        'Http/FlowHandler.php',
+        'Http/HttpKernel.php',
+        'Http/MiddlewareHandler.php',
+        'Adaptive/AdaptationAction.php',
+        'Adaptive/AdaptiveControl.php',
+        'Adaptive/ThresholdRule.php',
+        'Flow/Flow.php',
+        'Flow/FlowResult.php',
+        'Pipeline/PipelineRun.php',
+        'Pipeline/Stage.php',
+        'Pipeline/StageRun.php',
+        'Pipeline/StatePipeline.php',
+        'Preparation/Preparation.php',
+        'Preparation/PreparationError.php',
+        'Preparation/PreparationResult.php',
+        'State/HistoryProtection.php',
+        'State/PayloadState.php',
+        'State/ProcessingError.php',
+        'State/RetentionPolicy.php',
+        'State/StateTransition.php',
+        'State/SystemClock.php',
+        'State/TransitionMeta.php',
+    ];
 
     /**
      * Where each namespace from outside the package may be imported (§31):
      * the DI contracts where providers boot and the kernel resolves its
      * services, the environment contract in Environment, kariricode/exception
-     * in the exceptions, PSR-7 and PSR-15 in the HTTP kernel.
+     * in the exceptions, PSR-7 and PSR-15 in the HTTP kernel, and PSR-20
+     * where the ARFA core reads time.
      */
     private const array IMPORTS = [
         'KaririCode\\Contract\\DI' => ['Application/', 'Http/HttpKernel.php'],
         'KaririCode\\Contract\\Environment' => ['Enum/Environment.php'],
         'KaririCode\\Exception' => ['Exception/'],
+        'Psr\\Clock' => ['State/PayloadState.php', 'State/SystemClock.php', 'Flow/Flow.php'],
         'Psr\\Http' => ['Http/'],
     ];
 
@@ -157,7 +198,7 @@ final class ArfaConformanceTest extends TestCase
             self::assertTrue($type->isFinal() && $type->isReadOnly(), $relative);
         }
 
-        self::assertCount(4, self::IMMUTABLE_TYPES);
+        self::assertCount(24, self::IMMUTABLE_TYPES);
     }
 
     #[Test]
@@ -339,6 +380,7 @@ final class ArfaConformanceTest extends TestCase
                 ++$checked;
                 $backed = in_array(needle: $relative, haystack: self::BACKED_ENUMS, strict: true);
                 self::assertSame($backed, (new \ReflectionEnum($name))->isBacked(), $relative . ': E-003');
+                self::assertTrue($backed || in_array(needle: $relative, haystack: self::PURE_ENUMS, strict: true), $relative . ': a pure enum is listed');
 
                 if ($backed) {
                     self::assertStringContainsString('E-003', $code, $relative . ': the justification is written down');
@@ -346,7 +388,7 @@ final class ArfaConformanceTest extends TestCase
             }
         }
 
-        self::assertSame(count(self::BACKED_ENUMS), $checked);
+        self::assertSame(count(self::BACKED_ENUMS) + count(self::PURE_ENUMS), $checked);
     }
 
     #[Test]
@@ -379,7 +421,7 @@ final class ArfaConformanceTest extends TestCase
             $codes[$case->value] = $case->name;
         }
 
-        self::assertCount(12, $codes);
+        self::assertCount(24, $codes);
         self::assertSame('FW', FrameworkCode::prefix());
         self::assertSame([self::ERROR_CODE_MIN, self::ERROR_CODE_MAX], [FrameworkCode::block()->first, FrameworkCode::block()->last]);
     }
@@ -437,14 +479,16 @@ final class ArfaConformanceTest extends TestCase
             'Spec V4.3.3 E-044 and gate G4',
         );
 
-        // Spec V4.3.3 §31: PHP, the integrator packages and the PSR
-        // interfaces the HTTP kernel speaks. No KaririCode component is
-        // required: each ships its own provider (ADR-003, ADR-007).
+        // Spec V4.3.3 §31: PHP, the integrator packages, the PSR interfaces
+        // the HTTP kernel speaks and the PSR-20 clock of the ARFA core. No
+        // KaririCode component is required: each ships its own provider
+        // (ADR-003, ADR-007, ADR-015).
         self::assertSame(
             [
                 'php' => '^8.4',
                 'kariricode/contract' => '^2.12',
                 'kariricode/exception' => '^2.0.3',
+                'psr/clock' => '^1.0',
                 'psr/http-message' => '^2.0',
                 'psr/http-server-handler' => '^1.0',
                 'psr/http-server-middleware' => '^1.0',
@@ -626,7 +670,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(14, $adrs);
+        self::assertCount(15, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

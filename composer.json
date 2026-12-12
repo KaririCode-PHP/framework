@@ -31,6 +31,7 @@
         "php": "^8.4",
         "kariricode/contract": "^2.12",
         "kariricode/exception": "^2.0.3",
+        "psr/clock": "^1.0",
         "psr/http-message": "^2.0",
         "psr/http-server-handler": "^1.0",
         "psr/http-server-middleware": "^1.0"
@@ -84,7 +85,9 @@
             "@complexity",
             "@test",
             "@mutation"
-        ]
+        ],
+        "bench": "php -d opcache.enable_cli=1 benchmarks/arfa-core.php",
+        "perf-cachegrind": "kcode --no-docker perf:cachegrind"
     },
     "config": {
         "sort-packages": true,

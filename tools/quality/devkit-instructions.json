@@ -1,0 +1,10 @@
+{
+    "schema_version": "1.0",
+    "php_version": "8.4.28",
+    "lanes": {
+        "arfa-core/opcache": {
+            "instructions": 54660269,
+            "ratio": null
+        }
+    }
+}
