@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Preparation;
 
 use Closure;
+use KaririCode\Contract\Result\SanitizationResult;
+use KaririCode\Contract\Result\TransformationResult;
+use KaririCode\Contract\Result\ValidationError;
+use KaririCode\Contract\Result\ValidationResult;
 use KaririCode\Framework\Exception\FlowException;
 
 // ── Preparation: Preparation ─────────────────────────────────────────
@@ -22,8 +26,13 @@ use KaririCode\Framework\Exception\FlowException;
  * processors of kariricode/sanitizer, kariricode/validator and
  * kariricode/transformer, rule maps, or plain code, without the kernel
  * depending on any of them (ADR-003). The validation phase returns a
- * list of PreparationError; anything else stops the preparation with
- * 9350 instead of passing for an error or for no error. The DPO is a
+ * list of PreparationError or a kariricode/contract ValidationResult,
+ * whose errors become PreparationErrors; anything else, or a result that
+ * is invalid and lists no error, stops the preparation with 9350 instead
+ * of passing for an error or for no error. The sanitize and transform
+ * phases may return the contract's SanitizationResult and
+ * TransformationResult, which are unwrapped, so the engines of those
+ * components plug in as they are (contract ADR-010). The DPO is a
  * `final readonly class` with a constructor only (Spec V4.3.3 §5.1),
  * built by the construct phase from the prepared input.
  *
@@ -46,16 +55,16 @@ use KaririCode\Framework\Exception\FlowException;
  *     $result = $preparation->prepare($request->getParsedBody());
  *
  * References: ADR-015; ARFA 1.3 §3.5, §5 (Algorithm 3), §12.1; Spec
- * V4.3.3 §5.1, §8.2.
+ * V4.3.3 §5.1, §8.2; kariricode/contract ADR-010 (result contracts).
  *
  * @experimental
  */
 final readonly class Preparation
 {
     /**
-     * @param Closure $sanitize fn(mixed $raw): mixed, cleans the raw input (trim, strip tags, normalize)
-     * @param Closure $validate fn(mixed $clean): list<PreparationError>, one error per broken constraint, or none
-     * @param Closure $transform fn(mixed $clean): mixed, converts valid input for the DPO (parse dates, hash passwords)
+     * @param Closure $sanitize fn(mixed $raw): mixed, cleans the raw input (trim, strip tags, normalize); a SanitizationResult is unwrapped
+     * @param Closure $validate fn(mixed $clean): list<PreparationError>|ValidationResult, one error per broken constraint, or none
+     * @param Closure $transform fn(mixed $clean): mixed, converts valid input for the DPO (parse dates, hash passwords); a TransformationResult is unwrapped
      * @param Closure $construct fn(mixed $ready): mixed, builds the DPO from the prepared input
      */
     public function __construct(
@@ -65,10 +74,10 @@ final readonly class Preparation
         public Closure $construct,
     ) {}
 
-    /** @throws FlowException 9350 when the validation phase returns anything but a list of PreparationError */
+    /** @throws FlowException 9350 when the validation phase returns anything but a list of PreparationError or a consistent ValidationResult */
     public function prepare(mixed $input): PreparationResult
     {
-        return $this->validated(($this->sanitize)($input));
+        return $this->validated(self::sanitized(($this->sanitize)($input)));
     }
 
     // ── Phases ───────────────────────────────────────────────────────────
@@ -78,7 +87,19 @@ final readonly class Preparation
     {
         $errors = self::errors(($this->validate)($clean));
 
-        return $errors === [] ? PreparationResult::prepared(($this->construct)(($this->transform)($clean))) : PreparationResult::rejected($errors);
+        return $errors === [] ? PreparationResult::prepared(($this->construct)(self::transformed(($this->transform)($clean)))) : PreparationResult::rejected($errors);
+    }
+
+    /** The clean data of a kariricode/contract SanitizationResult; any other value as it is. */
+    private static function sanitized(mixed $value): mixed
+    {
+        return $value instanceof SanitizationResult ? $value->sanitized : $value;
+    }
+
+    /** The converted data of a kariricode/contract TransformationResult; any other value as it is. */
+    private static function transformed(mixed $value): mixed
+    {
+        return $value instanceof TransformationResult ? $value->transformed : $value;
     }
 
     /**
@@ -88,6 +109,10 @@ final readonly class Preparation
      */
     private static function errors(mixed $entries): array
     {
+        if ($entries instanceof ValidationResult) {
+            return self::fromResult($entries);
+        }
+
         if (!is_array($entries)) {
             throw FlowException::notAPreparationError(get_debug_type($entries));
         }
@@ -102,5 +127,26 @@ final readonly class Preparation
         }
 
         return $errors;
+    }
+
+    /**
+     * Every error of a kariricode/contract ValidationResult, in its order.
+     * A result that is invalid and lists no error breaks the contract and
+     * is refused, so it never passes for valid input (fail closed).
+     *
+     * @return list<PreparationError>
+     *
+     * @throws FlowException 9350
+     */
+    private static function fromResult(ValidationResult $result): array
+    {
+        if (!$result->isValid && $result->errors === []) {
+            throw FlowException::notAPreparationError('a ValidationResult that is invalid and lists no error');
+        }
+
+        return array_map(
+            static fn(ValidationError $error): PreparationError => new PreparationError(field: $error->field, code: $error->code, message: $error->message),
+            $result->errors,
+        );
     }
 }

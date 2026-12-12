@@ -127,6 +127,7 @@ final class ArfaConformanceTest extends TestCase
     private const array IMPORTS = [
         'KaririCode\\Contract\\DI' => ['Application/', 'Http/HttpKernel.php'],
         'KaririCode\\Contract\\Environment' => ['Enum/Environment.php'],
+        'KaririCode\\Contract\\Result' => ['Preparation/Preparation.php'],
         'KaririCode\\Exception' => ['Exception/'],
         'Psr\\Clock' => ['State/PayloadState.php', 'State/SystemClock.php', 'Flow/Flow.php'],
         'Psr\\Http' => ['Http/'],
@@ -486,7 +487,7 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame(
             [
                 'php' => '^8.4',
-                'kariricode/contract' => '^2.12',
+                'kariricode/contract' => '^2.13',
                 'kariricode/exception' => '^2.0.3',
                 'psr/clock' => '^1.0',
                 'psr/http-message' => '^2.0',

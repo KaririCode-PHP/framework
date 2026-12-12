@@ -209,6 +209,13 @@ when validation returns errors, the result is rejected and neither
 `transform` nor `construct` runs; otherwise the result holds
 `construct(transform(sanitized))`. Validation returns a list of
 `PreparationError` (field, code, message); anything else is 9350.
+Since 4.3.0 the phases also take the results of the components' engines
+through kariricode/contract 2.13 (its ADR-010): a `SanitizationResult`
+from `sanitize` and a `TransformationResult` from `transform` are
+unwrapped (`$sanitized`, `$transformed`), and a `ValidationResult` from
+`validate` becomes one `PreparationError` per error, in its order
+(`$field`, `$code`, `$message`). A `ValidationResult` that is invalid and
+lists no error is 9350, so it never passes for valid input.
 
 ### 7.4 Adaptive control (4.2.0, experimental)
 
