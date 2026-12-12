@@ -28,10 +28,10 @@ use Psr\Http\Server\RequestHandlerInterface;
  * closure, when given, takes correlation ids from the request into the
  * state. The closures carry the protocol, so the flow stays the same one
  * a CLI or a queue worker runs (P4), and the kernel needs no PSR-17
- * factory: the encoder brings its own. Every request runs the flow the handler was
- * built with. FlowResult::$next reaches the encoder and dies with the
- * request, because carrying an adaptation into the next request is
- * cross-request adaptation, which ARFA 1.3 keeps for level 3 (§6.4).
+ * factory: the encoder brings its own. Every request runs the flow the
+ * handler was built with. FlowResult::$next reaches the encoder and dies
+ * with the request, because carrying an adaptation into the next request
+ * is cross-request adaptation, which ARFA 1.3 keeps for level 3 (§6.4).
  *
  * Preconditions: decode returns what the flow's preparation accepts;
  * encode returns a ResponseInterface, or PHP raises a TypeError at the
