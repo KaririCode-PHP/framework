@@ -306,6 +306,13 @@ assert($created->getStatusCode() === 201 && (string) $created->getBody() === '{"
 assert($orders->handle((new ServerRequest('POST', '/orders'))->withParsedBody(['quantity' => 'four']))->getStatusCode() === 422);
 ```
 
+The phases can also hand back the results of kariricode/sanitizer 2.2,
+kariricode/validator 3.2 and kariricode/transformer 3.2 as they come from
+their engines: `Preparation` reads them through the result contracts of
+kariricode/contract 2.13 (`SanitizationResult`, `ValidationResult`,
+`TransformationResult`), so `validate: fn($clean) => $validator->validate($clean, $rules)`
+is enough, and the kernel still depends on none of them.
+
 Invalid input never becomes state. A stage that throws stops the run
 with 9343 by default, the error kept in the state; `ErrorStrategy::Accumulate`
 collects the errors and runs on. Timestamps are nanoseconds since the Unix
@@ -369,7 +376,7 @@ try {
 | 9332 | FlowException | the state's data does not serialize, so it has no hash |
 | 9340–9342, 9345 | FlowConfigurationException | a stage name outside the alphabet, a stage listed twice, an error handler for the wrong strategy, a skipped stage the pipeline does not have |
 | 9343, 9344 | FlowException | a stage failed and the strategy halted (the state is in the exception); a stage returned no state |
-| 9350 | FlowException | the validation phase returned something other than a list of PreparationError |
+| 9350 | FlowException | the validation phase returned something other than a list of PreparationError or a consistent kariricode/contract ValidationResult |
 | 9360, 9361 | FlowConfigurationException | a malformed threshold rule; more than 32 rules |
 
 Every exception implements `FrameworkException` and carries a

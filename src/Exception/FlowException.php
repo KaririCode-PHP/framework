@@ -18,7 +18,7 @@ use Throwable;
  * serialize, so it has no SHA-256 (9332); a stage that failed under a
  * strategy that halts (9343); a stage that returned something other than
  * a PayloadState (9344); a validation phase that returns something other
- * than a list of PreparationError (9350). When a stage fails, `$state` is
+ * than a list of PreparationError or a ValidationResult (9350). When a stage fails, `$state` is
  * the state at that point with the stage's error added, as ARFA 1.3
  * §4.3.2 asks of a FailFast pipeline, and the stage's own exception is
  * the previous one; the message names the stage only, never its data or
@@ -89,7 +89,7 @@ final class FlowException extends RuntimeException implements FrameworkException
     {
         return new self(
             FrameworkCode::NotAPreparationError,
-            "The validation phase returns a list of KaririCode\\Framework\\Preparation\\PreparationError, not {$found}.",
+            "The validation phase returns a list of KaririCode\\Framework\\Preparation\\PreparationError or a KaririCode\\Contract\\Result\\ValidationResult, not {$found}.",
         );
     }
 }

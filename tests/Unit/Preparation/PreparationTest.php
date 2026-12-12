@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Tests\Unit\Preparation;
 
+use KaririCode\Contract\Result\SanitizationResult;
+use KaririCode\Contract\Result\TransformationResult;
+use KaririCode\Contract\Result\ValidationError;
+use KaririCode\Contract\Result\ValidationResult;
 use KaririCode\Framework\Exception\FlowException;
 use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Preparation\Preparation;
@@ -100,7 +104,7 @@ final class PreparationTest extends TestCase
             self::fail('The validation result was accepted.');
         } catch (FlowException $error) {
             self::assertSame(FrameworkCode::NotAPreparationError, $error->errorCode);
-            self::assertSame('[FW_9350] The validation phase returns a list of KaririCode\Framework\Preparation\PreparationError, not ' . $message . '.', $error->getMessage());
+            self::assertSame('[FW_9350] The validation phase returns a list of KaririCode\Framework\Preparation\PreparationError or a KaririCode\Contract\Result\ValidationResult, not ' . $message . '.', $error->getMessage());
         }
     }
 
@@ -123,6 +127,82 @@ final class PreparationTest extends TestCase
         self::assertSame([null, [$error], false], [PreparationResult::rejected([$error])->value, PreparationResult::rejected([$error])->errors, PreparationResult::rejected([$error])->isValid()]);
         self::assertSame(['x', [], true], [PreparationResult::prepared('x')->value, PreparationResult::prepared('x')->errors, PreparationResult::prepared('x')->isValid()]);
         self::assertSame(['email', 'required', 'The email is required.'], [$error->field, $error->code, $error->message]);
+    }
+
+    // ── Component results (kariricode/contract 2.13) ─────────────────────
+
+    #[Test]
+    public function theResultsOfTheComponentEnginesAreUnwrapped(): void
+    {
+        /** @var \ArrayObject<int, mixed> $validated */
+        $validated = new \ArrayObject();
+        $preparation = new Preparation(
+            sanitize: static fn(mixed $raw): SanitizationResult => new readonly class (['email' => 'ana@example.com', 'name' => 'ana']) implements SanitizationResult {
+                /** @param array<array-key, mixed> $sanitized */
+                public function __construct(public array $sanitized) {}
+            },
+            validate: static function (mixed $clean) use ($validated): ValidationResult {
+                $validated->append($clean);
+
+                return self::validation([]);
+            },
+            transform: static fn(mixed $clean): TransformationResult => new readonly class (['email' => 'ana@example.com', 'name' => 'Ana']) implements TransformationResult {
+                /** @param array<array-key, mixed> $transformed */
+                public function __construct(public array $transformed) {}
+            },
+            construct: static fn(mixed $ready): SignUp => new SignUp(email: self::field($ready, 'email'), name: self::field($ready, 'name')),
+        );
+
+        $result = $preparation->prepare(['email' => ' ANA@EXAMPLE.COM ', 'name' => 'ana']);
+
+        self::assertTrue($result->isValid());
+        self::assertInstanceOf(SignUp::class, $result->value);
+        self::assertSame(['ana@example.com', 'Ana'], [$result->value->email, $result->value->name]);
+        self::assertSame([['email' => 'ana@example.com', 'name' => 'ana']], $validated->getArrayCopy(), 'validation reads the sanitized data, not the result object');
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aValidationResultBecomesPreparationErrorsInItsOrder(): void
+    {
+        $preparation = new Preparation(
+            sanitize: static fn(mixed $raw): mixed => $raw,
+            validate: static fn(mixed $clean): ValidationResult => self::validation([
+                ['email', 'required', 'The email is required.'],
+                ['name', 'string.length_min', 'The name must be at least 2 characters.'],
+            ]),
+            transform: static fn(mixed $clean): mixed => $clean,
+            construct: static fn(mixed $ready): mixed => $ready,
+        );
+
+        $result = $preparation->prepare([]);
+
+        self::assertFalse($result->isValid());
+        self::assertNull($result->value);
+        self::assertSame(
+            [['email', 'required', 'The email is required.'], ['name', 'string.length_min', 'The name must be at least 2 characters.']],
+            array_map(static fn(PreparationError $error): array => [$error->field, $error->code, $error->message], $result->errors),
+        );
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aValidationResultThatIsInvalidWithoutErrorsIsRefused(): void
+    {
+        $preparation = new Preparation(
+            sanitize: static fn(mixed $raw): mixed => $raw,
+            validate: static fn(mixed $clean): ValidationResult => self::validation([], isValid: false),
+            transform: static fn(mixed $clean): mixed => $clean,
+            construct: static fn(mixed $ready): mixed => $ready,
+        );
+
+        try {
+            $preparation->prepare([]);
+            self::fail('An invalid result without errors was accepted.');
+        } catch (FlowException $error) {
+            self::assertSame(FrameworkCode::NotAPreparationError, $error->errorCode);
+            self::assertStringEndsWith('not a ValidationResult that is invalid and lists no error.', $error->getMessage());
+        }
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
@@ -170,5 +250,21 @@ final class PreparationTest extends TestCase
         $value = is_array($fields) ? $fields[$name] ?? '' : '';
 
         return is_string($value) ? $value : '';
+    }
+
+    /** @param list<array{string, string, string}> $errors field, code, message */
+    private static function validation(array $errors, ?bool $isValid = null): ValidationResult
+    {
+        $list = array_map(
+            static fn(array $error): ValidationError => new readonly class ($error[0], $error[1], $error[2]) implements ValidationError {
+                public function __construct(public string $field, public string $code, public string $message) {}
+            },
+            $errors,
+        );
+
+        return new readonly class ($list, $isValid ?? $list === []) implements ValidationResult {
+            /** @param list<ValidationError> $errors */
+            public function __construct(public array $errors, public bool $isValid) {}
+        };
     }
 }

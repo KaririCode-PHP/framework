@@ -4,6 +4,33 @@ All notable changes to kariricode/framework are documented here. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.3.0] - 2026-12-12
+
+`Preparation` takes the results of the components' engines as they come,
+through the result contracts of kariricode/contract 2.13.0 (its ADR-010).
+Nothing is removed; the types of the ARFA core stay `@experimental`.
+
+### Added
+
+- A sanitize phase may return a `KaririCode\Contract\Result\SanitizationResult`
+  and a transform phase a `TransformationResult`: `Preparation` unwraps
+  `$sanitized` and `$transformed`. A validation phase may return a
+  `ValidationResult`, whose errors become `PreparationError`s in their
+  order. With kariricode/validator 3.2, sanitizer 2.2 and transformer 3.2
+  the phases are one call to each engine.
+
+### Changed
+
+- Requires kariricode/contract ^2.13.
+- 9350 also refuses a `ValidationResult` that is invalid and lists no
+  error, so a broken result never passes for valid input; its message
+  names both accepted shapes.
+
+### Fixed
+
+- The 4.2.0 entry below counted twenty-three final readonly types in the
+  conformance suite; with `FlowHandler` it lists twenty-four.
+
 ## [4.2.0] - 2026-12-12
 
 ### Added
@@ -59,7 +86,7 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- The conformance suite lists the ARFA core: twenty-three final readonly
+- The conformance suite lists the ARFA core: twenty-four final readonly
   types, six pure enums, the third and fourth exception classes,
   twenty-four codes in seven documented ranges, fifteen ADRs and PSR-20
   where the core reads time.

@@ -155,7 +155,7 @@ final class ExceptionsTest extends TestCase
         yield 'a validation of the wrong kind' => [
             static fn(): FrameworkException => FlowException::notAPreparationError('bool'),
             FrameworkCode::NotAPreparationError, Runtime::class,
-            'The validation phase returns a list of KaririCode\Framework\Preparation\PreparationError, not bool.',
+            'The validation phase returns a list of KaririCode\Framework\Preparation\PreparationError or a KaririCode\Contract\Result\ValidationResult, not bool.',
         ];
         yield 'a malformed rule' => [
             static fn(): FrameworkException => FlowConfigurationException::invalidRule(),
