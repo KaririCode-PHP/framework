@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Framework\State;
+
+// ── State: StateTransition ───────────────────────────────────────────
+// One entry of a state's history: the hashes around a change and the
+// data it produced.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Records one data change of a PayloadState, as ARFA 1.3 §4.2.1 defines
+ * a StateTransition: the version the change produced, when, the SHA-256
+ * of the data before it and after it, and a snapshot of the data after
+ * it, so revertTo() reads an old version in O(1) once found instead of
+ * replaying anything. A reversion is the same record with
+ * `$targetVersion` set: the version whose data it restored (the
+ * ReversionTransition of ARFA). `$timestamp` is hrtime() nanoseconds, a
+ * monotonic clock for ordering and durations, not a date.
+ *
+ * Preconditions: built by PayloadState; the hashes are 64 lowercase
+ * hexadecimal digits.
+ *
+ * Thread-safety: immutable, as far as the snapshot is: objects inside it
+ * should be readonly, or a change to them shows as a broken hash chain.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $next = $state->transform(static fn(mixed $data): int => 2);
+ *     $next->history[0]->inputHash === $state->hash; // and outputHash === $next->hash
+ *
+ * References: ADR-015; ARFA 1.3 §4.2.1, §4.2.3 (Algorithm 7), §4.4
+ * (Theorem 4.4.5).
+ *
+ * @experimental
+ */
+final readonly class StateTransition
+{
+    public function __construct(
+        public int $version,
+        public int $timestamp,
+        public string $inputHash,
+        public string $outputHash,
+        public mixed $snapshot,
+        public ?int $targetVersion = null,
+    ) {}
+
+    public function isReversion(): bool
+    {
+        return $this->targetVersion !== null;
+    }
+}

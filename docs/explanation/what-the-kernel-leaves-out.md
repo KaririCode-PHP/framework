@@ -1,10 +1,12 @@
 # What the kernel leaves to the components
 
-The kernel is ten source files: the application and its boot, the
-environment, the HTTP kernel and its exceptions. It has no router, no console,
-no configuration loader, no bridge to another package and no global helper.
-This page explains why it is that small, where each of those things lives
-instead, and what that asks of an application.
+The kernel is the application and its boot, the environment, the HTTP
+kernel and its exceptions, plus the parts of the ARFA 1.3 Core that no
+component implements: the state, the pipeline over it, the DPO gateway and
+the adaptive rules ([ADR-015](../adr/ADR-015-arfa-core.md)). It has no
+router, no console, no configuration loader, no bridge to another package
+and no global helper. This page explains why it is that small, where each
+of those things lives instead, and what that asks of an application.
 
 ## Each component brings its own provider
 

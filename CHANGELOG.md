@@ -8,6 +8,31 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The ARFA 1.3 Core, which no package of the ecosystem implemented
+  ([ADR-015](docs/adr/ADR-015-arfa-core.md)), all `@experimental`:
+  - `State\PayloadState`: versions, metadata, errors, a history under a
+    `RetentionPolicy` (full, bounded, sampled, disabled) and the SHA-256
+    of the data; `transform()`, `withError()`, `revertTo()`,
+    `withoutHistory()` and `hasIntactHistory()` (invariants I1–I4,
+    Algorithm 7, Theorem 4.4.5).
+  - `Pipeline\StatePipeline`: Algorithm 1 over named `Stage` closures,
+    with `ErrorStrategy` FailFast (default), Accumulate and Custom
+    (`ErrorAction` Continue, Halt, Skip), and a `PipelineRun` that
+    answers the per-execution metrics of ARFA 1.3 §9.2.
+  - `Preparation\Preparation`: the DPO gateway of Algorithm 3, which
+    transforms and constructs only input that passed validation, with
+    `PreparationResult` and `PreparationError`.
+  - `Adaptive\AdaptiveControl`: Algorithm 6 once per run, at most 32
+    `ThresholdRule`s, applying `SkipStage` and returning `Alert`.
+  - `Flow\Flow` and `FlowResult`: the canonical execution of ARFA 1.3
+    §3.3, whose `$next` carries adaptation to the next input.
+  - `Exception\FlowException` (Runtime family) and codes 9330–9361 in
+    block FW: the state 9330–9339, the pipeline 9340–9349, the
+    preparation 9350–9359, the adaptive control 9360–9369.
+  - The guide [Run input through the ARFA flow](docs/how-to/run-input-through-the-arfa-flow.md),
+    the README's *ARFA core* section and SPEC-001 §7.1–§7.5, with
+    examples that run.
+
 - Guides in the kinds of KaririCode Specification 4.5.0 §17.2, indexed in
   [docs/README.md](docs/README.md#guides): a tutorial
   ([build your first application](docs/tutorials/first-application.md)),
@@ -21,6 +46,9 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The conformance suite lists the ARFA core: twenty final readonly
+  types, six pure enums, the third exception class, twenty-four codes in
+  seven documented ranges and fifteen ADRs.
 - CI runs the PHP examples of the README, the guides and the docblocks
   with `kcode docs:examples:run`, in a job of its own that pins Devkit
   1.6.0, the first release with the command, by version and SHA-256; the
@@ -34,6 +62,12 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The README's *Conformance* table still listed Specification V4.3.3 and
+  QD-V433 after the paragraph above it moved to 4.6.0; it lists 4.6.0.
+- README, CONTRIBUTING and SECURITY named kcode 1.3.1 and 1.6.0; CI pins
+  1.8.0 for every job.
+- SPEC-001 L-4 said kariricode/dependency-injection was not on Packagist;
+  it is.
 - The ARFA 1.3 level names in SPEC-001 and the QD-V433 record: level 1 is
   Core, not Structural, and persistent workers belong to level 3 (Full),
   not level 2 (ARFA 1.3 §6). No code or declared level changes.
