@@ -38,7 +38,7 @@ namespace KaririCode\Framework\State;
  * References: ADR-015; ARFA 1.3 §4.2.1, §4.2.3 (Algorithm 7), §4.4
  * (Theorem 4.4.5).
  *
- * @experimental
+ * @api
  */
 final readonly class StateTransition
 {

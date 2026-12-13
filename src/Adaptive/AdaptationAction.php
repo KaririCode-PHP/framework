@@ -33,7 +33,7 @@ namespace KaririCode\Framework\Adaptive;
  *
  * References: ADR-015; ARFA 1.3 §3.4.2, §9.3, §9.5.
  *
- * @experimental
+ * @api
  */
 final readonly class AdaptationAction
 {

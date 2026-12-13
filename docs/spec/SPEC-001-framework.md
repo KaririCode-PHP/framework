@@ -1,6 +1,6 @@
 # SPEC-001: kariricode/framework
 
-- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, `@experimental` until reviewed (ADR-015); current release 4.3.2
+- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, under the compatibility promise since 4.4.0 (ADR-015, ADR-016); current release 4.4.0
 - **Date:** 2026-12-06; ARFA core 2026-12-12
 - **Standards:** KaririCode Specification 4.6.0; ARFA 1.3 level 1 (Core);
   OWASP ASVS 5.0 level 2
@@ -145,7 +145,7 @@ adds futures, a non-blocking event loop and non-blocking I/O. Persistent
 workers belong to level 3, Full (§6.4), which also requires level 2;
 worker mode is kariricode/runtime's.
 
-### 7.1 State (4.2.0, experimental)
+### 7.1 State (4.2.0; @api since 4.4.0)
 
 `PayloadState::create(data, retention = full, metadata = [], clock = system)`
 is version 1: the data, metadata (non-empty string keys, scalar or null
@@ -174,7 +174,7 @@ are those of the data before sealing. Invariants: I1 immutable
 version − 1`, I4 the hash of every version is computed from its data,
 reversions included.
 
-### 7.2 Pipeline (4.2.0, experimental)
+### 7.2 Pipeline (4.2.0; @api since 4.4.0)
 
 `new StatePipeline(stages, strategy = FailFast, handler = null, skipped = [])`
 refuses a stage listed twice (9341), a handler with FailFast or
@@ -201,7 +201,7 @@ one `StageRun` per stage, duration in nanoseconds):
 otherwise. `skipping(stage)` returns the same pipeline with the stage
 skipped.
 
-### 7.3 Preparation (4.2.0, experimental)
+### 7.3 Preparation (4.2.0; @api since 4.4.0)
 
 `new Preparation(sanitize, validate, transform, construct)`;
 `prepare(input)` runs `sanitize`, then `validate` on the sanitized input;
@@ -217,7 +217,7 @@ unwrapped (`$sanitized`, `$transformed`), and a `ValidationResult` from
 (`$field`, `$code`, `$message`). A `ValidationResult` that is invalid and
 lists no error is 9350, so it never passes for valid input.
 
-### 7.4 Adaptive control (4.2.0, experimental)
+### 7.4 Adaptive control (4.2.0; @api since 4.4.0)
 
 `new ThresholdRule(metric, comparison, threshold, action)` refuses a
 metric a run does not report or a threshold that is not finite (9360).
@@ -229,7 +229,7 @@ did not run does not hold. `adapt(pipeline,
 actions)` applies `SkipStage` through `skipping()` (9345 for a stage the
 pipeline does not have) and ignores `Alert`.
 
-### 7.5 Flow (4.2.0, experimental)
+### 7.5 Flow (4.2.0; @api since 4.4.0)
 
 `new Flow(preparation, pipeline, retention, control = null, clock = null)`
 checks every `SkipStage` action of the rules against the pipeline (9345). `run(input,
@@ -242,9 +242,9 @@ when none matched). At level 1, `next` serves the next input of the same
 request: no rule brings a skipped stage back, and adaptation across
 requests is level 3 (ARFA 1.3 §6.4).
 
-### 7.6 FlowHandler (4.2.0, experimental)
+### 7.6 FlowHandler (4.2.0; @api since 4.4.0)
 
-`new FlowHandler(flow, decode, encode, metadata = null)` is a PSR-15
+`new FlowHandler(flow, decode, encode, metadata = null, observe = null)` is a PSR-15
 `RequestHandlerInterface`. `handle(request)` calls `decode(request)` for
 the flow's input and, when given, `metadata(request)` for the state's
 metadata, runs `flow->run(input, metadata)` and returns
@@ -255,6 +255,21 @@ encoder and is dropped with the request. An encoder that returns no
 `ResponseInterface` is a `TypeError` at the return of `handle()`; the
 flow's own errors (9330, 9332, 9343, 9344, 9350) reach the caller
 unchanged, so the kernel's error middleware maps them.
+`observe(result, request)`, when given, runs once per request, after the
+flow and before the encoder: the synchronous export of ARFA 1.3 §10
+(ADR-016).
+
+### 7.7 FlowEdge (4.4.0)
+
+`new FlowEdge(flow, decode, encode, metadata = null, observe = null)` serves
+a flow on any protocol. `handle(request): mixed` calls `decode(request)` and,
+when given, `metadata(request)`, runs `flow->run(input, metadata)`, calls
+`observe(result, request)` when given, and returns `encode(result,
+request)`, unchecked. A gRPC service method, a GraphQL resolver or a
+console command calls it with its native request; kariricode/router's
+normalizers route those requests, the console's since kariricode/console
+4.8 (ADR-016). The suites check a round trip for a command line, a unary
+gRPC call and a GraphQL mutation (ARFA 1.3 Appendix D).
 
 ## 8. Ecosystem
 
@@ -322,10 +337,10 @@ Spec V4.3.3 §29.1 through kcode 1.3.1 (ADR-011); the record is
 |---|---|---|
 | L-1 | No deferred providers in the kernel; kariricode/dependency-injection defers them itself | — (by design, ADR-002) |
 | L-2 | No console or queue kernel | kariricode/queue is released (ADR-010) |
-| L-3 | No attribute discovery | built on kariricode/class-discovery (ADR-004) |
+| L-3 | No attribute discovery; providers are listed in the entry script | — (withdrawn, ADR-004) |
 | L-4 | No container in the package; the guides boot kariricode/dependency-injection, now on Packagist | — (by design, ADR-003) |
 | L-5 | `BootReport::$durationMs` is wall-clock time (`microtime(true)`) | — |
-| L-6 | The ARFA core is `@experimental`: outside the compatibility promise | its review (ADR-015) |
+| L-6 | `observe` exports a run synchronously, inside the request | ARFA Reactive level, asynchronous export (§6.3) |
 | L-7 | Adaptive conditions are Above and Below on one run; windowed conditions need metrics across requests | level 3, kariricode/runtime |
 | L-8 | Pipeline data is dynamically typed: stages narrow `mixed` themselves | — (by design, ADR-015) |
 | L-9 | Every state hashes its data with SHA-256 (invariant I4): the cost grows with the data ([measured](../explanation/the-cost-of-the-arfa-core.md)) | ARFA 1.4, a declared hash |

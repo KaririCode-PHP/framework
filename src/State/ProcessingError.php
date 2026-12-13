@@ -33,7 +33,7 @@ use Throwable;
  *
  * References: ADR-015; ARFA 1.3 §4.1 (Axiom 4.1.3), §4.3.2, §12.3.
  *
- * @experimental
+ * @api
  */
 final readonly class ProcessingError
 {

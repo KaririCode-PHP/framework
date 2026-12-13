@@ -59,7 +59,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  * References: ADR-015; ARFA 1.3 §3.3, §6.4 and P4; PHP-FIG PSR-15,
  * "HTTP Server Request Handlers"; RFC 9110 §15.5.21 (422).
  *
- * @experimental
+ * @api
  */
 final readonly class FlowHandler implements RequestHandlerInterface
 {

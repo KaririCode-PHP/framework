@@ -16,8 +16,9 @@ decoded input ─► Preparation: sanitize ─► validate ─► transform ─�
                                  └─► FlowResult::$next, the flow for the next input
 ```
 
-The types are `@experimental` in 4.2.0: documented and tested, and
-outside the compatibility promise until they are promoted to `@api`.
+The types are `@api` since 4.4.0: within 4.x they keep their names and
+signatures (ADR-016). To serve a flow on a protocol other than HTTP, see
+[Serve a flow on any protocol](serve-a-flow-on-any-protocol.md).
 
 ## 1. Keep data in a PayloadState
 

@@ -44,7 +44,7 @@ use KaririCode\Framework\Pipeline\StatePipeline;
  * References: ADR-015; ARFA 1.3 §3.4.2, §9 (Algorithm 6); Spec V4.3.3
  * §3 (P3), E-012.
  *
- * @experimental
+ * @api
  */
 final readonly class AdaptiveControl
 {

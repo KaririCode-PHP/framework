@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — V4.2.0 (the new types are `@experimental` until reviewed)
+Accepted — V4.2.0 (the new types are `@experimental` until reviewed); reviewed and promoted to `@api` in V4.4.0 (ADR-016)
 
 Amended in V4.3.0: `Preparation` also reads the result contracts of
 kariricode/contract 2.13 (contract ADR-010) from its phases.

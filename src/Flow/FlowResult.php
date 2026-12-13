@@ -38,7 +38,7 @@ use KaririCode\Framework\Preparation\PreparationError;
  *
  * References: ADR-015; ARFA 1.3 §3.3, §3.4.2, §3.5, §9.
  *
- * @experimental
+ * @api
  */
 final readonly class FlowResult
 {

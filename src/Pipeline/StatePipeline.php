@@ -51,7 +51,7 @@ use KaririCode\Framework\State\ProcessingError;
  * Definition 4.3.1), §4.4 (Theorems 4.4.2, 4.4.3), §9.2; Spec V4.3.3
  * §8.3.
  *
- * @experimental
+ * @api
  */
 final readonly class StatePipeline
 {

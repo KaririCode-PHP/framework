@@ -35,7 +35,7 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * References: ADR-012; ADR-015; Spec V4.3.3 §8.4, E-047.
  *
- * @experimental
+ * @api
  */
 final class FlowConfigurationException extends ConfigurationBase implements FrameworkException
 {

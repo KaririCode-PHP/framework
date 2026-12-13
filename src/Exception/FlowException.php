@@ -43,7 +43,7 @@ use Throwable;
  * References: ADR-012; ADR-015; ARFA 1.3 §4.2.2 (invariant I4), §4.3.2;
  * kariricode/contract ADR-005 (Runtime family).
  *
- * @experimental
+ * @api
  */
 final class FlowException extends RuntimeException implements FrameworkException
 {

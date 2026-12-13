@@ -44,7 +44,7 @@ use KaririCode\Framework\Exception\FlowConfigurationException;
  * References: ADR-015; ARFA 1.3 §4.2.1, §4.2.2 (invariant I3), §4.2.4,
  * §12.5, §13.4.
  *
- * @experimental
+ * @api
  */
 final readonly class RetentionPolicy
 {

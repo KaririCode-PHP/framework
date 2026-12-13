@@ -29,7 +29,7 @@ namespace KaririCode\Framework\Adaptive;
  *
  * References: ADR-015; ARFA 1.3 §9.3, §9.5.
  *
- * @experimental
+ * @api
  */
 enum AdaptationKind
 {

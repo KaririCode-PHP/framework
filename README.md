@@ -56,7 +56,7 @@ clock, and finds nothing by class name (ADR-003).
 
 ## Features
 
-- **The ARFA 1.3 Core** (experimental, ADR-015): `PayloadState` with
+- **The ARFA 1.3 Core** (ADR-015, ADR-016): `PayloadState` with
   versions, retention, a SHA-256 hash chain, timestamps from a PSR-20
   clock and history snapshots sealed by the application's own
   encryption (ARFA 1.3 §12.5); `StatePipeline` with
@@ -67,8 +67,10 @@ clock, and finds nothing by class name (ADR-003).
   as a PSR-15 handler, from the decoded request to the encoded response.
 - **Protocol independence** (ARFA 1.3, Principle 4): a flow takes decoded
   input and returns a result, whatever the transport. `FlowHandler` serves it
-  over HTTP; kariricode/grpc, graphql, websocket, sse and console are the
-  edges of the other protocols.
+  over HTTP and `FlowEdge` behind any other native request, a command line,
+  a gRPC call or a GraphQL operation, routed by the normalizers of
+  kariricode/grpc, graphql, websocket, sse and console; both export each run
+  through `observe` (ADR-016).
 - **Two-phase boot, enforced**: `register()` on every provider, then
   `boot()`; `get()` is refused while providers register, so the order of
   the list cannot matter (ADR-001).
@@ -268,7 +270,8 @@ is listed. An error middleware can map kariricode/contract's families
 ## ARFA core
 
 The types of the ARFA 1.3 Core ([ADR-015](docs/adr/ADR-015-arfa-core.md))
-are `@experimental` in this release. A flow prepares the input, runs the
+are under the compatibility promise since 4.4.0
+([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md)). A flow prepares the input, runs the
 state through the pipeline and lets the rules reconfigure the next run:
 
 ```php
@@ -363,12 +366,11 @@ try {
 
 ## Limits
 
-- Attribute discovery of providers is not implemented: providers are listed in code ([ADR-004](docs/adr/ADR-004-attribute-discovery.md), deferred).
+- Providers are listed in code; attribute discovery is withdrawn ([ADR-004](docs/adr/ADR-004-attribute-discovery.md)), and an application can feed the list from kariricode/class-discovery.
 - Middleware cannot be added after the HTTP kernel is built; build another kernel instead ([ADR-006](docs/adr/ADR-006-http-kernel.md)).
 - A boot that failed cannot be retried on the same container (9310): build a new application ([ADR-001](docs/adr/ADR-001-two-phase-boot.md)).
 - The console and queue kernels need their packages installed; no kernel probes for a package it does not depend on ([ADR-010](docs/adr/ADR-010-console-and-queue-kernels.md)).
 - The kernel never reads `getenv()` or `$_ENV`: the environment comes from an `EnvironmentResolver` you bind ([choose the environment](docs/how-to/choose-the-environment.md)).
-- The ARFA core is `@experimental`, outside the compatibility promise until it is reviewed ([ADR-015](docs/adr/ADR-015-arfa-core.md)).
 - Adaptive rules compare one run's metrics, Above or Below a threshold; percentiles and error rates over many requests need a worker runtime (ARFA level 3).
 - At ARFA level 1 a flow's `$next` serves the next input of the same request; no rule brings a skipped stage back, so a flow kept across requests stays reconfigured (ARFA 1.3 §6.4 keeps cross-request adaptation for level 3). `FlowHandler` runs the flow it was built with for every request: the `$next` of one request reaches its encoder and goes no further.
 - Every state serializes its data and hashes it with SHA-256 (ARFA 1.3 invariant I4): the cost grows with the size of the data, about 0.12 ms per state for 130 KB on the CI runner, machine-specific ([measured](docs/explanation/the-cost-of-the-arfa-core.md)).
@@ -411,7 +413,7 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 8 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. The 27 types of the ARFA core are tagged `@experimental`: public and documented, outside the promise, so a minor release may change them and the CHANGELOG says how to upgrade ([ADR-015](docs/adr/ADR-015-arfa-core.md)). Message texts, performance and cache or serialized formats are not part of the promise.
+The 36 public types tagged `@api` are covered, the kernel's 8 and the ARFA core's 28 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md)): within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
 
@@ -465,7 +467,9 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 - [SPEC-001: kariricode/framework](docs/spec/SPEC-001-framework.md)
 - [Run input through the ARFA flow](docs/how-to/run-input-through-the-arfa-flow.md):
   state, retention, error strategies, the DPO gateway and adaptive rules
-- [Architecture decision records](docs/adr) (15)
+- [Serve a flow on any protocol](docs/how-to/serve-a-flow-on-any-protocol.md):
+  `FlowEdge` for the command line, gRPC and GraphQL, and the export of each run
+- [Architecture decision records](docs/adr) (16)
 - [QD-V460-COMPLIANCE: kariricode/framework](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/framework 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)
 

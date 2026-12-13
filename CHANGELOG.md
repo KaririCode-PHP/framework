@@ -4,6 +4,30 @@ All notable changes to kariricode/framework are documented here. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Flows on every protocol, and the ARFA core under the compatibility promise
+(ADR-016).
+
+### Added
+
+- `Flow\FlowEdge`: serves a flow behind any native request, a command
+  line, a gRPC call, a GraphQL operation; `handle()` decodes, runs the
+  flow, lets `observe` export the run and encodes the answer.
+- `FlowHandler` takes an `observe` closure, called once per request after
+  the flow and before the encoder (ARFA 1.3 §10, synchronous export).
+- Round-trip tests of one flow on a command line, a unary gRPC call and a
+  GraphQL mutation (ARFA 1.3 Appendix D).
+- ADR-016; the guide *Serve a flow on any protocol*; SPEC-001 §7.7.
+
+### Changed
+
+- The 27 types of the ARFA core move from `@experimental` to `@api`, after a
+  review of their public API that changed nothing; with `FlowEdge`, the
+  promise covers 36 public types.
+- ADR-004 (attribute discovery) is withdrawn: providers stay listed in the
+  entry script.
+
 ## [4.3.2] - 2026-12-13
 
 Documentation and `composer.json` metadata only; no type changes.

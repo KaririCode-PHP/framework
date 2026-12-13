@@ -53,7 +53,7 @@ use Psr\Clock\ClockInterface;
  * References: ADR-015; ARFA 1.3 §4.1, §4.2 (Algorithm 7), §4.4
  * (Theorems 4.4.1, 4.4.4, 4.4.5), §12.2, §12.5; Spec V4.3.3 §5.2, §12.
  *
- * @experimental
+ * @api
  */
 final readonly class PayloadState
 {

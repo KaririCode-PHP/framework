@@ -37,7 +37,7 @@ use KaririCode\Framework\State\PayloadState;
  *
  * References: ADR-015; ARFA 1.3 §4.3.2 (Algorithm 1), §9.2, §10.1.
  *
- * @experimental
+ * @api
  */
 final readonly class PipelineRun
 {

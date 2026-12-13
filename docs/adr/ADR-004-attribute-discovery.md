@@ -2,7 +2,7 @@
 
 ## Status
 
-Deferred — V4.1.0 (the 4.0.1 tarball's ADR-004 is not implemented)
+Withdrawn — V4.4.0 (deferred in V4.1.0; the 4.0.1 tarball's ADR-004 is not implemented). Providers stay listed in the entry script (ADR-013): the list is the one place that says what an application is made of, and discovery would look classes up by name, which ADR-003 rules out. An application that wants discovery can feed the list from kariricode/class-discovery itself.
 
 ## Date
 
