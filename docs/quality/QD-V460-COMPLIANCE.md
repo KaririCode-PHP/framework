@@ -1,12 +1,12 @@
 # QD-V460-COMPLIANCE: kariricode/framework
 
 Quality record against KaririCode Specification 4.6.0 (§29.4), written from
-measured runs: the CI run of pull request #14 at `d9719cb` (2026-12-12),
-[run 49059006245](https://github.com/KaririCode-PHP/framework/actions/runs/49059006245), on PHP 8.4.28 with KaririCode Devkit
+measured runs: the CI run of pull request #16 at `638375c` (2026-12-13),
+[run 49059885368](https://github.com/KaririCode-PHP/framework/actions/runs/49059885368), on PHP 8.4.28 with KaririCode Devkit
 1.8.0 (`kcode.phar`, SHA-256
 `ceb1ad0875cf3ddeea85d073d5339d8b768903a0b3b40a8b9b3ce059338d025d`) and the
 tools locked in `devkit.lock`. The component version is the next release
-from this revision (4.3.1); the release adds only documentation to that
+from this revision (4.3.2); the release adds only documentation to that
 tree: the date in `CHANGELOG.md` and this record. The record it replaces
 was measured before 4.2.0, without the ARFA core.
 
@@ -40,7 +40,7 @@ string PHP multiplies to the same integer.
 
 ## Reproduction
 
-CI repeats every row above on each push to `main` and on each pull request ([run 49059006245](https://github.com/KaririCode-PHP/framework/actions/runs/49059006245)).
+CI repeats every row above on each push to `main` and on each pull request ([run 49059885368](https://github.com/KaririCode-PHP/framework/actions/runs/49059885368)).
 
 ## Not automated
 
