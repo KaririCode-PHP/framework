@@ -374,7 +374,8 @@ try {
 - Adaptive rules compare one run's metrics, Above or Below a threshold; percentiles and error rates over many requests need a worker runtime (ARFA level 3).
 - At ARFA level 1 a flow's `$next` serves the next input of the same request; no rule brings a skipped stage back, so a flow kept across requests stays reconfigured (ARFA 1.3 §6.4 keeps cross-request adaptation for level 3). `FlowHandler` runs the flow it was built with for every request: the `$next` of one request reaches its encoder and goes no further.
 - Every state serializes its data and hashes it with SHA-256 (ARFA 1.3 invariant I4): the cost grows with the size of the data, about 0.12 ms per state for 130 KB on the CI runner, machine-specific ([measured](docs/explanation/the-cost-of-the-arfa-core.md)).
-- Timestamps have microsecond precision, the finest wall-clock time PHP reads; ARFA 1.3 §4.2.1 asks for nanoseconds.
+- Timestamps have microsecond precision, the finest wall-clock time PHP reads; ARFA 1.3 §4.2.1 asks for nanoseconds, and the Specification accepts the platform's precision (E-071).
+- The package declares ARFA level 1; the Reactive and Full levels need ports and drivers outside it, planned in [ADR-017](docs/adr/ADR-017-the-reactive-and-full-levels.md).
 - Pipeline data is dynamically typed: a stage receives `mixed` and narrows it.
 
 ## Errors
@@ -469,7 +470,7 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
   state, retention, error strategies, the DPO gateway and adaptive rules
 - [Serve a flow on any protocol](docs/how-to/serve-a-flow-on-any-protocol.md):
   `FlowEdge` for the command line, gRPC and GraphQL, and the export of each run
-- [Architecture decision records](docs/adr) (16)
+- [Architecture decision records](docs/adr) (17)
 - [QD-V460-COMPLIANCE: kariricode/framework](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/framework 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)
 

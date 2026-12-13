@@ -4,6 +4,19 @@ All notable changes to kariricode/framework are documented here. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- ADR-017 (proposed): the plan for ARFA's Reactive and Full levels, with
+  what the ecosystem has and what each level still needs.
+
+### Changed
+
+- L-10 and the README's limits cite the Specification's E-071, which
+  accepts the microsecond precision of PHP's wall clock for ARFA's
+  timestamps.
+
 ## [4.4.0] - 2026-12-13
 
 Flows on every protocol, and the ARFA core under the compatibility promise

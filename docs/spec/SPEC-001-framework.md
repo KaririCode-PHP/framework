@@ -341,10 +341,10 @@ Spec V4.3.3 §29.1 through kcode 1.3.1 (ADR-011); the record is
 | L-4 | No container in the package; the guides boot kariricode/dependency-injection, now on Packagist | — (by design, ADR-003) |
 | L-5 | `BootReport::$durationMs` is wall-clock time (`microtime(true)`) | — |
 | L-6 | `observe` exports a run synchronously, inside the request | ARFA Reactive level, asynchronous export (§6.3) |
-| L-7 | Adaptive conditions are Above and Below on one run; windowed conditions need metrics across requests | level 3, kariricode/runtime |
+| L-7 | Adaptive conditions are Above and Below on one run; windowed conditions need metrics across requests | level 3 (ADR-017) |
 | L-8 | Pipeline data is dynamically typed: stages narrow `mixed` themselves | — (by design, ADR-015) |
 | L-9 | Every state hashes its data with SHA-256 (invariant I4): the cost grows with the data ([measured](../explanation/the-cost-of-the-arfa-core.md)) | ARFA 1.4, a declared hash |
-| L-10 | Timestamps have microsecond precision; ARFA 1.3 §4.2.1 asks for nanoseconds | — (PHP's wall clock) |
+| L-10 | Timestamps have microsecond precision; ARFA 1.3 §4.2.1 asks for nanoseconds | — (PHP's wall clock; accepted by Specification E-071) |
 | L-11 | At level 1, `FlowResult::$next` serves the same request; no rule restores a skipped stage; `FlowHandler` drops it with the request | level 3, with a restoring action |
 
 ## 12. Errata
