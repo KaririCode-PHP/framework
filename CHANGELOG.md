@@ -4,7 +4,7 @@ All notable changes to kariricode/framework are documented here. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.4.0] - 2026-12-13
 
 Flows on every protocol, and the ARFA core under the compatibility promise
 (ADR-016).
@@ -27,6 +27,8 @@ Flows on every protocol, and the ARFA core under the compatibility promise
   promise covers 36 public types.
 - ADR-004 (attribute discovery) is withdrawn: providers stay listed in the
   entry script.
+- QD-V460-COMPLIANCE measured again, on the CI run of pull request #18; no
+  mutant escapes in the new code.
 
 ## [4.3.2] - 2026-12-13
 
