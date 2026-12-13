@@ -63,6 +63,9 @@ jobs:
       - name: Algorithmic cost, the KC-PERF rules (Spec §13.3)
         run: kcode --no-docker perf:audit
 
+      - name: ARFA legacy replay and integrity smoke test
+        run: php benchmarks/arfa-integrity.php 1
+
       - name: Style, PHPStan max, Psalm 1, complexity, the three suites, mutation
         run: composer check
 
