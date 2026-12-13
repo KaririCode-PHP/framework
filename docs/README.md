@@ -48,3 +48,4 @@ as written, except those marked `// illustrative`, which say what they need.
 | [ADR-014](adr/ADR-014-runnable-guides.md) | Guides whose examples run, with the container they need |
 | [ADR-015](adr/ADR-015-arfa-core.md) | The kernel implements the ARFA 1.3 Core |
 | [ADR-016](adr/ADR-016-flows-on-every-protocol.md) | Flows on every protocol, and the export of each run |
+| [ADR-017](adr/ADR-017-the-reactive-and-full-levels.md) | The Reactive and Full levels of ARFA 1.3 (proposed) |
