@@ -101,6 +101,7 @@ final class ArfaConformanceTest extends TestCase
         'Adaptive/ThresholdRule.php',
         'Flow/Flow.php',
         'Flow/FlowResult.php',
+        'Pipeline/AsyncPipeline.php',
         'Pipeline/PipelineRun.php',
         'Pipeline/Stage.php',
         'Pipeline/StageRun.php',
@@ -120,11 +121,13 @@ final class ArfaConformanceTest extends TestCase
     /**
      * Where each namespace from outside the package may be imported (§31):
      * the DI contracts where providers boot and the kernel resolves its
-     * services, the environment contract in Environment, kariricode/exception
+     * services, the environment contract in Environment, the promise port
+     * where the ARFA core runs on promises (ADR-018), kariricode/exception
      * in the exceptions, PSR-7 and PSR-15 in the HTTP kernel, and PSR-20
      * where the ARFA core reads time.
      */
     private const array IMPORTS = [
+        'KaririCode\\Contract\\Async' => ['Pipeline/AsyncPipeline.php', 'Flow/Flow.php', 'Flow/FlowEdge.php'],
         'KaririCode\\Contract\\DI' => ['Application/', 'Http/HttpKernel.php'],
         'KaririCode\\Contract\\Environment' => ['Enum/Environment.php'],
         'KaririCode\\Contract\\Result' => ['Preparation/Preparation.php'],
@@ -199,7 +202,7 @@ final class ArfaConformanceTest extends TestCase
             self::assertTrue($type->isFinal() && $type->isReadOnly(), $relative);
         }
 
-        self::assertCount(24, self::IMMUTABLE_TYPES);
+        self::assertCount(25, self::IMMUTABLE_TYPES);
     }
 
     #[Test]
@@ -487,7 +490,7 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame(
             [
                 'php' => '^8.4',
-                'kariricode/contract' => '^2.13',
+                'kariricode/contract' => '^2.16',
                 'kariricode/exception' => '^2.0.3',
                 'psr/clock' => '^1.0',
                 'psr/http-message' => '^2.0',
@@ -497,7 +500,7 @@ final class ArfaConformanceTest extends TestCase
             self::at($composer, 'require'),
         );
         self::assertSame(
-            ['kariricode/dependency-injection', 'kariricode/runtime', 'kariricode/error-handling', 'kariricode/http', 'kariricode/dotenv', 'kariricode/configurator'],
+            ['kariricode/dependency-injection', 'kariricode/runtime', 'kariricode/error-handling', 'kariricode/async', 'kariricode/http', 'kariricode/dotenv', 'kariricode/configurator'],
             array_keys((array) self::at($composer, 'suggest')),
         );
         // The PSR-7 implementation the suites build messages with and the
@@ -671,7 +674,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(17, $adrs);
+        self::assertCount(18, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

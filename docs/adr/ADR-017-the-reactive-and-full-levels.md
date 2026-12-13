@@ -2,7 +2,10 @@
 
 ## Status
 
-Proposed — V4.4.0 (a plan; the package keeps declaring ARFA 1.3 level 1)
+Accepted in part — V4.5.0. Steps 1 and 2 are done: kariricode/contract
+2.16.0 and kariricode/async 4.3.0, then this package's asynchronous
+pipeline (ADR-018). Steps 3 and 4 stay proposed, and the package keeps
+declaring ARFA 1.3 level 1. Proposed in V4.4.0.
 
 ## Date
 

@@ -14,6 +14,7 @@ vulnerabilities. The fix timeline is agreed per report.
 
 | Version | Status |
 |---|---|
+| 4.5.x | Supported; the pipeline also runs on promises, by Algorithm 2 ([ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)) |
 | 4.4.x | Supported; the ARFA core under the compatibility promise ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md)) |
 | 4.3.x | Supported until 4.4.0; the types of the ARFA core were `@experimental` ([ADR-015](docs/adr/ADR-015-arfa-core.md)) |
 | 4.2.0 | Supported |
@@ -51,6 +52,7 @@ request ─► runtime ─► HttpKernel ─► middleware … ─► request ha
 | Path traversal through `path()` | `..` segments, absolute paths and NUL bytes refused | — | — (CWE-22) |
 | Invalid input reaching domain types or the state | `Preparation` transforms and constructs the DPO only when validation returned no error; a rejected input creates no state; a validation phase that returns anything else stops with 9350 | the phases' rules are the application's | V2.2.1 |
 | A failed stage taken for a result | `StatePipeline` fails fast by default (9343, the error in the state); collecting errors is an explicit strategy; an `Error` always reaches the caller | under Accumulate the caller must read `$state->errors` | V16.5.3 |
+| A failure lost on an event loop | `AsyncPipeline` applies the same strategy on the chain; `runAsync()` and `handleAsync()` never throw, and every failure (9343, 9344, an `Error`, what a closure threw) rejects the promise they return | a caller that attaches no rejection handler loses the failure, as with any promise | V16.5.3 |
 | State tampered with or changed in place | `PayloadState` is immutable and hashes every version; `hasIntactHistory()` detects a snapshot changed after it was recorded | objects inside the data must be readonly to be protected | V15.4 |
 | Personal data kept in the history | `RetentionPolicy::sealedWith()` stores snapshots sealed by the application's encryption; retention policies bound the history; `withoutHistory()` purges it; a key per entity shreds its histories | the seal's fields and keys are the application's; an unsealed policy keeps whole copies of the data | V14.2.4 (ARFA 1.3 §12.5) |
 
@@ -66,6 +68,7 @@ Level 2 is the target. The controls above map to these tests:
 | No values, paths or nested messages in messages | `ExceptionsTest`, `ApplicationTest` |
 | Nothing probed by class name; no static state | the conformance rules (`noDuckTypingOrDebuggingCallsRemain`, `noTypeKeepsMutableStaticState`, `servicesKeepNoMutableStateOutsideTheDocumentedExceptions`) |
 | Input validated before use; failures fail closed; immutable, hashed state; sealed history | `PreparationTest`, `StatePipelineTest`, `PayloadStateTest`, `FlowTest` (the `fail-closed` group) |
+| Failures on promises reject the promise, under the same strategies | `AsyncPipelineTest`, `AsyncFlowTest` (the `fail-closed` group) |
 | No secrets committed | `kcode secret:scan` and its self-test |
 
 ## Supply Chain
@@ -73,7 +76,9 @@ Level 2 is the target. The controls above map to these tests:
 - Runtime dependencies are `kariricode/contract`, `kariricode/exception`,
   `psr/clock`, `psr/http-message`, `psr/http-server-handler` and
   `psr/http-server-middleware`. No file, network or process access of its
-  own; `path()` only joins strings.
+  own; `path()` only joins strings. The promises of `AsyncPipeline` come
+  from the application, through kariricode/contract's port: no event
+  loop is required.
 - `composer.lock` is committed, resolved from Packagist with a clean
   Composer home, with no path repository; `require-dev` holds nyholm/psr7,
   which the suites build messages with, and kariricode/dependency-injection,
@@ -103,3 +108,7 @@ Level 2 is the target. The controls above map to these tests:
   correlation ID.
 - Keep request state out of middleware and providers; under worker
   runtimes, register request state in kariricode/runtime's sandbox.
+- On an event loop, attach a rejection handler to every promise
+  `runAsync()` or `handleAsync()` returns, and give the stages
+  non-blocking drivers: a blocking call stalls every request on the loop,
+  and nothing reports it yet (ADR-017, step 3).

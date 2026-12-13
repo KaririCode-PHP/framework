@@ -29,6 +29,8 @@ use KaririCode\Framework\State\ProcessingError;
  * pipeline is immutable: skipping() returns a pipeline that skips a stage
  * on later runs, which is how adaptive control reconfigures it (ARFA 1.3
  * §9.3), and every run of one pipeline walks the same stages.
+ * AsyncPipeline runs the same stages, strategy and skipped stages by
+ * Algorithm 2, on promises (ADR-018).
  *
  * Preconditions: stage names are unique; the Custom strategy has a
  * handler and the other two have none.
@@ -47,9 +49,9 @@ use KaririCode\Framework\State\ProcessingError;
  *     );
  *     $run = $pipeline->run(PayloadState::create(data: $order));
  *
- * References: ADR-015; ARFA 1.3 §4.1 (Axiom 4.1.2), §4.3 (Algorithm 1,
- * Definition 4.3.1), §4.4 (Theorems 4.4.2, 4.4.3), §9.2; Spec V4.3.3
- * §8.3.
+ * References: ADR-015, ADR-018; ARFA 1.3 §4.1 (Axiom 4.1.2), §4.3
+ * (Algorithm 1, Definition 4.3.1), §4.4 (Theorems 4.4.2, 4.4.3), §9.2;
+ * Spec V4.3.3 §8.3.
  *
  * @api
  */
@@ -115,6 +117,26 @@ final readonly class StatePipeline
         return new PipelineRun(state: $current, stages: $runs, durationNs: self::now() - $started);
     }
 
+    /**
+     * What the strategy makes of `$error`, raised by `$stage` over
+     * `$state`: the state with the error added (Continue), the state
+     * unchanged (Skip), or FlowException 9343 carrying the state with the
+     * error added (Halt). Both algorithms of ARFA 1.3 §4.3.2 recover
+     * through it, so StatePipeline and AsyncPipeline decide alike.
+     *
+     * @throws FlowException 9343 when the strategy halts
+     */
+    public function recover(string $stage, PayloadState $state, \Exception $error): PayloadState
+    {
+        $failure = ProcessingError::of(stage: $stage, error: $error);
+
+        return match (($this->decide)($failure)) {
+            ErrorAction::Continue => $state->withError($failure),
+            ErrorAction::Skip => $state,
+            ErrorAction::Halt => throw FlowException::stageFailed(stage: $stage, state: $state->withError($failure), previous: $error),
+        };
+    }
+
     // ── Execution ────────────────────────────────────────────────────────
 
     /**
@@ -144,18 +166,6 @@ final readonly class StatePipeline
         }
 
         return [$next, new StageRun(stage: $stage->name, outcome: StageOutcome::Succeeded, durationNs: self::now() - $started)];
-    }
-
-    /** @throws FlowException 9343 when the strategy halts */
-    private function recover(string $stage, PayloadState $state, \Exception $error): PayloadState
-    {
-        $failure = ProcessingError::of(stage: $stage, error: $error);
-
-        return match (($this->decide)($failure)) {
-            ErrorAction::Continue => $state->withError($failure),
-            ErrorAction::Skip => $state,
-            ErrorAction::Halt => throw FlowException::stageFailed(stage: $stage, state: $state->withError($failure), previous: $error),
-        };
     }
 
     // ── Assembly ─────────────────────────────────────────────────────────

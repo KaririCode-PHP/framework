@@ -23,5 +23,18 @@
             kariricode/nosql and the processing family.
         -->
         <NoInterfaceProperties errorLevel="suppress"/>
+        <!--
+            Tool limitation (Psalm 6.19): kariricode/contract's then() takes
+            callable(TValue): (TNext|Promise<TNext>), and a handler that
+            returns Promise<T> binds TNext both to T and to Promise<T>, which
+            Psalm reports as incompatible bounds. PHPStan infers TNext = T,
+            and checks every call; the suites run each chain. Only the
+            arguments of then() are concerned (ADR-018).
+        -->
+        <InvalidArgument>
+            <errorLevel type="suppress">
+                <referencedFunction name="KaririCode\Contract\Async\Promise::then"/>
+            </errorLevel>
+        </InvalidArgument>
     </issueHandlers>
 </psalm>

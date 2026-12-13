@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Flow;
 
+use KaririCode\Contract\Async\Promise;
+use KaririCode\Contract\Async\PromiseFactory;
 use KaririCode\Framework\Adaptive\AdaptationAction;
 use KaririCode\Framework\Adaptive\AdaptiveControl;
 use KaririCode\Framework\Adaptive\ThresholdRule;
 use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Exception\FlowException;
+use KaririCode\Framework\Pipeline\AsyncPipeline;
+use KaririCode\Framework\Pipeline\PipelineRun;
 use KaririCode\Framework\Pipeline\StatePipeline;
 use KaririCode\Framework\Preparation\Preparation;
 use KaririCode\Framework\State\PayloadState;
 use KaririCode\Framework\State\RetentionPolicy;
 use Psr\Clock\ClockInterface;
+use Throwable;
 
 // ── Flow ─────────────────────────────────────────────────────────────
 // ARFA's canonical execution, at the Core level: DPO, then state, then
@@ -38,7 +43,9 @@ use Psr\Clock\ClockInterface;
  * request: reusing it across requests is cross-request adaptation,
  * which ARFA 1.3 keeps for level 3 (§6.4), and no rule here brings a
  * skipped stage back, so a stage skipped once stays skipped in that
- * flow's lineage.
+ * flow's lineage. runAsync() runs the same flow on promises: the pipeline
+ * by Algorithm 2 of ARFA 1.3 §4.3.2 (AsyncPipeline), on the event loop of
+ * the kariricode/contract PromiseFactory it is given (ADR-018).
  *
  * Preconditions: every SkipStage action of the rules names a stage of
  * the pipeline; at level 1, FlowResult::$next does not outlive the
@@ -55,8 +62,8 @@ use Psr\Clock\ClockInterface;
  *     $result = $flow->run($request->getParsedBody(), ['correlation_id' => $requestId]);
  *     $result->isRejected() ? $encoder->errors($result->errors) : $encoder->state($result->run?->state);
  *
- * References: ADR-015; ARFA 1.3 §3.1, §3.3, §3.4, §3.5, §6.2, §7; Spec
- * V4.3.3 §3, §12.
+ * References: ADR-015, ADR-018; ARFA 1.3 §3.1, §3.3, §3.4, §3.5, §4.3.2,
+ * §6.2, §7; Spec V4.3.3 §3, §12.
  *
  * @api
  */
@@ -92,7 +99,53 @@ final readonly class Flow
             return FlowResult::rejected(errors: $prepared->errors, next: $this);
         }
 
-        $run = $this->pipeline->run(PayloadState::create(data: $prepared->value, retention: $this->retention, metadata: $metadata, clock: $this->clock));
+        return $this->completed($this->pipeline->run($this->state(value: $prepared->value, metadata: $metadata)));
+    }
+
+    /**
+     * Does what run() does, on promises: it prepares `$input` and creates
+     * the state at once, runs the pipeline by Algorithm 2 on the loop of
+     * `$promises`, and returns before the first stage runs. It never
+     * throws: the promise rejects with whatever run() would throw, and
+     * fulfills with the FlowResult run() would return.
+     *
+     * @param array<array-key, mixed> $metadata protocol context and correlation ids for the state
+     *
+     * @return Promise<FlowResult> rejected with FlowConfigurationException 9330, FlowException 9332, 9343, 9344 or 9350, or what a preparation phase or a stage raised
+     */
+    public function runAsync(mixed $input, PromiseFactory $promises, array $metadata = []): Promise
+    {
+        try {
+            $prepared = $this->preparation->prepare($input);
+
+            if ($prepared->errors !== []) {
+                return $promises->resolved(FlowResult::rejected(errors: $prepared->errors, next: $this));
+            }
+
+            $state = $this->state(value: $prepared->value, metadata: $metadata);
+        } catch (Throwable $error) {
+            return $promises->rejected($error);
+        }
+
+        return (new AsyncPipeline(pipeline: $this->pipeline, promises: $promises))->run($state)->then($this->completed(...));
+    }
+
+    // ── Execution ────────────────────────────────────────────────────────
+
+    /**
+     * @param array<array-key, mixed> $metadata
+     *
+     * @throws FlowConfigurationException 9330
+     * @throws FlowException 9332
+     */
+    private function state(mixed $value, array $metadata): PayloadState
+    {
+        return PayloadState::create(data: $value, retention: $this->retention, metadata: $metadata, clock: $this->clock);
+    }
+
+    /** The result of a run that completed: what adaptive control made of it, and the flow for the next input. */
+    private function completed(PipelineRun $run): FlowResult
+    {
         $actions = $this->control?->evaluate($run) ?? [];
 
         return FlowResult::completed(run: $run, actions: $actions, next: $this->adapted($actions));

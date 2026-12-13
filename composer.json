@@ -1,6 +1,6 @@
 {
     "name": "kariricode/framework",
-    "description": "The kernel of the KaririCode Framework for PHP 8.4 and the reference implementation of the ARFA 1.3 Core (Adaptive Reactive Flow Architecture): immutable payload states, composable pipelines, the DPO gateway and adaptive rules, with business logic independent of the protocol it is served over: HTTP through its PSR-15 kernel; gRPC, GraphQL, WebSocket, SSE and the console through the ecosystem's components. It boots the components' service providers in two phases on any kariricode/contract container and resolves the environment fail-closed; no component is required.",
+    "description": "The kernel of the KaririCode Framework for PHP 8.4 and the reference implementation of the ARFA 1.3 Core (Adaptive Reactive Flow Architecture): immutable payload states, composable pipelines run synchronously or on promises, the DPO gateway and adaptive rules, with business logic independent of the protocol it is served over: HTTP through its PSR-15 kernel; gRPC, GraphQL, WebSocket, SSE and the console through the ecosystem's components. It boots the components' service providers in two phases on any kariricode/contract container and resolves the environment fail-closed; no component is required.",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -32,7 +32,7 @@
     },
     "require": {
         "php": "^8.4",
-        "kariricode/contract": "^2.13",
+        "kariricode/contract": "^2.16",
         "kariricode/exception": "^2.0.3",
         "psr/clock": "^1.0",
         "psr/http-message": "^2.0",
@@ -47,6 +47,7 @@
         "kariricode/dependency-injection": "The BindableContainer an application boots on (^4.0)",
         "kariricode/runtime": "Serves HttpKernel on FrankenPHP, RoadRunner, Swoole or PHP-FPM, and installs the process-level net (^4.1)",
         "kariricode/error-handling": "The process-level net the runtime installs: each failure reported once, with a correlation ID (^1.2)",
+        "kariricode/async": "Promises on an event loop for AsyncPipeline, Flow::runAsync() and FlowEdge::handleAsync(); its provider binds kariricode/contract's promise port (^4.3)",
         "kariricode/http": "RouterRequestHandler, the request handler at the end of the pipeline, and PSR-15 middleware (^4.0)",
         "kariricode/dotenv": "An EnvironmentResolver over .env files, for Environment::fromResolver() (^4.5)",
         "kariricode/configurator": "An EnvironmentResolver over the process environment, for Environment::fromResolver() (^4.2)"
