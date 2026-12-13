@@ -4,6 +4,33 @@ All notable changes to kariricode/framework are documented here. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.3.1] - 2026-12-13
+
+The process-level net of kariricode/error-handling, which kariricode/runtime
+4.1 installs, in the guides and the suggestions. Documentation and
+`composer.json` metadata only; no type changes.
+
+### Changed
+
+- `composer.json` suggests kariricode/error-handling ^1.2, whose provider
+  binds the net that kariricode/runtime installs, and kariricode/runtime
+  ^4.1. The kernel still requires no component and installs no handler
+  (ADR-003, ADR-006, ADR-013).
+- *Serve the application with kariricode/runtime* lists the net's provider
+  in the bootstrap file and explains what it changes in a new section,
+  *Report every failure once*. The README's HTTP kernel section and *What
+  the kernel leaves to the components* say where the global handlers of
+  the 4.0.1 line went. SECURITY.md's hardening checklist lists the net.
+- QD-V460-COMPLIANCE measured again, on the CI run of pull request #14; the
+  record it replaces was measured before 4.2.0.
+
+### Fixed
+
+- The README's requirements and SPEC-001 §8 named kariricode/contract
+  ^2.12 and left out psr/clock, and SECURITY.md's supply chain left out
+  psr/clock too; the package requires contract ^2.13 since 4.3.0 and
+  psr/clock ^1.0 since 4.2.0.
+
 ## [4.3.0] - 2026-12-12
 
 `Preparation` takes the results of the components' engines as they come,

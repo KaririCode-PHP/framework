@@ -497,7 +497,7 @@ final class ArfaConformanceTest extends TestCase
             self::at($composer, 'require'),
         );
         self::assertSame(
-            ['kariricode/dependency-injection', 'kariricode/runtime', 'kariricode/http', 'kariricode/dotenv', 'kariricode/configurator'],
+            ['kariricode/dependency-injection', 'kariricode/runtime', 'kariricode/error-handling', 'kariricode/http', 'kariricode/dotenv', 'kariricode/configurator'],
             array_keys((array) self::at($composer, 'suggest')),
         );
         // The PSR-7 implementation the suites build messages with and the
