@@ -14,7 +14,7 @@ vulnerabilities. The fix timeline is agreed per report.
 
 | Version | Status |
 |---|---|
-| 4.3.0 | Supported; the types of the ARFA core are `@experimental` ([ADR-015](docs/adr/ADR-015-arfa-core.md)) |
+| 4.3.x | Supported; the types of the ARFA core are `@experimental` ([ADR-015](docs/adr/ADR-015-arfa-core.md)) |
 | 4.2.0 | Supported |
 | 4.1.0 | Supported; QD-V433 (`docs/quality/QD-V433-COMPLIANCE.md`) |
 | The 4.0.1 tarball | Not supported; it ran without cache, logs or events when the class names it guessed did not match, turned an unknown APP_ENV into a debug environment and dropped misspelt providers silently (see CHANGELOG, Fixed) |
@@ -70,7 +70,7 @@ Level 2 is the target. The controls above map to these tests:
 ## Supply Chain
 
 - Runtime dependencies are `kariricode/contract`, `kariricode/exception`,
-  `psr/http-message`, `psr/http-server-handler` and
+  `psr/clock`, `psr/http-message`, `psr/http-server-handler` and
   `psr/http-server-middleware`. No file, network or process access of its
   own; `path()` only joins strings.
 - `composer.lock` is committed, resolved from Packagist with a clean
@@ -96,5 +96,9 @@ Level 2 is the target. The controls above map to these tests:
   middleware fails the deployment, not a request.
 - Put an error middleware or kariricode/runtime in front of the kernel,
   so exceptions become generic responses and reach the log.
+- List kariricode/error-handling's provider, so kariricode/runtime
+  installs the process-level net: a PHP warning fails the request instead
+  of passing unnoticed, and each failure is reported once, under a
+  correlation ID.
 - Keep request state out of middleware and providers; under worker
   runtimes, register request state in kariricode/runtime's sandbox.

@@ -43,6 +43,7 @@ each other ([ADR-003](../adr/ADR-003-dependencies.md)).
 | --- | --- | --- |
 | Bridges and the kernel's own providers | the components' providers | [ADR-007](../adr/ADR-007-bridges-and-providers-withdrawn.md) |
 | Bootstrappers and configuration files | the entry script passes configuration to each provider's constructor | [ADR-013](../adr/ADR-013-bootstrappers-withdrawn.md) |
+| The global error and exception handlers (`SetupExceptionHandling`) | kariricode/error-handling's provider binds the process-level net, and kariricode/runtime's `run()` installs it ([Serve the application](../how-to/serve-with-kariricode-runtime.md#report-every-failure-once)) | [ADR-013](../adr/ADR-013-bootstrappers-withdrawn.md) |
 | Deferred providers and their manifest | kariricode/dependency-injection's `DeferredProvider` | [ADR-002](../adr/ADR-002-deferred-providers.md) |
 | The console and queue kernels | the console package's application, run from the container | [ADR-010](../adr/ADR-010-console-and-queue-kernels.md) |
 | `app()`, `config()`, `trans()` and their static singleton | the container the application holds | [ADR-009](../adr/ADR-009-patterns-and-helpers.md) |

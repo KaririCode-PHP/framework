@@ -19,17 +19,25 @@ composer require kariricode/runtime nyholm/psr7 nyholm/psr7-server
 composer require kariricode/runtime nyholm/psr7 spiral/roadrunner-http spiral/roadrunner-worker
 ```
 
+The process-level net is optional ([Report every failure once](#report-every-failure-once)):
+
+```bash
+composer require kariricode/error-handling
+```
+
 ## Build the application in a bootstrap file
 
 `bootstrap/app.php` builds and boots the application once and returns it with
-its HTTP kernel. This one uses kariricode/http's router, the tenancy component
-and kariricode/configurator's environment resolver:
+its HTTP kernel. This one uses kariricode/http's router, the tenancy component,
+kariricode/configurator's environment resolver and kariricode/error-handling's
+net:
 
 ```php
-// illustrative: needs kariricode/configurator, kariricode/http, kariricode/runtime and kariricode/tenancy
+// illustrative: needs kariricode/configurator, kariricode/error-handling, kariricode/http, kariricode/runtime and kariricode/tenancy
 // bootstrap/app.php
 use KaririCode\Configurator\Environment\SystemEnvironmentResolver;
 use KaririCode\DependencyInjection\Core\Container;
+use KaririCode\ErrorHandling\Provider\ErrorHandlingServiceProvider;
 use KaririCode\Framework\Application\Application;
 use KaririCode\Framework\Enum\Environment;
 use KaririCode\Framework\Http\HttpKernel;
@@ -46,6 +54,9 @@ $application = Application::create(
     environment: Environment::fromResolver(new SystemEnvironmentResolver()),
     container: $container,
     providers: [
+        new ErrorHandlingServiceProvider(
+            correlate: static fn(): ?string => $_SERVER['HTTP_X_REQUEST_ID'] ?? null,
+        ),
         new TenancyServiceProvider(TenancyConfiguration::fromConfig(['resolvers' => ['header']])),
         new RuntimeServiceProvider(),
         new AppServiceProvider(),        // your routes, handlers and bindings
@@ -94,6 +105,29 @@ on the bootstrap, so measure it with your application. A driver whose
 requirements are missing stops the start with RT_9401, naming what is
 missing.
 
+## Report every failure once
+
+kariricode/error-handling's provider binds the process-level net in the
+container under kariricode/contract's `ErrorHandling\ErrorHandler`, and the
+runtime's `run()` installs it before the driver serves (kariricode/runtime's
+ADR-009, kariricode/error-handling's ADR-007). With it:
+
+- a PHP warning in a request becomes an `ErrorException`, which the runtime
+  answers with its generic 500;
+- each failed request is reported once, under a correlation ID, to the
+  container's PSR-3 logger when one is bound and to the PHP error log
+  otherwise, in place of the runtime's own log record;
+- a fatal error is reported and answered by the net.
+
+The correlate closure in the bootstrap file quotes the request's
+`X-Request-Id`, which PHP-FPM and FrankenPHP put in `$_SERVER` for each
+request; under RoadRunner and Swoole it finds none, and each incident gets a
+new ID. A warning the application used to ignore now fails the request, so
+try the net where the warnings are known. Booting installs nothing, so a
+test that boots the application keeps PHPUnit's handlers. Without the
+provider nothing changes: PHP's handlers stay, and the runtime logs each
+failure through PSR-3.
+
 ## Keep the services fit for a worker
 
 In worker mode the objects the bootstrap built live as long as the worker:
@@ -106,9 +140,11 @@ In worker mode the objects the bootstrap built live as long as the worker:
 - **Bindings are configuration.** Bind while providers register, never per
   request: the container is only read once the application serves.
 - **Exceptions reach the runtime.** The kernel lets them through; the runtime
-  logs each one and answers `{"error":"Internal Server Error"}`, so the client
-  never sees a detail. Answer the ones the client can act on first, with a
-  middleware ([Build the HTTP pipeline](build-the-http-pipeline.md#turn-exceptions-into-responses)).
+  answers `{"error":"Internal Server Error"}`, so the client never sees a
+  detail, and logs each one, or reports it through the net
+  ([Report every failure once](#report-every-failure-once)). Answer the ones
+  the client can act on first, with a middleware
+  ([Build the HTTP pipeline](build-the-http-pipeline.md#turn-exceptions-into-responses)).
 - **Workers are recycled.** The runtime stops a worker after
   `KARIRICODE_MAX_REQUESTS` requests or when its memory passes
   `KARIRICODE_MEMORY_LIMIT_MB`, and the server starts a fresh one, which boots
@@ -117,7 +153,9 @@ In worker mode the objects the bootstrap built live as long as the worker:
 ## Related
 
 - kariricode/runtime's README: drivers, the request sandbox, lifecycle hooks,
-  recycling and the server configurations.
+  recycling, the error handler and the server configurations.
+- kariricode/error-handling's README: the net, its reporters, correlation IDs
+  and the provider.
 - [ADR-006](../adr/ADR-006-http-kernel.md): the boundary between the kernel and
   the runtime.
 - [Build the HTTP pipeline](build-the-http-pipeline.md): the kernel the entry

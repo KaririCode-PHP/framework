@@ -42,7 +42,8 @@
     },
     "suggest": {
         "kariricode/dependency-injection": "The BindableContainer an application boots on (^4.0)",
-        "kariricode/runtime": "Serves HttpKernel on FrankenPHP, RoadRunner, Swoole or PHP-FPM (^4.0.5)",
+        "kariricode/runtime": "Serves HttpKernel on FrankenPHP, RoadRunner, Swoole or PHP-FPM, and installs the process-level net (^4.1)",
+        "kariricode/error-handling": "The process-level net the runtime installs: each failure reported once, with a correlation ID (^1.2)",
         "kariricode/http": "RouterRequestHandler, the request handler at the end of the pipeline, and PSR-15 middleware (^4.0)",
         "kariricode/dotenv": "An EnvironmentResolver over .env files, for Environment::fromResolver() (^4.5)",
         "kariricode/configurator": "An EnvironmentResolver over the process environment, for Environment::fromResolver() (^4.2)"

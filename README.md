@@ -79,8 +79,10 @@ nothing by class name (ADR-003).
 ## Requirements
 
 - PHP ^8.4
-- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.12
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.13
 - [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3
+- [psr/clock](https://packagist.org/packages/psr/clock) ^1.0, the clock of
+  the ARFA core
 - [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0
 - [psr/http-server-handler](https://packagist.org/packages/psr/http-server-handler)
   ^1.0
@@ -95,8 +97,9 @@ composer require kariricode/framework
 
 Then a container and the components you use, for example
 `kariricode/dependency-injection`, `kariricode/runtime`,
-`kariricode/http` and `kariricode/configurator` (for an
-`EnvironmentResolver`). PHP 8.4 or later.
+`kariricode/http`, `kariricode/configurator` (for an
+`EnvironmentResolver`) and `kariricode/error-handling` (the process-level
+net the runtime installs). PHP 8.4 or later.
 
 ## Usage
 
@@ -246,9 +249,11 @@ $response = $kernel->handle($request);   // CORS, then the router
 Middleware runs outermost first. `fromContainer()` resolves every id when
 the kernel is built and refuses a handler or middleware of the wrong kind
 (9320, 9321) or one the container cannot build (9322), so a typo fails at
-boot. Exceptions pass through unchanged; kariricode/runtime logs them and
-answers with a generic 500, and an error middleware can map
-kariricode/contract's families (NotFound to 404) first.
+boot. Exceptions pass through unchanged; kariricode/runtime answers them
+with a generic 500 and logs them, or reports each one once, under a
+correlation ID, through kariricode/error-handling's net when its provider
+is listed. An error middleware can map kariricode/contract's families
+(NotFound to 404) first.
 
 ## ARFA core
 
