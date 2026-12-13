@@ -4,6 +4,15 @@ All notable changes to kariricode/framework are documented here. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- The description in `composer.json` left out the ARFA 1.3 Core, which the
+  kernel runs since 4.2.0; the README left out the PSR-20 clock among the
+  dependencies and error-handling among the components' providers; the
+  SPEC-001 header named 4.1.0, the ARFA core as proposed and Spec V4.3.3.
+
 ## [4.3.1] - 2026-12-13
 
 The process-level net of kariricode/error-handling, which kariricode/runtime

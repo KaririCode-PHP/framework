@@ -1,8 +1,8 @@
-# SPEC-001: kariricode/framework 4.1.0
+# SPEC-001: kariricode/framework
 
-- **Status:** Accepted — 4.1.0; §7.1–§7.5 Proposed for 4.2.0 (ADR-015)
+- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, `@experimental` until reviewed (ADR-015); current release 4.3.1
 - **Date:** 2026-12-06; ARFA core 2026-12-12
-- **Standards:** KaririCode Spec V4.3.3; ARFA 1.3 level 1 (Core);
+- **Standards:** KaririCode Specification 4.6.0; ARFA 1.3 level 1 (Core);
   OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 

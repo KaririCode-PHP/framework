@@ -1,6 +1,6 @@
 {
     "name": "kariricode/framework",
-    "description": "The KaririCode application kernel for PHP 8.4: boots the service providers of kariricode/contract in two phases (every register(), then every boot()) on any BindableContainer, resolves the environment fail-closed, and serves HTTP through a PSR-15 middleware pipeline built once at boot. No KaririCode component is required; each brings its own provider.",
+    "description": "The KaririCode application kernel for PHP 8.4: boots the service providers of kariricode/contract in two phases (every register(), then every boot()) on any BindableContainer, resolves the environment fail-closed, serves HTTP through a PSR-15 middleware pipeline built once at boot, and runs the ARFA 1.3 Core (immutable state, pipeline, DPO gateway, adaptive rules). No KaririCode component is required; each brings its own provider.",
     "type": "library",
     "license": "MIT",
     "keywords": [
