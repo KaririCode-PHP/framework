@@ -183,23 +183,29 @@ assert(!$rejected->isValid() && $rejected->value === null);
 assert($rejected->errors[0]->field === 'email');
 ```
 
-In an application, the phases call the attribute processors of the
-components, which read the `#[Sanitize]`, `#[Validate]` and `#[Transform]`
-declarations on the DPO:
+When using attributes, decode the request into a typed draft first. Reject
+missing fields and wrong types before constructing it. Put the sanitizer
+in the first phase so the validator and transformer receive the same
+clean object. The validator's result implements the shared
+`ValidationResult` contract. Preparation reads its errors directly.
 
 ```php
-// illustrative: needs kariricode/sanitizer, kariricode/validator and kariricode/transformer
+// illustrative: $draft declares Sanitize, Validate and Transform attributes
+use KaririCode\Framework\Preparation\Preparation;
+
 $preparation = new Preparation(
-    sanitize: static fn(mixed $raw): mixed => $raw,
-    validate: static fn(mixed $draft): array => array_map(
-        static fn($error): PreparationError => new PreparationError(field: $error->field, code: $error->errorCode, message: $error->message),
-        $validator->validate($sanitizer->sanitize($draft)->object)->errors,
-    ),
-    transform: static fn(mixed $draft): mixed => $transformer->transform($sanitizer->sanitize($draft)->object)->object,
-    construct: static fn(mixed $dpo): mixed => $dpo,
+    sanitize: static fn(object $raw): object => $sanitizer->sanitize($raw)->object,
+    validate: static fn(object $clean) => $validator->validate($clean),
+    transform: static fn(object $clean): object => $transformer->transform($clean)->object,
+    construct: static fn(object $ready): SignUp => new SignUp(email: $ready->email, name: $ready->name),
 );
-$result = $preparation->prepare(new SignUp(email: $body['email'], name: $body['name']));
+$result = $preparation->prepare($draft);
 ```
+
+Only the selected fields enter the command. When validation fails,
+neither transformation nor construction runs. See the
+[orders example](https://github.com/KaririCode-PHP/examples/tree/main/framework-orders)
+for the real processors, a validation group and tests of the phase order.
 
 ## 4. Put it together in a Flow
 
