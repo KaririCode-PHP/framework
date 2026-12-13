@@ -21,8 +21,8 @@ state with a hash-chained history, a synchronous pipeline with error
 strategies, the DPO gateway and adaptive rules per run.
 
 No KaririCode component is required: the kernel depends on
-kariricode/contract, kariricode/exception and PSR-7/PSR-15, and finds
-nothing by class name (ADR-003).
+kariricode/contract, kariricode/exception, PSR-7/PSR-15 and the PSR-20
+clock, and finds nothing by class name (ADR-003).
 
 ## Contents
 
@@ -55,8 +55,8 @@ nothing by class name (ADR-003).
   the list cannot matter (ADR-001).
 - **Any container of the contract**: `KaririCode\Contract\DI\BindableContainer`,
   such as kariricode/dependency-injection's `Container`.
-- **The components' own providers**: tenancy, runtime, circuit-breaker,
-  rate-limiter, cache, console and the others implement
+- **The components' own providers**: tenancy, runtime, error-handling,
+  circuit-breaker, rate-limiter, cache, console and the others implement
   `KaririCode\Contract\DI\ServiceProvider` (ADR-007).
 - **Environment that fails closed**: APP_ENV unset means production; a
   value it does not know is refused, never turned into a debug
@@ -452,7 +452,7 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 - [Why the boot has two phases](docs/explanation/two-phase-boot.md),
   [why mistakes stop the boot](docs/explanation/fail-at-boot.md) and
   [what the kernel leaves to the components](docs/explanation/what-the-kernel-leaves-out.md)
-- [SPEC-001: kariricode/framework 4.1.0](docs/spec/SPEC-001-framework.md)
+- [SPEC-001: kariricode/framework](docs/spec/SPEC-001-framework.md)
 - [Run input through the ARFA flow](docs/how-to/run-input-through-the-arfa-flow.md):
   state, retention, error strategies, the DPO gateway and adaptive rules
 - [Architecture decision records](docs/adr) (15)

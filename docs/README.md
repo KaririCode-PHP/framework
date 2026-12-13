@@ -23,7 +23,7 @@ as written, except those marked `// illustrative`, which say what they need.
 
 ## Specification and quality
 
-- [SPEC-001: kariricode/framework 4.1.0](spec/SPEC-001-framework.md)
+- [SPEC-001: kariricode/framework](spec/SPEC-001-framework.md)
 - [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md): the quality gates and
   their latest results
 
