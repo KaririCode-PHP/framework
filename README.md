@@ -7,18 +7,24 @@
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
 
-The application kernel: boots the service providers in two phases, serves HTTP through a PSR-15 pipeline and runs the ARFA 1.3 Core.
+The kernel of the KaririCode Framework: runs the ARFA 1.3 Core, keeps business logic independent of the protocol (HTTP, gRPC, GraphQL, WebSocket, SSE, CLI) and boots the providers of the ecosystem's components in two phases.
 
-The application kernel of the KaririCode Framework, for PHP 8.4. It boots the
-service providers each KaririCode component ships, on the container you choose,
-in two phases: every provider registers its bindings, then every provider boots,
+The kernel of the KaririCode Framework, for PHP 8.4, and the reference
+implementation of the Core of ARFA 1.3, the Adaptive Reactive Flow
+Architecture: immutable payload states with a hash-chained history,
+composable pipelines with error strategies, the Data Preparation Object
+gateway and adaptive rules per run. Business logic written as a flow does
+not depend on the protocol it is served over (ARFA Principle 4). HTTP has
+its edge here: a PSR-15 pipeline built once, at boot (`HttpKernel`,
+`FlowHandler`), that kariricode/runtime serves on FrankenPHP, RoadRunner,
+Swoole or PHP-FPM. gRPC, GraphQL, WebSocket, SSE and the console are
+components of the ecosystem, each with its own provider.
+
+The kernel boots those providers on the container you choose, in two
+phases: every provider registers its bindings, then every provider boots,
 with all of them in place; a provider that resolves a service too early, or
-throws, stops the boot with a coded exception. It reads the environment without
-guessing, and serves HTTP through a PSR-15 middleware pipeline built once, at
-boot, that kariricode/runtime runs on FrankenPHP, RoadRunner, Swoole or PHP-FPM.
-It is also the reference implementation of the ARFA 1.3 Core: immutable
-state with a hash-chained history, a synchronous pipeline with error
-strategies, the DPO gateway and adaptive rules per run.
+throws, stops the boot with a coded exception. It reads the environment
+without guessing.
 
 No KaririCode component is required: the kernel depends on
 kariricode/contract, kariricode/exception, PSR-7/PSR-15 and the PSR-20
@@ -50,6 +56,19 @@ clock, and finds nothing by class name (ADR-003).
 
 ## Features
 
+- **The ARFA 1.3 Core** (experimental, ADR-015): `PayloadState` with
+  versions, retention, a SHA-256 hash chain, timestamps from a PSR-20
+  clock and history snapshots sealed by the application's own
+  encryption (ARFA 1.3 §12.5); `StatePipeline` with
+  FailFast, Accumulate and Custom strategies and per-run metrics; the
+  `Preparation` gateway that builds a DPO only from validated input;
+  `AdaptiveControl` with operator-written threshold rules; `Flow`,
+  which runs them in ARFA's order; and `FlowHandler`, which serves a flow
+  as a PSR-15 handler, from the decoded request to the encoded response.
+- **Protocol independence** (ARFA 1.3, Principle 4): a flow takes decoded
+  input and returns a result, whatever the transport. `FlowHandler` serves it
+  over HTTP; kariricode/grpc, graphql, websocket, sse and console are the
+  edges of the other protocols.
 - **Two-phase boot, enforced**: `register()` on every provider, then
   `boot()`; `get()` is refused while providers register, so the order of
   the list cannot matter (ADR-001).
@@ -66,15 +85,6 @@ clock, and finds nothing by class name (ADR-003).
   unchanged, so a 404 stays a 404 (ADR-006).
 - **Coded exceptions**: block FW 9300–9399 on kariricode/exception
   (ADR-012).
-- **The ARFA 1.3 Core** (experimental, ADR-015): `PayloadState` with
-  versions, retention, a SHA-256 hash chain, timestamps from a PSR-20
-  clock and history snapshots sealed by the application's own
-  encryption (ARFA 1.3 §12.5); `StatePipeline` with
-  FailFast, Accumulate and Custom strategies and per-run metrics; the
-  `Preparation` gateway that builds a DPO only from validated input;
-  `AdaptiveControl` with operator-written threshold rules; `Flow`,
-  which runs them in ARFA's order; and `FlowHandler`, which serves a flow
-  as a PSR-15 handler, from the decoded request to the encoded response.
 
 ## Requirements
 

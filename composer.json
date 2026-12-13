@@ -1,6 +1,6 @@
 {
     "name": "kariricode/framework",
-    "description": "The KaririCode application kernel for PHP 8.4: boots the service providers of kariricode/contract in two phases (every register(), then every boot()) on any BindableContainer, resolves the environment fail-closed, serves HTTP through a PSR-15 middleware pipeline built once at boot, and runs the ARFA 1.3 Core (immutable state, pipeline, DPO gateway, adaptive rules). No KaririCode component is required; each brings its own provider.",
+    "description": "The kernel of the KaririCode Framework for PHP 8.4 and the reference implementation of the ARFA 1.3 Core (Adaptive Reactive Flow Architecture): immutable payload states, composable pipelines, the DPO gateway and adaptive rules, with business logic independent of the protocol it is served over: HTTP through its PSR-15 kernel; gRPC, GraphQL, WebSocket, SSE and the console through the ecosystem's components. It boots the components' service providers in two phases on any kariricode/contract container and resolves the environment fail-closed; no component is required.",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -11,7 +11,10 @@
         "composition-root",
         "psr-15",
         "middleware",
-        "arfa"
+        "arfa",
+        "protocol-agnostic",
+        "pipeline",
+        "dpo"
     ],
     "homepage": "https://github.com/KaririCode-PHP/framework",
     "authors": [
