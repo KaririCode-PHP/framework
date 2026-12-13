@@ -8,10 +8,17 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- The description in `composer.json` left out the ARFA 1.3 Core, which the
-  kernel runs since 4.2.0; the README left out the PSR-20 clock among the
-  dependencies and error-handling among the components' providers; the
-  SPEC-001 header named 4.1.0, the ARFA core as proposed and Spec V4.3.3.
+- The description in `composer.json` and the README presented an HTTP
+  kernel. They now lead with what the package is: the kernel of the
+  KaririCode Framework and the reference implementation of the ARFA 1.3
+  Core, whose business logic does not depend on the protocol (HTTP through
+  its PSR-15 kernel; gRPC, GraphQL, WebSocket, SSE and the console through
+  the components). The README's features start with the ARFA core and
+  protocol independence; `composer.json` adds the keywords
+  `protocol-agnostic`, `pipeline` and `dpo`.
+- The README left out the PSR-20 clock among the dependencies and
+  error-handling among the components' providers; the SPEC-001 header named
+  4.1.0, the ARFA core as proposed and Spec V4.3.3.
 
 ## [4.3.1] - 2026-12-13
 
