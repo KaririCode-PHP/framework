@@ -12,8 +12,9 @@ The kernel of the KaririCode Framework: runs the ARFA 1.3 Core, keeps business l
 The kernel of the KaririCode Framework, for PHP 8.4, and the reference
 implementation of the Core of ARFA 1.3, the Adaptive Reactive Flow
 Architecture: immutable payload states with a hash-chained history,
-composable pipelines with error strategies, the Data Preparation Object
-gateway and adaptive rules per run. Business logic written as a flow does
+composable pipelines with error strategies, run synchronously or on the
+promises of an event loop, the Data Preparation Object gateway and
+adaptive rules per run. Business logic written as a flow does
 not depend on the protocol it is served over (ARFA Principle 4). HTTP has
 its edge here: a PSR-15 pipeline built once, at boot (`HttpKernel`,
 `FlowHandler`), that kariricode/runtime serves on FrankenPHP, RoadRunner,
@@ -65,6 +66,11 @@ clock, and finds nothing by class name (ADR-003).
   `AdaptiveControl` with operator-written threshold rules; `Flow`,
   which runs them in ARFA's order; and `FlowHandler`, which serves a flow
   as a PSR-15 handler, from the decoded request to the encoded response.
+- **The same pipeline on promises** (ADR-018): `AsyncPipeline`,
+  `Flow::runAsync()` and `FlowEdge::handleAsync()` run ARFA's Algorithm 2
+  on kariricode/contract's promise port, under the same strategies and
+  measurements, on the event loop the application brings (kariricode/async
+  binds the port); the kernel requires no loop.
 - **Protocol independence** (ARFA 1.3, Principle 4): a flow takes decoded
   input and returns a result, whatever the transport. `FlowHandler` serves it
   over HTTP and `FlowEdge` behind any other native request, a command line,
@@ -91,7 +97,7 @@ clock, and finds nothing by class name (ADR-003).
 ## Requirements
 
 - PHP ^8.4
-- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.13
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.16
 - [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0, the clock of
   the ARFA core
@@ -342,6 +348,38 @@ covers state, retention, sealing, the clock, strategies, the DPO phases and
 adaptive rules; [The cost of the ARFA core](docs/explanation/the-cost-of-the-arfa-core.md)
 measures what the state and its hashes cost.
 
+### On an event loop
+
+The same flow runs by ARFA's Algorithm 2 when it is given a
+`PromiseFactory` of kariricode/contract
+([ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): `runAsync()`
+prepares the input at once and returns a promise before the first stage
+runs; a stage may return the next state or a promise of it, and the
+strategies act on the chain. kariricode/async implements the port on its
+event loop:
+
+```php
+// illustrative: needs kariricode/async, which this package does not install
+use KaririCode\Async\Core\PromiseFactory;
+use KaririCode\EventLoop\LoopFactory;
+use KaririCode\Framework\Flow\FlowResult;
+
+$loop = LoopFactory::create();
+$promises = new PromiseFactory($loop); // or the container's KaririCode\Contract\Async\PromiseFactory, bound by AsyncServiceProvider
+
+$flow->runAsync(input: ['quantity' => ' 4 '], promises: $promises)->then(
+    static fn(FlowResult $result): mixed => print json_encode($result->run?->state->data) . "\n", // {"quantity":4,"total":100}
+    static fn(\Throwable $error): mixed => print $error->getMessage() . "\n",                   // 9343, 9344, or what a stage raised
+);
+$loop->run();
+```
+
+`runAsync()` never throws: what `run()` would throw rejects the promise.
+`FlowEdge::handleAsync()` serves an edge the same way, with `observe` and
+`encode` running once the result settles. The package still declares
+ARFA level 1: level 2 also needs non-blocking drivers for the stages and
+a way to detect a blocking call ([ADR-017](docs/adr/ADR-017-the-reactive-and-full-levels.md)).
+
 ## Paths
 
 ```php
@@ -375,7 +413,9 @@ try {
 - At ARFA level 1 a flow's `$next` serves the next input of the same request; no rule brings a skipped stage back, so a flow kept across requests stays reconfigured (ARFA 1.3 §6.4 keeps cross-request adaptation for level 3). `FlowHandler` runs the flow it was built with for every request: the `$next` of one request reaches its encoder and goes no further.
 - Every state serializes its data and hashes it with SHA-256 (ARFA 1.3 invariant I4): the cost grows with the size of the data, about 0.12 ms per state for 130 KB on the CI runner, machine-specific ([measured](docs/explanation/the-cost-of-the-arfa-core.md)).
 - Timestamps have microsecond precision, the finest wall-clock time PHP reads; ARFA 1.3 §4.2.1 asks for nanoseconds, and the Specification accepts the platform's precision (E-071).
-- The package declares ARFA level 1; the Reactive and Full levels need ports and drivers outside it, planned in [ADR-017](docs/adr/ADR-017-the-reactive-and-full-levels.md).
+- The package declares ARFA level 1. The pipeline runs on promises since 4.5.0 ([ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)); the Reactive level also needs non-blocking drivers and a check for blocking calls, and the Full level metrics across requests, planned in [ADR-017](docs/adr/ADR-017-the-reactive-and-full-levels.md).
+- On an event loop, a stage on a blocking driver stalls every request on the loop, and nothing reports it yet.
+- Psalm 6.19 cannot infer what `then()` returns when a handler returns a promise; `psalm.xml` suppresses that one issue for the arguments of `Promise::then`, and PHPStan checks them (SPEC-001 L-13).
 - Pipeline data is dynamically typed: a stage receives `mixed` and narrows it.
 
 ## Errors
@@ -414,7 +454,7 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 36 public types tagged `@api` are covered, the kernel's 8 and the ARFA core's 28 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md)): within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 37 public types tagged `@api` are covered, the kernel's 8 and the ARFA core's 29 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
 

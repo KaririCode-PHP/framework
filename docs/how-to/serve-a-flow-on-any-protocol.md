@@ -124,8 +124,48 @@ assert(count($durations) === 2);
 ```
 
 A rejected input is observed too, with no run. The export runs inside the
-request, so a slow sink slows the answer; asynchronous export belongs to
-ARFA's Reactive level (§6.3).
+request, so a slow sink slows the answer; on an event loop, `handleAsync()`
+runs `observe` once the result settles, still before the encoder.
+
+## Serve it on an event loop
+
+On a server that runs an event loop, `handleAsync()` serves the same edge on
+promises, by ARFA's Algorithm 2
+([ADR-018](../adr/ADR-018-the-asynchronous-pipeline.md)): it decodes at
+once, returns a promise before the first stage runs, and fulfills with what
+`encode` answers. A stage that waits on I/O returns the promise of its
+non-blocking driver, and the chain waits for it without blocking the other
+requests on the loop. The promises come from a kariricode/contract
+`PromiseFactory`, which kariricode/async implements:
+
+```php
+// illustrative: needs kariricode/async, which this package does not install, and a catalog client that returns promises
+use KaririCode\Async\Core\PromiseFactory;
+use KaririCode\Contract\Async\Promise;
+use KaririCode\EventLoop\LoopFactory;
+use KaririCode\Framework\Pipeline\Stage;
+use KaririCode\Framework\State\PayloadState;
+
+// a stage that waits on I/O: the promise of a non-blocking client, adopted by the chain
+$price = Stage::state('price', static fn(PayloadState $state): Promise => $catalog->priceOf($state->data)->then(
+    static fn(int $price): PayloadState => $state->transform(static fn(int $quantity): int => $quantity * $price),
+));
+
+// the command-line edge built above, served on the loop
+$loop = LoopFactory::create();
+$promises = new PromiseFactory($loop);
+
+$cli->handleAsync(['order', ' 21 '], $promises)->then(
+    static fn(array $answer): mixed => print $answer['stdout'] . "\n",
+    static fn(\Throwable $error): mixed => print $error->getMessage() . "\n", // what handle() would throw
+);
+$loop->run();
+```
+
+`handleAsync()` never throws: a decoder, a stage or an observer that fails
+rejects the promise, so attach a rejection handler to it. A stage that
+calls a blocking function stalls every request on the loop; the package
+cannot detect it yet (ADR-017, step 3).
 
 ## Related
 
@@ -133,4 +173,6 @@ ARFA's Reactive level (§6.3).
   state, the pipeline, the gateway and the rules a flow is made of.
 - [ADR-016](../adr/ADR-016-flows-on-every-protocol.md): why one edge serves
   every protocol, and why there is no flow port in kariricode/contract.
+- [ADR-018](../adr/ADR-018-the-asynchronous-pipeline.md): the pipeline on
+  kariricode/contract's promise port, and what it measures.
 - kariricode/console's ADR-018: the console normalizer.

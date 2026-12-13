@@ -1,7 +1,7 @@
 # SPEC-001: kariricode/framework
 
-- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, under the compatibility promise since 4.4.0 (ADR-015, ADR-016); current release 4.4.0
-- **Date:** 2026-12-06; ARFA core 2026-12-12
+- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, under the compatibility promise since 4.4.0 (ADR-015, ADR-016); §7.8 accepted in 4.5.0 (ADR-018); current release 4.5.0
+- **Date:** 2026-12-06; ARFA core 2026-12-12; asynchronous pipeline 2026-12-13
 - **Standards:** KaririCode Specification 4.6.0; ARFA 1.3 level 1 (Core);
   OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
@@ -32,15 +32,17 @@ state, the pipeline over it, the DPO gateway and the adaptive rules
 | `Exception\*` | `FrameworkException` marker, `ConfigurationException`, `ProviderException`, `FlowConfigurationException`, `FlowException`, `FrameworkCode` |
 | `State\PayloadState`, `StateTransition`, `TransitionMeta`, `RetentionPolicy`, `RetentionMode`, `HistoryProtection`, `ProcessingError`, `SystemClock` (internal) | ARFA's immutable state, its history, how the history is kept and sealed, its errors and its clock (§7.1) |
 | `Pipeline\StatePipeline`, `Stage`, `ErrorStrategy`, `ErrorAction`, `PipelineRun`, `StageRun`, `StageOutcome` | Algorithm 1 and the measurements of a run (§7.2) |
+| `Pipeline\AsyncPipeline` | the same pipeline by Algorithm 2, on kariricode/contract's promise port (§7.8) |
 | `Preparation\Preparation`, `PreparationResult`, `PreparationError` | the DPO gateway, Algorithm 3 (§7.3) |
 | `Adaptive\AdaptiveControl`, `ThresholdRule`, `Comparison`, `AdaptationAction`, `AdaptationKind` | Algorithm 6, once per run (§7.4) |
-| `Flow\Flow`, `FlowResult` | the canonical execution of ARFA 1.3 §3.3 (§7.5) |
+| `Flow\Flow`, `FlowResult`, `FlowEdge` | the canonical execution of ARFA 1.3 §3.3 (§7.5), behind any protocol (§7.7), synchronously or on promises (§7.8) |
 
 The package depends on kariricode/contract (`DI\ServiceProvider`,
 `DI\BindableContainer`, `Environment\EnvironmentResolver`, the exception
-families), kariricode/exception, PSR-7 and PSR-15, and PSR-20 for the
-clock of the ARFA core (ADR-015). No KaririCode component is required
-(ADR-003).
+families, the result contracts and, since 4.5.0, the promise port
+`Async\Promise` and `Async\PromiseFactory`), kariricode/exception, PSR-7
+and PSR-15, and PSR-20 for the clock of the ARFA core (ADR-015). No
+KaririCode component and no event loop is required (ADR-003, ADR-018).
 
 ## 3. Application
 
@@ -130,7 +132,7 @@ message (Spec V4.3.3 E-047, ADR-012).
 | Principle | In this package |
 |---|---|
 | P1 Immutable state | `Application`, `HttpKernel`, `MiddlewareHandler`, `BootReport` and every type of the ARFA core are `final readonly`; `PayloadState` holds invariants I1–I4 (§7.1); the only mutable state is the registration window's flag |
-| P2 Reactive flow composition | `StatePipeline`: stages composed in order over PayloadState, synchronously (§7.2) |
+| P2 Reactive flow composition | `StatePipeline`: stages composed in order over PayloadState, synchronously (§7.2); `AsyncPipeline`: the same stages chained on promises (§7.8) |
 | P3 Metric-driven adaptive control | `AdaptiveControl`: threshold rules evaluated once per run, at most 32 (§7.4) |
 | P4 Protocol agnosticism | the application knows no protocol; HTTP lives in `Http\`; `Flow` starts after decoding and ends before encoding (§7.5) |
 | P5 Continuous observability | `BootReport`: environment, providers, duration; `PipelineRun`: the per-execution metrics of ARFA 1.3 §9.2 |
@@ -141,9 +143,13 @@ met here (state, synchronous pipeline, DPO gateway) and in the protocol
 packages (abstraction for request and response protocols: kariricode/router's
 normalizers); the recommended ones too (adaptive rules per run, metrics
 per execution, a configurable retention). Level 2, Reactive (§6.3),
-adds futures, a non-blocking event loop and non-blocking I/O. Persistent
-workers belong to level 3, Full (§6.4), which also requires level 2;
-worker mode is kariricode/runtime's.
+adds futures, a non-blocking event loop and non-blocking I/O. Since 4.5.0
+the pipeline also runs by Algorithm 2, on the promises of an event loop
+the application brings (§7.8); the package still declares level 1,
+because level 2 also asks for non-blocking drivers and a way to detect a
+blocking call (ADR-017, steps 3 and 4). Persistent workers belong to
+level 3, Full (§6.4), which also requires level 2; worker mode is
+kariricode/runtime's.
 
 ### 7.1 State (4.2.0; @api since 4.4.0)
 
@@ -271,17 +277,61 @@ normalizers route those requests, the console's since kariricode/console
 4.8 (ADR-016). The suites check a round trip for a command line, a unary
 gRPC call and a GraphQL mutation (ARFA 1.3 Appendix D).
 
+### 7.8 AsyncPipeline, Flow::runAsync() and FlowEdge::handleAsync() (4.5.0)
+
+`new AsyncPipeline(pipeline, promises)` takes a `StatePipeline`, whose
+stages, strategy and skipped stages it runs, and a kariricode/contract
+`Async\PromiseFactory`, whose promises run their handlers on the
+application's event loop. `run(state)` runs Algorithm 2 of ARFA 1.3
+§4.3.2 and returns a `Promise<PipelineRun>` before any stage runs: the
+chain starts from a promise resolved with the state, each stage runs
+inside a handler, and a stage may return the next state or a promise of
+it, which the chain adopts.
+
+| A stage… | FailFast | Accumulate | Custom |
+|---|---|---|---|
+| settles with a state | next stage | next stage | next stage |
+| throws an `Exception`, or its promise rejects with one | rejects with 9343, carrying the state with the error | error added, next stage | the handler's `ErrorAction`, through `StatePipeline::recover()` |
+| throws an `Error`, or its promise rejects with one | rejects with it, unchanged | the same | the same |
+| settles with anything else | rejects with 9344 | the same | the same |
+| is skipped | `StageOutcome::Skipped`, 0 ns | the same | the same |
+
+A rejection the strategy does not recover passes the remaining stages
+without running them (Promises/A+ 2.2.7.4). The run fulfills with the
+`PipelineRun` of §7.2: a stage's duration runs from its call until its
+promise settles and the pipeline's handler runs, the run's ends when its
+last stage settles, and an empty pipeline fulfills with a run of 0 ns.
+One pipeline may run many states at once, each on a chain of its own.
+
+`Flow::runAsync(input, promises, metadata = [])` prepares the input and
+creates the state at once, runs the pipeline on `AsyncPipeline`, and
+evaluates adaptive control when the run settles: the promise fulfills
+with the `FlowResult` `run()` returns, `$next` included, and a rejected
+input fulfills with its errors without running a stage. It never throws:
+9330, 9332, 9350 and what a preparation phase throws reject the promise.
+
+`FlowEdge::handleAsync(request, promises)` calls `metadata(request)` and
+`decode(request)` at once, runs `flow->runAsync()`, and once the result
+settles calls `observe(result, request)`, then `encode(result,
+request)`, whose promise, when it returns one, is adopted. It never
+throws: what a closure throws rejects the promise, and an observer that
+throws keeps the encoder from running, as in `handle()`.
+
+Psalm 6.19 cannot infer what `then()` returns when a handler returns a
+promise (L-13); PHPStan checks those calls.
+
 ## 8. Ecosystem
 
 | Package | Relation |
 |---|---|
-| kariricode/contract ^2.13 | required: DI, environment, exception and result contracts |
+| kariricode/contract ^2.16 | required: DI, environment, exception, result and promise contracts |
 | kariricode/exception ^2.0.3 | required: exception bases, CODE-BLOCKS.md |
 | psr/http-message, psr/http-server-handler, psr/http-server-middleware | required: the HTTP kernel |
 | psr/clock | required: the clock of the ARFA core (ADR-015) |
 | kariricode/dependency-injection | suggested: the container |
 | kariricode/runtime | suggested: serves the kernel and installs the process-level net (^4.1) |
 | kariricode/error-handling | suggested: the process-level net, bound by its own provider (^1.2) |
+| kariricode/async | suggested: promises on an event loop for §7.8; its provider binds the port (^4.3) |
 | kariricode/http | suggested: `RouterRequestHandler`, middleware |
 | kariricode/dotenv, kariricode/configurator | suggested: `EnvironmentResolver` implementations |
 
@@ -302,6 +352,8 @@ gRPC call and a GraphQL mutation (ARFA 1.3 Appendix D).
 | Exception in the pipeline | reaches the caller unchanged, family intact |
 | Input that fails validation | rejected before transform, construct and state; no state is created (7.3, 7.5) |
 | A stage that throws, under the default strategy | 9343, the run stops with the error in the state |
+| The same on promises | the promise rejects with 9343; later stages do not run |
+| A failure before the asynchronous pipeline starts | the promise of `runAsync()` or `handleAsync()` rejects with it; neither method throws |
 | A stage that returns no state | 9344 under every strategy |
 | Data that does not serialize | 9332, no state without its hash |
 | A rule skipping a stage the pipeline lacks | 9345 when the flow is built |
@@ -328,8 +380,9 @@ with a generic body.
 
 ## 10. Quality Gates
 
-Spec V4.3.3 §29.1 through kcode 1.3.1 (ADR-011); the record is
-`docs/quality/QD-V433-COMPLIANCE.md`.
+Specification 4.6.0 §29.1 through kcode (ADR-011); the record is
+`docs/quality/QD-V460-COMPLIANCE.md`, measured on the CI run of each
+release, and `docs/quality/QD-V433-COMPLIANCE.md` keeps the one of 4.1.0.
 
 ## 11. Known Limitations
 
@@ -340,12 +393,14 @@ Spec V4.3.3 §29.1 through kcode 1.3.1 (ADR-011); the record is
 | L-3 | No attribute discovery; providers are listed in the entry script | — (withdrawn, ADR-004) |
 | L-4 | No container in the package; the guides boot kariricode/dependency-injection, now on Packagist | — (by design, ADR-003) |
 | L-5 | `BootReport::$durationMs` is wall-clock time (`microtime(true)`) | — |
-| L-6 | `observe` exports a run synchronously, inside the request | ARFA Reactive level, asynchronous export (§6.3) |
+| L-6 | `observe` runs before the encoder, inside the call: synchronously in `handle()`, on the loop in `handleAsync()`; an export that should not delay the answer must return at once | — (by design; `handleAsync()` since 4.5.0, ADR-018) |
 | L-7 | Adaptive conditions are Above and Below on one run; windowed conditions need metrics across requests | level 3 (ADR-017) |
 | L-8 | Pipeline data is dynamically typed: stages narrow `mixed` themselves | — (by design, ADR-015) |
 | L-9 | Every state hashes its data with SHA-256 (invariant I4): the cost grows with the data ([measured](../explanation/the-cost-of-the-arfa-core.md)) | ARFA 1.4, a declared hash |
 | L-10 | Timestamps have microsecond precision; ARFA 1.3 §4.2.1 asks for nanoseconds | — (PHP's wall clock; accepted by Specification E-071) |
 | L-11 | At level 1, `FlowResult::$next` serves the same request; no rule restores a skipped stage; `FlowHandler` drops it with the request | level 3, with a restoring action |
+| L-12 | On an event loop, a stage on a blocking driver stalls every chain on the loop, and nothing reports it | ADR-017, step 3 |
+| L-13 | Psalm 6.19 binds `TNext` of `then()` both to `T` and to `Promise<T>` when a handler returns a promise; `psalm.xml` suppresses `InvalidArgument` for the arguments of `Promise::then`, and PHPStan checks them | a Psalm release that infers `T` from `T\|Promise<T>` |
 
 ## 12. Errata
 

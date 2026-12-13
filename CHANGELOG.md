@@ -6,16 +6,42 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+The pipeline runs on promises, by ARFA's Algorithm 2, on kariricode/contract's
+promise port (ADR-018): step 2 of ADR-017. The package keeps declaring ARFA
+1.3 level 1.
+
 ### Added
 
-- ADR-017 (proposed): the plan for ARFA's Reactive and Full levels, with
-  what the ecosystem has and what each level still needs.
+- `Pipeline\AsyncPipeline`: runs a `StatePipeline`'s stages, strategy and
+  skipped stages by Algorithm 2 on a kariricode/contract `PromiseFactory`.
+  `run()` returns a promise of the `PipelineRun` before the first stage
+  runs; a stage may return the next state or a promise of it; FailFast,
+  Accumulate and Custom act on the chain; an `Error` rejects the promise
+  unchanged; the measurements are those of `run()`.
+- `Flow::runAsync()` and `FlowEdge::handleAsync()`: the flow and its edge on
+  promises, with adaptive control and `observe` once the run settles; they
+  never throw, and whatever `run()` and `handle()` would throw rejects the
+  promise.
+- ADR-018; SPEC-001 §7.8, L-12 and L-13; the README's *On an event loop*;
+  the guide's *Serve it on an event loop*; `AsyncPipelineTest` and
+  `AsyncFlowTest`, on a promise double over a task queue.
+- ADR-017 (accepted in part): the plan for ARFA's Reactive and Full levels,
+  with what the ecosystem has and what each level still needs; steps 1 and
+  2 are done.
 
 ### Changed
 
+- `StatePipeline::recover()` is public, so both algorithms decide alike.
+- Requires kariricode/contract `^2.16`; suggests kariricode/async `^4.3`.
+- `psalm.xml` suppresses `InvalidArgument` for the arguments of
+  kariricode/contract's `Promise::then` only: Psalm 6.19 cannot infer what
+  `then()` returns when a handler returns a promise, and PHPStan checks
+  those calls (L-13).
+- L-6: `observe` runs once the result settles in `handleAsync()`.
 - L-10 and the README's limits cite the Specification's E-071, which
   accepts the microsecond precision of PHP's wall clock for ARFA's
   timestamps.
+- The promise of §32.3 covers 37 public types.
 
 ## [4.4.0] - 2026-12-13
 
