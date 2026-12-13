@@ -27,7 +27,7 @@ namespace KaririCode\Framework\Adaptive;
  *
  * References: ADR-015; ARFA 1.3 §9.3, §9.4 (Algorithm 6), §6.5.
  *
- * @experimental
+ * @api
  */
 enum Comparison
 {

@@ -15,6 +15,7 @@ as written, except those marked `// illustrative`, which say what they need.
 | How-to | [Test an application](how-to/test-an-application.md) | A fresh boot per test, test doubles, requests in memory |
 | How-to | [Serve the application with kariricode/runtime](how-to/serve-with-kariricode-runtime.md) | The production composition root and worker rules |
 | How-to | [Run input through the ARFA flow](how-to/run-input-through-the-arfa-flow.md) | State and retention, error strategies, the DPO gateway, adaptive rules |
+| How-to | [Serve a flow on any protocol](how-to/serve-a-flow-on-any-protocol.md) | `FlowEdge` for the command line, gRPC and GraphQL; exporting each run |
 | Explanation | [Why the boot has two phases](explanation/two-phase-boot.md) | Order independence, the enforced rule, failed boots |
 | Explanation | [Why mistakes stop the boot](explanation/fail-at-boot.md) | Failing closed, and messages safe to show |
 | Explanation | [What the kernel leaves to the components](explanation/what-the-kernel-leaves-out.md) | Providers in the components, no global state |
@@ -45,4 +46,5 @@ as written, except those marked `// illustrative`, which say what they need.
 | [ADR-012](adr/ADR-012-coded-exceptions.md) | Coded exceptions in FW 9300–9399 |
 | [ADR-013](adr/ADR-013-bootstrappers-withdrawn.md) | The bootstrapper chain is withdrawn |
 | [ADR-014](adr/ADR-014-runnable-guides.md) | Guides whose examples run, with the container they need |
-| [ADR-015](adr/ADR-015-arfa-core.md) | The kernel implements the ARFA 1.3 Core (proposed) |
+| [ADR-015](adr/ADR-015-arfa-core.md) | The kernel implements the ARFA 1.3 Core |
+| [ADR-016](adr/ADR-016-flows-on-every-protocol.md) | Flows on every protocol, and the export of each run |

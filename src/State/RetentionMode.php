@@ -26,7 +26,7 @@ namespace KaririCode\Framework\State;
  *
  * References: ADR-015; ARFA 1.3 §4.2.1, §4.2.2 (invariant I3), §13.4.
  *
- * @experimental
+ * @api
  */
 enum RetentionMode
 {

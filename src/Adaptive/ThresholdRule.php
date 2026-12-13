@@ -40,7 +40,7 @@ use KaririCode\Framework\Pipeline\PipelineRun;
  *
  * References: ADR-015; ARFA 1.3 §9.2, §9.3, §9.5.
  *
- * @experimental
+ * @api
  */
 final readonly class ThresholdRule
 {

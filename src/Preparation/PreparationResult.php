@@ -34,7 +34,7 @@ namespace KaririCode\Framework\Preparation;
  * References: ADR-015; ARFA 1.3 §5.3 (Algorithm 3), §5.5; Spec V4.3.3
  * §8.1, §8.2.
  *
- * @experimental
+ * @api
  */
 final readonly class PreparationResult
 {

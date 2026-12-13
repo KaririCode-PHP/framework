@@ -58,7 +58,7 @@ use Psr\Clock\ClockInterface;
  * References: ADR-015; ARFA 1.3 §3.1, §3.3, §3.4, §3.5, §6.2, §7; Spec
  * V4.3.3 §3, §12.
  *
- * @experimental
+ * @api
  */
 final readonly class Flow
 {

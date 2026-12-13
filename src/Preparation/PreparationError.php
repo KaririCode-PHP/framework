@@ -28,7 +28,7 @@ namespace KaririCode\Framework\Preparation;
  *
  * References: ADR-015; ARFA 1.3 §5.2, §5.3 (Algorithm 3), §12.3.
  *
- * @experimental
+ * @api
  */
 final readonly class PreparationError
 {

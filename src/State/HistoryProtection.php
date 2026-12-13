@@ -41,7 +41,7 @@ use Closure;
  *
  * References: ADR-015; ARFA 1.3 §12.5.
  *
- * @experimental
+ * @api
  */
 final readonly class HistoryProtection
 {

@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Framework\Flow;
+
+use Closure;
+
+// ── Flow: FlowEdge ───────────────────────────────────────────────────
+// An ARFA flow behind any protocol: decode the native request, run the
+// flow, report the run, encode what came out.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Serves a Flow on any protocol, the way FlowHandler serves one on PSR-15:
+ * the decode closure turns the protocol's native request into the input
+ * the flow prepares, the flow runs, the observe closure, when given,
+ * exports what the run measured, and the encode closure turns the
+ * FlowResult into the protocol's answer (ADR-016). A gRPC service method,
+ * a GraphQL resolver or a console command calls handle() with its own
+ * request, so the business logic is the same on every protocol (ARFA 1.3
+ * P4); the request routes there through kariricode/router's normalizers,
+ * one for each protocol package.
+ *
+ * Preconditions: decode returns what the flow's preparation accepts;
+ * metadata returns the array Flow::run() accepts; encode returns what the
+ * protocol answers with, unchecked here.
+ *
+ * Thread-safety: immutable; the edge holds no per-request state, so one
+ * instance serves every request of a worker. Every request runs the flow
+ * the edge was built with (ARFA 1.3 §6.4 keeps cross-request adaptation
+ * for level 3).
+ *
+ * Side effects: whatever the closures, the preparation phases and the
+ * stages do; observe runs once per call, after the flow and before the
+ * encoder.
+ *
+ * Example:
+ *
+ *     $edge = new FlowEdge(
+ *         flow: $signUpFlow,
+ *         decode: static fn(array $arguments): mixed => $arguments['input'],
+ *         encode: static fn(FlowResult $result): array => $result->isRejected()
+ *             ? ['errors' => $result->errors]
+ *             : ['user' => $result->run?->state->data],
+ *         observe: static fn(FlowResult $result): mixed => $meter->record('flow.duration', $result->run?->durationMs() ?? 0.0),
+ *     );
+ *     $resolvers = ['signUp' => $edge->handle(...)]; // a GraphQL mutation
+ *
+ * References: ADR-015, ADR-016; ARFA 1.3 §3.3, §6.2, §7 and P4.
+ *
+ * @api
+ */
+final readonly class FlowEdge
+{
+    /**
+     * @param Closure(mixed): mixed                           $decode   the input of the flow, from the native request
+     * @param Closure(FlowResult, mixed): mixed               $encode   the protocol's answer for what the flow made of it
+     * @param (Closure(mixed): array<array-key, mixed>)|null  $metadata correlation ids for the state
+     * @param (Closure(FlowResult, mixed): mixed)|null        $observe  exports the run, once per call
+     */
+    public function __construct(
+        public Flow $flow,
+        public Closure $decode,
+        public Closure $encode,
+        public ?Closure $metadata = null,
+        public ?Closure $observe = null,
+    ) {}
+
+    /** Decodes the request, runs the flow, lets observe export the run, and returns what encode answers. */
+    public function handle(mixed $request): mixed
+    {
+        $metadata = $this->metadata === null ? [] : ($this->metadata)($request);
+        $result = $this->flow->run(input: ($this->decode)($request), metadata: $metadata);
+
+        if ($this->observe !== null) {
+            ($this->observe)($result, $request);
+        }
+
+        return ($this->encode)($result, $request);
+    }
+}

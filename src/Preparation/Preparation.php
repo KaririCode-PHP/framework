@@ -57,7 +57,7 @@ use KaririCode\Framework\Exception\FlowException;
  * References: ADR-015; ARFA 1.3 §3.5, §5 (Algorithm 3), §12.1; Spec
  * V4.3.3 §5.1, §8.2; kariricode/contract ADR-010 (result contracts).
  *
- * @experimental
+ * @api
  */
 final readonly class Preparation
 {

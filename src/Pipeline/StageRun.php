@@ -28,7 +28,7 @@ namespace KaririCode\Framework\Pipeline;
  *
  * References: ADR-015; ARFA 1.3 §9.2, §10.1.
  *
- * @experimental
+ * @api
  */
 final readonly class StageRun
 {

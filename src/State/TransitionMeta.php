@@ -27,7 +27,7 @@ namespace KaririCode\Framework\State;
  *
  * References: ADR-015; ARFA 1.3 §4.2.1.
  *
- * @experimental
+ * @api
  */
 final readonly class TransitionMeta
 {

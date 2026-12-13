@@ -29,7 +29,7 @@ namespace KaririCode\Framework\Pipeline;
  *
  * References: ADR-015; ARFA 1.3 §4.3.1, §4.3.3 (Definition 4.3.1).
  *
- * @experimental
+ * @api
  */
 enum ErrorAction
 {

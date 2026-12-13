@@ -26,7 +26,7 @@ namespace KaririCode\Framework\Pipeline;
  *
  * References: ADR-015; ARFA 1.3 §9.2, §9.3 (SkipProcessor).
  *
- * @experimental
+ * @api
  */
 enum StageOutcome
 {

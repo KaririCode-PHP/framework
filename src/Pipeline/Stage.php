@@ -38,7 +38,7 @@ use KaririCode\Framework\State\PayloadState;
  *
  * References: ADR-015; ARFA 1.3 §4.1 (Axiom 4.1.2), §4.3.1, §9.2.
  *
- * @experimental
+ * @api
  */
 final readonly class Stage
 {
