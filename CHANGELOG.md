@@ -4,7 +4,7 @@ All notable changes to kariricode/framework are documented here. The
 format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.3.1] - 2026-12-13
 
 The process-level net of kariricode/error-handling, which kariricode/runtime
 4.1 installs, in the guides and the suggestions. Documentation and
@@ -21,6 +21,8 @@ The process-level net of kariricode/error-handling, which kariricode/runtime
   *Report every failure once*. The README's HTTP kernel section and *What
   the kernel leaves to the components* say where the global handlers of
   the 4.0.1 line went. SECURITY.md's hardening checklist lists the net.
+- QD-V460-COMPLIANCE measured again, on the CI run of pull request #14; the
+  record it replaces was measured before 4.2.0.
 
 ### Fixed
 
