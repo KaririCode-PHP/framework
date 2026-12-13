@@ -430,7 +430,7 @@ composer perf-cachegrind  # its instructions against the baseline, where Valgrin
 |---|---|
 | Tests | unit, integration and conformance suites, in memory |
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
-| Mutation testing | MSI recorded in [QD-V433](docs/quality/QD-V433-COMPLIANCE.md) |
+| Mutation testing | MSI recorded in [QD-V460](docs/quality/QD-V460-COMPLIANCE.md) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
 | Performance | `kcode perf:audit` (Spec 4.6 §13.3); the instructions of the ARFA core against [a baseline](tools/quality/devkit-instructions.json) (§13.4) |
 | End to end | booted with kariricode/dependency-injection and the tenancy, runtime and circuit-breaker providers, served over HTTP by kariricode/runtime (QD-V433 §2) |
@@ -451,6 +451,7 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 - [Run input through the ARFA flow](docs/how-to/run-input-through-the-arfa-flow.md):
   state, retention, error strategies, the DPO gateway and adaptive rules
 - [Architecture decision records](docs/adr) (15)
+- [QD-V460-COMPLIANCE: kariricode/framework](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/framework 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)
 
 ## Security
