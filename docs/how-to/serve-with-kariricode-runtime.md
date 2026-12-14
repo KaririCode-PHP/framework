@@ -11,15 +11,18 @@ that runs as written.
 
 ## Install
 
-The framework examples use kariricode/http. The separate runtime drivers currently
-instantiate Nyholm classes directly and need the additional packages below.
+The four drivers use kariricode/http from the [native HTTP change](https://github.com/KaririCode-PHP/runtime/pull/11)
+onward. Runtime v4.1.0 predates this change and still needs its original
+driver dependencies. To reproduce the tested revision before a tagged
+release, pin the development commit below and commit the resulting Composer
+lock. For production, use a stable release containing this change once available.
 
 ```bash
 # FrankenPHP, Swoole or PHP-FPM
-composer require kariricode/runtime nyholm/psr7 nyholm/psr7-server
+composer require 'kariricode/runtime:dev-main#d29b2cb52c5156f040f7cb9976e98fbd599e54f9' 'kariricode/http:^4.2'
 
-# RoadRunner
-composer require kariricode/runtime nyholm/psr7 spiral/roadrunner-http spiral/roadrunner-worker
+# RoadRunner also needs the worker and HTTP bridge
+composer require spiral/roadrunner-http spiral/roadrunner-worker
 ```
 
 The process-level net is optional ([Report every failure once](#report-every-failure-once)):
