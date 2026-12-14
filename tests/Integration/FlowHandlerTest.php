@@ -22,8 +22,8 @@ use KaririCode\Framework\State\PayloadState;
 use KaririCode\Framework\State\RetentionPolicy;
 use KaririCode\Framework\Tests\Support\FrozenClock;
 use KaririCode\Framework\Tests\Support\SignUp;
-use Nyholm\Psr7\Response;
-use Nyholm\Psr7\ServerRequest;
+use KaririCode\Http\Message\Response;
+use KaririCode\Http\Message\ServerRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -76,7 +76,7 @@ final class FlowHandlerTest extends TestCase
         $handler = new FlowHandler(
             flow: $this->flow(),
             decode: static fn(ServerRequestInterface $request): mixed => $request->getParsedBody(),
-            encode: static fn(FlowResult $result): ResponseInterface => new Response(200, [], json_encode($result->run?->state->metadata, JSON_THROW_ON_ERROR)),
+            encode: static fn(FlowResult $result): ResponseInterface => new Response(200, '', [], \KaririCode\Http\Message\Stream::fromString(json_encode($result->run?->state->metadata, JSON_THROW_ON_ERROR))),
             metadata: static fn(ServerRequestInterface $request): array => ['correlation_id' => $request->getHeaderLine('X-Request-Id')],
         );
 
@@ -146,17 +146,17 @@ final class FlowHandlerTest extends TestCase
                 $messages[$error->field][] = $error->message;
             }
 
-            return new Response(422, ['Content-Type' => 'application/json'], json_encode(['errors' => $messages], JSON_THROW_ON_ERROR));
+            return new Response(422, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString(json_encode(['errors' => $messages], JSON_THROW_ON_ERROR)));
         }
 
         $state = $result->run?->state;
         $signUp = $state?->data;
 
-        return new Response(201, ['Content-Type' => 'application/json'], json_encode([
+        return new Response(201, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString(json_encode([
             'email' => $signUp instanceof SignUp ? $signUp->email : null,
             'name' => $signUp instanceof SignUp ? $signUp->name : null,
             'version' => $state?->version,
-        ], JSON_THROW_ON_ERROR));
+        ], JSON_THROW_ON_ERROR)));
     }
 
     /** @param array<string, string> $body */

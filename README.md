@@ -128,8 +128,8 @@ use KaririCode\DependencyInjection\Core\Container;
 use KaririCode\Framework\Application\Application;
 use KaririCode\Framework\Enum\Environment;
 use KaririCode\Framework\Http\HttpKernel;
-use Nyholm\Psr7\Response;
-use Nyholm\Psr7\ServerRequest;
+use KaririCode\Http\Message\Response;
+use KaririCode\Http\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -140,7 +140,7 @@ final class StatusHandler implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        return new Response(200, ['Content-Type' => 'application/json'], json_encode(['environment' => $this->environment->value], JSON_THROW_ON_ERROR));
+        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString(json_encode(['environment' => $this->environment->value], JSON_THROW_ON_ERROR)));
     }
 }
 
@@ -172,7 +172,7 @@ assert((string) $response->getBody() === '{"environment":"production"}');
 
 That is the whole shape of an application: a container, the providers, the
 boot, and the HTTP kernel built from the container. It runs with
-`composer require kariricode/framework kariricode/dependency-injection nyholm/psr7`.
+`composer require kariricode/framework kariricode/dependency-injection kariricode/http`.
 The [tutorial](docs/tutorials/first-application.md) builds it step by step and
 serves it; [Serve the application with kariricode/runtime](docs/how-to/serve-with-kariricode-runtime.md)
 shows a production composition root, with the router of kariricode/http, the
@@ -289,8 +289,8 @@ use KaririCode\Framework\Pipeline\StatePipeline;
 use KaririCode\Framework\Preparation\Preparation;
 use KaririCode\Framework\Preparation\PreparationError;
 use KaririCode\Framework\State\RetentionPolicy;
-use Nyholm\Psr7\Response;
-use Nyholm\Psr7\ServerRequest;
+use KaririCode\Http\Message\Response;
+use KaririCode\Http\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -321,8 +321,8 @@ $orders = new FlowHandler(
     flow: $flow,
     decode: static fn(ServerRequestInterface $request): mixed => $request->getParsedBody(),
     encode: static fn(FlowResult $result): ResponseInterface => $result->isRejected()
-        ? new Response(422, [], json_encode(array_map(static fn(PreparationError $error): string => $error->message, $result->errors), JSON_THROW_ON_ERROR))
-        : new Response(201, [], json_encode($result->run?->state->data, JSON_THROW_ON_ERROR)),
+        ? new Response(422, '', [], \KaririCode\Http\Message\Stream::fromString(json_encode(array_map(static fn(PreparationError $error): string => $error->message, $result->errors), JSON_THROW_ON_ERROR)))
+        : new Response(201, '', [], \KaririCode\Http\Message\Stream::fromString(json_encode($result->run?->state->data, JSON_THROW_ON_ERROR))),
 );
 
 $created = $orders->handle((new ServerRequest('POST', '/orders'))->withParsedBody(['quantity' => '4']));
@@ -470,7 +470,7 @@ the defects each one fixes.
 
 The quality gates run through KaririCode Devkit (`kcode` 1.8.0), with the
 configs committed at the root; there is no QA tool in `require-dev` (only
-nyholm/psr7, which the suites build messages with, and
+kariricode/http, which the suites build messages with, and
 kariricode/dependency-injection, the container the guides' examples boot,
 ADR-014), no Docker and no Makefile.
 

@@ -11,6 +11,9 @@ that runs as written.
 
 ## Install
 
+The framework examples use kariricode/http. The separate runtime drivers currently
+instantiate Nyholm classes directly and need the additional packages below.
+
 ```bash
 # FrankenPHP, Swoole or PHP-FPM
 composer require kariricode/runtime nyholm/psr7 nyholm/psr7-server

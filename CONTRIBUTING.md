@@ -14,7 +14,7 @@ when `composer check` passes.
 There is no QA tool in `require-dev`, no Docker and no Makefile: kcode
 installs the toolchain pinned in `devkit.php` into `.kcode/` and runs it
 with the configs committed at the root (ADR-011). `require-dev` holds
-nyholm/psr7, which the suites build messages with, and
+kariricode/http, which the suites build messages with, and
 kariricode/dependency-injection, the container the guides' examples boot
 (ADR-014).
 
@@ -81,7 +81,7 @@ in the QD-V433 record. The `fail-closed` group
 - Every behaviour change comes with a test; every bug fix with a regression
   test, and the defect is reproduced on the previous code first.
 - The suites run in memory: a container double (`tests/Support`) and
-  nyholm/psr7 messages.
+  kariricode/http messages.
 - Changes to the boot or the kernel are also run with
   kariricode/dependency-injection and real component providers, served by
   kariricode/runtime, before release (QD-V433 §2).
