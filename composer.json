@@ -41,7 +41,7 @@
     },
     "require-dev": {
         "kariricode/dependency-injection": "^4.0",
-        "nyholm/psr7": "^1.8.2"
+        "kariricode/http": "^4.2"
     },
     "suggest": {
         "kariricode/dependency-injection": "The BindableContainer an application boots on (^4.0)",

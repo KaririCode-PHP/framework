@@ -178,8 +178,8 @@ use KaririCode\DependencyInjection\Core\Container;
 use KaririCode\Framework\Application\Application;
 use KaririCode\Framework\Enum\Environment;
 use KaririCode\Framework\Http\HttpKernel;
-use Nyholm\Psr7\Response;
-use Nyholm\Psr7\ServerRequest;
+use KaririCode\Http\Message\Response;
+use KaririCode\Http\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -192,7 +192,7 @@ final readonly class EchoPath implements RequestHandlerInterface
     {
         $body = json_encode(['path' => $request->getUri()->getPath(), 'environment' => $this->application->environment->value], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
-        return new Response(200, ['Content-Type' => 'application/json'], $body);
+        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString($body));
     }
 }
 
@@ -231,7 +231,7 @@ use KaririCode\DependencyInjection\Core\Container;
 use KaririCode\Framework\Application\Application;
 use KaririCode\Framework\Enum\Environment;
 use KaririCode\Framework\Http\HttpKernel;
-use Nyholm\Psr7\ServerRequest;
+use KaririCode\Http\Message\ServerRequest;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -254,7 +254,7 @@ final class WelcomeTest extends TestCase
     #[Test]
     public function aSignUpSendsTheWelcomeMail(): void
     {
-        $response = $this->kernel->handle(new ServerRequest('POST', '/sign-up', [], '{"email":"ana@example.com"}'));
+        $response = $this->kernel->handle(new ServerRequest('POST', '/sign-up', [], \KaririCode\Http\Message\Stream::fromString('{"email":"ana@example.com"}')));
 
         self::assertSame(201, $response->getStatusCode());
         self::assertSame([['ana@example.com', 'Welcome']], $this->mailer->sent);

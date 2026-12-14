@@ -80,7 +80,7 @@ Level 2 is the target. The controls above map to these tests:
   from the application, through kariricode/contract's port: no event
   loop is required.
 - `composer.lock` is committed, resolved from Packagist with a clean
-  Composer home, with no path repository; `require-dev` holds nyholm/psr7,
+  Composer home, with no path repository; `require-dev` holds kariricode/http,
   which the suites build messages with, and kariricode/dependency-injection,
   the container the guides' examples boot (ADR-014), no QA tool.
 - `composer security` validates the manifest and the lock, audits the

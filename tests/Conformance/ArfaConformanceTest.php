@@ -507,7 +507,7 @@ final class ArfaConformanceTest extends TestCase
         // container the guides' examples boot (ADR-014), never a QA tool: the
         // toolchain comes from devkit.php (ADR-011).
         self::assertSame(
-            ['kariricode/dependency-injection' => '^4.0', 'nyholm/psr7' => '^1.8.2'],
+            ['kariricode/dependency-injection' => '^4.0', 'kariricode/http' => '^4.2'],
             self::at($composer, 'require-dev'),
         );
     }

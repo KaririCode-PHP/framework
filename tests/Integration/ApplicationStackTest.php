@@ -17,8 +17,8 @@ use KaririCode\Framework\Http\HttpKernel;
 use KaririCode\Framework\Http\MiddlewareHandler;
 use KaririCode\Framework\Tests\Support\ArrayContainer;
 use KaririCode\Framework\Tests\Support\ArrayEnvironment;
-use Nyholm\Psr7\Response;
-use Nyholm\Psr7\ServerRequest;
+use KaririCode\Http\Message\Response;
+use KaririCode\Http\Message\ServerRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -165,7 +165,7 @@ final class ApplicationStackTest extends TestCase
 
                             $body = json_encode(['environment' => $this->environment->value, 'request' => $request->getAttribute('request-id')], JSON_THROW_ON_ERROR);
 
-                            return new Response(200, ['Content-Type' => 'application/json'], $body);
+                            return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString($body));
                         }
                     };
                 }, singleton: true);

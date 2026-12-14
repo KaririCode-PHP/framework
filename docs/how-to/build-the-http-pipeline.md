@@ -14,8 +14,8 @@ the handler; the response comes back through the list in the opposite order:
 
 ```php
 use KaririCode\Framework\Http\HttpKernel;
-use Nyholm\Psr7\Response;
-use Nyholm\Psr7\ServerRequest;
+use KaririCode\Http\Message\Response;
+use KaririCode\Http\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -38,7 +38,7 @@ final class Echoes implements RequestHandlerInterface
 {
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        return new Response(200, ['X-In' => implode(',', $request->getAttribute('in'))]);
+        return new Response(200, '', ['X-In' => implode(',', $request->getAttribute('in'))]);
     }
 }
 
@@ -63,8 +63,8 @@ built once:
 ```php
 use KaririCode\DependencyInjection\Core\Container;
 use KaririCode\Framework\Http\HttpKernel;
-use Nyholm\Psr7\Response;
-use Nyholm\Psr7\ServerRequest;
+use KaririCode\Http\Message\Response;
+use KaririCode\Http\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -165,8 +165,8 @@ use KaririCode\Contract\Exception\NotFound;
 use KaririCode\Contract\Exception\Protocol;
 use KaririCode\Contract\Exception\Validation;
 use KaririCode\Framework\Http\HttpKernel;
-use Nyholm\Psr7\Response;
-use Nyholm\Psr7\ServerRequest;
+use KaririCode\Http\Message\Response;
+use KaririCode\Http\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -180,11 +180,11 @@ final class ClientErrors implements MiddlewareInterface
         try {
             return $handler->handle($request);
         } catch (NotFound) {
-            return new Response(404, ['Content-Type' => 'application/json'], '{"error":"Not Found"}');
+            return new Response(404, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString('{"error":"Not Found"}'));
         } catch (Validation) {
-            return new Response(422, ['Content-Type' => 'application/json'], '{"error":"Unprocessable Content"}');
+            return new Response(422, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString('{"error":"Unprocessable Content"}'));
         } catch (Protocol) {
-            return new Response(400, ['Content-Type' => 'application/json'], '{"error":"Bad Request"}');
+            return new Response(400, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString('{"error":"Bad Request"}'));
         }
     }
 }
