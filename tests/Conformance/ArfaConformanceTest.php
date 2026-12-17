@@ -48,7 +48,7 @@ final class ArfaConformanceTest extends TestCase
      * application, the kernel and every value are immutable.
      */
     private const array MUTABLE_STATE = [
-        'KaririCode\Framework\Application\RegistrationContainer::$open',
+        'KaririCode\Framework\Core\Application\RegistrationContainer::$open',
     ];
 
     /** ARFA 1.3 E-003: each backed enum and the external contract that needs its values. */
@@ -56,12 +56,12 @@ final class ArfaConformanceTest extends TestCase
 
     /** The pure enums of the ARFA core (ADR-015): cases with no value of their own. */
     private const array PURE_ENUMS = [
-        'Adaptive/AdaptationKind.php',
-        'Adaptive/Comparison.php',
-        'Pipeline/ErrorAction.php',
-        'Pipeline/ErrorStrategy.php',
-        'Pipeline/StageOutcome.php',
-        'State/RetentionMode.php',
+        'Core/Adaptive/AdaptationKind.php',
+        'Core/Adaptive/Comparison.php',
+        'Core/Pipeline/ErrorAction.php',
+        'Core/Pipeline/ErrorStrategy.php',
+        'Core/Pipeline/StageOutcome.php',
+        'Core/State/RetentionMode.php',
     ];
 
     private const int MARKER_WIDTH = 72;
@@ -91,31 +91,31 @@ final class ArfaConformanceTest extends TestCase
      * immutable services throughout.
      */
     private const array IMMUTABLE_TYPES = [
-        'Application/Application.php',
-        'Application/BootReport.php',
-        'Http/FlowHandler.php',
-        'Http/HttpKernel.php',
-        'Http/MiddlewareHandler.php',
-        'Adaptive/AdaptationAction.php',
-        'Adaptive/AdaptiveControl.php',
-        'Adaptive/ThresholdRule.php',
-        'Flow/Flow.php',
-        'Flow/FlowResult.php',
-        'Pipeline/AsyncPipeline.php',
-        'Pipeline/PipelineRun.php',
-        'Pipeline/Stage.php',
-        'Pipeline/StageRun.php',
-        'Pipeline/StatePipeline.php',
-        'Preparation/Preparation.php',
-        'Preparation/PreparationError.php',
-        'Preparation/PreparationResult.php',
-        'State/HistoryProtection.php',
-        'State/PayloadState.php',
-        'State/ProcessingError.php',
-        'State/RetentionPolicy.php',
-        'State/StateTransition.php',
-        'State/SystemClock.php',
-        'State/TransitionMeta.php',
+        'Core/Application/Application.php',
+        'Core/Application/BootReport.php',
+        'Core/Http/FlowHandler.php',
+        'Core/Http/HttpKernel.php',
+        'Core/Http/MiddlewareHandler.php',
+        'Core/Adaptive/AdaptationAction.php',
+        'Core/Adaptive/AdaptiveControl.php',
+        'Core/Adaptive/ThresholdRule.php',
+        'Core/Flow/Flow.php',
+        'Core/Flow/FlowResult.php',
+        'Core/Pipeline/AsyncPipeline.php',
+        'Core/Pipeline/PipelineRun.php',
+        'Core/Pipeline/Stage.php',
+        'Core/Pipeline/StageRun.php',
+        'Core/Pipeline/StatePipeline.php',
+        'Core/Preparation/Preparation.php',
+        'Core/Preparation/PreparationError.php',
+        'Core/Preparation/PreparationResult.php',
+        'Core/State/HistoryProtection.php',
+        'Core/State/PayloadState.php',
+        'Core/State/ProcessingError.php',
+        'Core/State/RetentionPolicy.php',
+        'Core/State/StateTransition.php',
+        'Core/State/SystemClock.php',
+        'Core/State/TransitionMeta.php',
     ];
 
     /**
@@ -127,13 +127,13 @@ final class ArfaConformanceTest extends TestCase
      * where the ARFA core reads time.
      */
     private const array IMPORTS = [
-        'KaririCode\\Contract\\Async' => ['Pipeline/AsyncPipeline.php', 'Flow/Flow.php', 'Flow/FlowEdge.php'],
-        'KaririCode\\Contract\\DI' => ['Application/', 'Http/HttpKernel.php'],
+        'KaririCode\\Contract\\Async' => ['Core/Pipeline/AsyncPipeline.php', 'Core/Flow/Flow.php', 'Core/Flow/FlowEdge.php'],
+        'KaririCode\\Contract\\DI' => ['Core/Application/', 'Core/Http/HttpKernel.php'],
         'KaririCode\\Contract\\Environment' => ['Enum/Environment.php'],
-        'KaririCode\\Contract\\Result' => ['Preparation/Preparation.php'],
+        'KaririCode\\Contract\\Result' => ['Core/Preparation/Preparation.php'],
         'KaririCode\\Exception' => ['Exception/'],
-        'Psr\\Clock' => ['State/PayloadState.php', 'State/SystemClock.php', 'Flow/Flow.php'],
-        'Psr\\Http' => ['Http/'],
+        'Psr\\Clock' => ['Core/State/PayloadState.php', 'Core/State/SystemClock.php', 'Core/Flow/Flow.php'],
+        'Psr\\Http' => ['Core/Http/'],
     ];
 
     // ── Files ────────────────────────────────────────────────────────────
@@ -367,8 +367,8 @@ final class ArfaConformanceTest extends TestCase
             self::assertTrue(!$type->isInterface() || $type->getName() === FrameworkException::class, $relative . ': an interface of its own');
         }
 
-        self::assertStringContainsString('use KaririCode\\Contract\\DI\\ServiceProvider;', self::sourceFiles()['Application/Application.php']);
-        self::assertStringContainsString('use KaririCode\\Contract\\DI\\BindableContainer;', self::sourceFiles()['Application/Application.php']);
+        self::assertStringContainsString('use KaririCode\\Contract\\DI\\ServiceProvider;', self::sourceFiles()['Core/Application/Application.php']);
+        self::assertStringContainsString('use KaririCode\\Contract\\DI\\BindableContainer;', self::sourceFiles()['Core/Application/Application.php']);
     }
 
     /** ARFA 1.3 E-003: a backed enum names the external contract that reads its values. */
@@ -507,7 +507,7 @@ final class ArfaConformanceTest extends TestCase
         // container the guides' examples boot (ADR-014), never a QA tool: the
         // toolchain comes from devkit.php (ADR-011).
         self::assertSame(
-            ['kariricode/dependency-injection' => '^4.0', 'kariricode/http' => '^4.2'],
+            ['kariricode/dependency-injection' => '^5.0', 'kariricode/http' => '^5.0'],
             self::at($composer, 'require-dev'),
         );
     }

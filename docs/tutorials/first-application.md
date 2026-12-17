@@ -46,8 +46,8 @@ request and returns a response. Here is one, called directly, without the
 kernel:
 
 ```php
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -56,7 +56,7 @@ final class StatusHandler implements RequestHandlerInterface
 {
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString(json_encode(['status' => 'ok'], JSON_THROW_ON_ERROR)));
+        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString(json_encode(['status' => 'ok'], JSON_THROW_ON_ERROR)));
     }
 }
 
@@ -81,11 +81,11 @@ runs in, which the container supplies:
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\DependencyInjection\Core\Container;
-use KaririCode\Framework\Application\Application;
+use KaririCode\Framework\Core\Application\Application;
+use KaririCode\Framework\Core\Http\HttpKernel;
 use KaririCode\Framework\Enum\Environment;
-use KaririCode\Framework\Http\HttpKernel;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -98,7 +98,7 @@ final class StatusHandler implements RequestHandlerInterface
     {
         $status = ['status' => 'ok', 'environment' => $this->environment->value];
 
-        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString(json_encode($status, JSON_THROW_ON_ERROR)));
+        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString(json_encode($status, JSON_THROW_ON_ERROR)));
     }
 }
 
@@ -164,11 +164,11 @@ request an identifier and returns it in a header:
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\DependencyInjection\Core\Container;
-use KaririCode\Framework\Application\Application;
+use KaririCode\Framework\Core\Application\Application;
+use KaririCode\Framework\Core\Http\HttpKernel;
 use KaririCode\Framework\Enum\Environment;
-use KaririCode\Framework\Http\HttpKernel;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -182,7 +182,7 @@ final class StatusHandler implements RequestHandlerInterface
     {
         $status = ['status' => 'ok', 'environment' => $this->environment->value, 'request' => $request->getAttribute('requestId')];
 
-        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString(json_encode($status, JSON_THROW_ON_ERROR)));
+        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString(json_encode($status, JSON_THROW_ON_ERROR)));
     }
 }
 
@@ -244,11 +244,11 @@ require 'vendor/autoload.php';
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\DependencyInjection\Core\Container;
-use KaririCode\Framework\Application\Application;
+use KaririCode\Framework\Core\Application\Application;
+use KaririCode\Framework\Core\Http\HttpKernel;
 use KaririCode\Framework\Enum\Environment;
-use KaririCode\Framework\Http\HttpKernel;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -263,7 +263,7 @@ final class StatusHandler implements RequestHandlerInterface
     {
         $status = ['status' => 'ok', 'environment' => $this->environment->value, 'request' => $request->getAttribute('requestId')];
 
-        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString(json_encode($status, JSON_THROW_ON_ERROR)));
+        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString(json_encode($status, JSON_THROW_ON_ERROR)));
     }
 }
 

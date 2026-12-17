@@ -6,13 +6,19 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-17
+
 The pipeline runs on promises, by ARFA's Algorithm 2, on kariricode/contract's
 promise port (ADR-018): step 2 of ADR-017. The package keeps declaring ARFA
 1.3 level 1.
 
+The folders of `src/` follow the project structure of the KaririCode
+Specification (§31): the moved classes keep their names and their code,
+and only their namespaces change.
+
 ### Added
 
-- `Pipeline\AsyncPipeline`: runs a `StatePipeline`'s stages, strategy and
+- `Core\Pipeline\AsyncPipeline`: runs a `StatePipeline`'s stages, strategy and
   skipped stages by Algorithm 2 on a kariricode/contract `PromiseFactory`.
   `run()` returns a promise of the `PipelineRun` before the first stage
   runs; a stage may return the next state or a promise of it; FailFast,
@@ -28,11 +34,34 @@ promise port (ADR-018): step 2 of ADR-017. The package keeps declaring ARFA
 - ADR-017 (accepted in part): the plan for ARFA's Reactive and Full levels,
   with what the ecosystem has and what each level still needs; steps 1 and
   2 are done.
+- `tests/Conformance/ProjectStructureTest.php` keeps the folders of
+  `src/` and `tests/` to §31, and `NamedArgumentsTest.php` keeps the calls
+  to §30, on every run.
 
 ### Changed
 
+- **Breaking:** only the roles of §31 stay at the top of `src/`
+  (`Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`,
+  `Event`, `Integration`, `Provider`, plus `Enum` and `Attribute`); the
+  folders of the domain move under `Core/`. Update the imports:
+
+  | 4.x | 5.0 |
+  |---|---|
+  | `KaririCode\Framework\Adaptive\` | `KaririCode\Framework\Core\Adaptive\` |
+  | `KaririCode\Framework\Application\` | `KaririCode\Framework\Core\Application\` |
+  | `KaririCode\Framework\Flow\` | `KaririCode\Framework\Core\Flow\` |
+  | `KaririCode\Framework\Http\` | `KaririCode\Framework\Core\Http\` |
+  | `KaririCode\Framework\Pipeline\` | `KaririCode\Framework\Core\Pipeline\` |
+  | `KaririCode\Framework\Preparation\` | `KaririCode\Framework\Core\Preparation\` |
+  | `KaririCode\Framework\State\` | `KaririCode\Framework\Core\State\` |
+
+- The tests mirror the new folders.
+- The tests run against kariricode/dependency-injection ^5.0, which
+  moved its folders the same way.
+- The tests run against kariricode/http ^5.0, which moved its folders
+  the same way.
 - `StatePipeline::recover()` is public, so both algorithms decide alike.
-- Requires kariricode/contract `^2.16`; suggests kariricode/async `^4.3`.
+- Requires kariricode/contract `^2.16`; suggests kariricode/async `^5.0`.
 - `psalm.xml` suppresses `InvalidArgument` for the arguments of
   kariricode/contract's `Promise::then` only: Psalm 6.19 cannot infer what
   `then()` returns when a handler returns a promise, and PHPStan checks

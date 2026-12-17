@@ -10,13 +10,13 @@ declare(strict_types=1);
  * full retention, then evaluates 32 threshold rules on the last run.
  */
 
-use KaririCode\Framework\Adaptive\AdaptationAction;
-use KaririCode\Framework\Adaptive\AdaptiveControl;
-use KaririCode\Framework\Adaptive\Comparison;
-use KaririCode\Framework\Adaptive\ThresholdRule;
-use KaririCode\Framework\Pipeline\Stage;
-use KaririCode\Framework\Pipeline\StatePipeline;
-use KaririCode\Framework\State\PayloadState;
+use KaririCode\Framework\Core\Adaptive\AdaptationAction;
+use KaririCode\Framework\Core\Adaptive\AdaptiveControl;
+use KaririCode\Framework\Core\Adaptive\Comparison;
+use KaririCode\Framework\Core\Adaptive\ThresholdRule;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\State\PayloadState;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 

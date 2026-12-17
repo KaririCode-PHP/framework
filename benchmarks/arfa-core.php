@@ -17,15 +17,15 @@ declare(strict_types=1);
  * machines (docs/explanation/the-cost-of-the-arfa-core.md).
  */
 
-use KaririCode\Framework\Adaptive\AdaptationAction;
-use KaririCode\Framework\Adaptive\AdaptiveControl;
-use KaririCode\Framework\Adaptive\Comparison;
-use KaririCode\Framework\Adaptive\ThresholdRule;
-use KaririCode\Framework\Pipeline\Stage;
-use KaririCode\Framework\Pipeline\StatePipeline;
-use KaririCode\Framework\State\HistoryProtection;
-use KaririCode\Framework\State\PayloadState;
-use KaririCode\Framework\State\RetentionPolicy;
+use KaririCode\Framework\Core\Adaptive\AdaptationAction;
+use KaririCode\Framework\Core\Adaptive\AdaptiveControl;
+use KaririCode\Framework\Core\Adaptive\Comparison;
+use KaririCode\Framework\Core\Adaptive\ThresholdRule;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\State\HistoryProtection;
+use KaririCode\Framework\Core\State\PayloadState;
+use KaririCode\Framework\Core\State\RetentionPolicy;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 

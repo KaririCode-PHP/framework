@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Exception;
 
 use KaririCode\Exception\RuntimeException;
-use KaririCode\Framework\State\PayloadState;
+use KaririCode\Framework\Core\State\PayloadState;
 use Throwable;
 
 // ── Exception: FlowException ─────────────────────────────────────────
@@ -80,7 +80,7 @@ final class FlowException extends RuntimeException implements FrameworkException
     {
         return new self(
             FrameworkCode::NotAState,
-            'The stage ' . self::quote($stage) . " returned {$type}, not a KaririCode\\Framework\\State\\PayloadState.",
+            'The stage ' . self::quote($stage) . " returned {$type}, not a KaririCode\\Framework\\Core\\State\\PayloadState.",
         );
     }
 
@@ -89,7 +89,7 @@ final class FlowException extends RuntimeException implements FrameworkException
     {
         return new self(
             FrameworkCode::NotAPreparationError,
-            "The validation phase returns a list of KaririCode\\Framework\\Preparation\\PreparationError or a KaririCode\\Contract\\Result\\ValidationResult, not {$found}.",
+            "The validation phase returns a list of KaririCode\\Framework\\Core\\Preparation\\PreparationError or a KaririCode\\Contract\\Result\\ValidationResult, not {$found}.",
         );
     }
 }

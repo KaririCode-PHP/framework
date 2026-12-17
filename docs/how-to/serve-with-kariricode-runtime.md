@@ -44,11 +44,11 @@ net:
 use KaririCode\Configurator\Environment\SystemEnvironmentResolver;
 use KaririCode\DependencyInjection\Core\Container;
 use KaririCode\ErrorHandling\Provider\ErrorHandlingServiceProvider;
-use KaririCode\Framework\Application\Application;
+use KaririCode\Framework\Core\Application\Application;
+use KaririCode\Framework\Core\Http\HttpKernel;
 use KaririCode\Framework\Enum\Environment;
-use KaririCode\Framework\Http\HttpKernel;
 use KaririCode\Http\Integration\RouterRequestHandler;
-use KaririCode\Http\Middleware\CorsMiddleware;
+use KaririCode\Http\Core\Middleware\CorsMiddleware;
 use KaririCode\Runtime\Provider\RuntimeServiceProvider;
 use KaririCode\Tenancy\Configuration\TenancyConfiguration;
 use KaririCode\Tenancy\Middleware\TenantMiddleware;

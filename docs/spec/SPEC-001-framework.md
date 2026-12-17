@@ -1,6 +1,6 @@
 # SPEC-001: kariricode/framework
 
-- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, under the compatibility promise since 4.4.0 (ADR-015, ADR-016); §7.8 accepted in 4.5.0 (ADR-018); current release 4.5.0
+- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, under the compatibility promise since 4.4.0 (ADR-015, ADR-016); §7.8 accepted in 5.0.0 (ADR-018); current release 5.0.0
 - **Date:** 2026-12-06; ARFA core 2026-12-12; asynchronous pipeline 2026-12-13
 - **Standards:** KaririCode Specification 4.6.0; ARFA 1.3 level 1 (Core);
   OWASP ASVS 5.0 level 2
@@ -22,24 +22,24 @@ state, the pipeline over it, the DPO gateway and the adaptive rules
 
 | Type | Role |
 |---|---|
-| `Application\Application` | `create()` checks the base path and the providers; `boot()` runs every `register()`, then every `boot()`; `path()` |
-| `Application\RegistrationContainer` (internal) | the container as providers see it while registering: `get()` refused |
-| `Application\BootReport` | the environment, the providers in order, the duration |
+| `Core\Application\Application` | `create()` checks the base path and the providers; `boot()` runs every `register()`, then every `boot()`; `path()` |
+| `Core\Application\RegistrationContainer` (internal) | the container as providers see it while registering: `get()` refused |
+| `Core\Application\BootReport` | the environment, the providers in order, the duration |
 | `Enum\Environment` | local, testing, staging, production; `fromResolver()`, `isDebug()` |
-| `Http\HttpKernel` | PSR-15 handler: the middleware pipeline, built once, in front of a request handler; `fromContainer()` |
-| `Http\MiddlewareHandler` (internal) | one layer of the pipeline |
-| `Http\FlowHandler` | PSR-15 handler of one route: decode closure, `Flow::run()`, encode closure (§7.6) |
+| `Core\Http\HttpKernel` | PSR-15 handler: the middleware pipeline, built once, in front of a request handler; `fromContainer()` |
+| `Core\Http\MiddlewareHandler` (internal) | one layer of the pipeline |
+| `Core\Http\FlowHandler` | PSR-15 handler of one route: decode closure, `Flow::run()`, encode closure (§7.6) |
 | `Exception\*` | `FrameworkException` marker, `ConfigurationException`, `ProviderException`, `FlowConfigurationException`, `FlowException`, `FrameworkCode` |
-| `State\PayloadState`, `StateTransition`, `TransitionMeta`, `RetentionPolicy`, `RetentionMode`, `HistoryProtection`, `ProcessingError`, `SystemClock` (internal) | ARFA's immutable state, its history, how the history is kept and sealed, its errors and its clock (§7.1) |
-| `Pipeline\StatePipeline`, `Stage`, `ErrorStrategy`, `ErrorAction`, `PipelineRun`, `StageRun`, `StageOutcome` | Algorithm 1 and the measurements of a run (§7.2) |
-| `Pipeline\AsyncPipeline` | the same pipeline by Algorithm 2, on kariricode/contract's promise port (§7.8) |
-| `Preparation\Preparation`, `PreparationResult`, `PreparationError` | the DPO gateway, Algorithm 3 (§7.3) |
-| `Adaptive\AdaptiveControl`, `ThresholdRule`, `Comparison`, `AdaptationAction`, `AdaptationKind` | Algorithm 6, once per run (§7.4) |
-| `Flow\Flow`, `FlowResult`, `FlowEdge` | the canonical execution of ARFA 1.3 §3.3 (§7.5), behind any protocol (§7.7), synchronously or on promises (§7.8) |
+| `Core\State\PayloadState`, `StateTransition`, `TransitionMeta`, `RetentionPolicy`, `RetentionMode`, `HistoryProtection`, `ProcessingError`, `SystemClock` (internal) | ARFA's immutable state, its history, how the history is kept and sealed, its errors and its clock (§7.1) |
+| `Core\Pipeline\StatePipeline`, `Stage`, `ErrorStrategy`, `ErrorAction`, `PipelineRun`, `StageRun`, `StageOutcome` | Algorithm 1 and the measurements of a run (§7.2) |
+| `Core\Pipeline\AsyncPipeline` | the same pipeline by Algorithm 2, on kariricode/contract's promise port (§7.8) |
+| `Core\Preparation\Preparation`, `PreparationResult`, `PreparationError` | the DPO gateway, Algorithm 3 (§7.3) |
+| `Core\Adaptive\AdaptiveControl`, `ThresholdRule`, `Comparison`, `AdaptationAction`, `AdaptationKind` | Algorithm 6, once per run (§7.4) |
+| `Core\Flow\Flow`, `FlowResult`, `FlowEdge` | the canonical execution of ARFA 1.3 §3.3 (§7.5), behind any protocol (§7.7), synchronously or on promises (§7.8) |
 
 The package depends on kariricode/contract (`DI\ServiceProvider`,
 `DI\BindableContainer`, `Environment\EnvironmentResolver`, the exception
-families, the result contracts and, since 4.5.0, the promise port
+families, the result contracts and, since 5.0.0, the promise port
 `Async\Promise` and `Async\PromiseFactory`), kariricode/exception, PSR-7
 and PSR-15, and PSR-20 for the clock of the ARFA core (ADR-015). No
 KaririCode component and no event loop is required (ADR-003, ADR-018).
@@ -143,7 +143,7 @@ met here (state, synchronous pipeline, DPO gateway) and in the protocol
 packages (abstraction for request and response protocols: kariricode/router's
 normalizers); the recommended ones too (adaptive rules per run, metrics
 per execution, a configurable retention). Level 2, Reactive (§6.3),
-adds futures, a non-blocking event loop and non-blocking I/O. Since 4.5.0
+adds futures, a non-blocking event loop and non-blocking I/O. Since 5.0.0
 the pipeline also runs by Algorithm 2, on the promises of an event loop
 the application brings (§7.8); the package still declares level 1,
 because level 2 also asks for non-blocking drivers and a way to detect a
@@ -277,7 +277,7 @@ normalizers route those requests, the console's since kariricode/console
 4.8 (ADR-016). The suites check a round trip for a command line, a unary
 gRPC call and a GraphQL mutation (ARFA 1.3 Appendix D).
 
-### 7.8 AsyncPipeline, Flow::runAsync() and FlowEdge::handleAsync() (4.5.0)
+### 7.8 AsyncPipeline, Flow::runAsync() and FlowEdge::handleAsync() (5.0.0)
 
 `new AsyncPipeline(pipeline, promises)` takes a `StatePipeline`, whose
 stages, strategy and skipped stages it runs, and a kariricode/contract
@@ -329,9 +329,9 @@ promise (L-13); PHPStan checks those calls.
 | psr/http-message, psr/http-server-handler, psr/http-server-middleware | required: the HTTP kernel |
 | psr/clock | required: the clock of the ARFA core (ADR-015) |
 | kariricode/dependency-injection | suggested: the container |
-| kariricode/runtime | suggested: serves the kernel and installs the process-level net (^4.1) |
-| kariricode/error-handling | suggested: the process-level net, bound by its own provider (^1.2) |
-| kariricode/async | suggested: promises on an event loop for §7.8; its provider binds the port (^4.3) |
+| kariricode/runtime | suggested: serves the kernel and installs the process-level net (^5.0) |
+| kariricode/error-handling | suggested: the process-level net, bound by its own provider (^2.0) |
+| kariricode/async | suggested: promises on an event loop for §7.8; its provider binds the port (^5.0) |
 | kariricode/http | suggested: `RouterRequestHandler`, middleware |
 | kariricode/dotenv, kariricode/configurator | suggested: `EnvironmentResolver` implementations |
 
@@ -393,7 +393,7 @@ release, and `docs/quality/QD-V433-COMPLIANCE.md` keeps the one of 4.1.0.
 | L-3 | No attribute discovery; providers are listed in the entry script | — (withdrawn, ADR-004) |
 | L-4 | No container in the package; the guides boot kariricode/dependency-injection, now on Packagist | — (by design, ADR-003) |
 | L-5 | `BootReport::$durationMs` is wall-clock time (`microtime(true)`) | — |
-| L-6 | `observe` runs before the encoder, inside the call: synchronously in `handle()`, on the loop in `handleAsync()`; an export that should not delay the answer must return at once | — (by design; `handleAsync()` since 4.5.0, ADR-018) |
+| L-6 | `observe` runs before the encoder, inside the call: synchronously in `handle()`, on the loop in `handleAsync()`; an export that should not delay the answer must return at once | — (by design; `handleAsync()` since 5.0.0, ADR-018) |
 | L-7 | Adaptive conditions are Above and Below on one run; windowed conditions need metrics across requests | level 3 (ADR-017) |
 | L-8 | Pipeline data is dynamically typed: stages narrow `mixed` themselves | — (by design, ADR-015) |
 | L-9 | Every state hashes its data with SHA-256 (invariant I4): the cost grows with the data ([measured](../explanation/the-cost-of-the-arfa-core.md)) | ARFA 1.4, a declared hash |

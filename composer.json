@@ -40,17 +40,17 @@
         "psr/http-server-middleware": "^1.0"
     },
     "require-dev": {
-        "kariricode/dependency-injection": "^4.0",
-        "kariricode/http": "^4.2"
+        "kariricode/dependency-injection": "^5.0",
+        "kariricode/http": "^5.0"
     },
     "suggest": {
-        "kariricode/dependency-injection": "The BindableContainer an application boots on (^4.0)",
-        "kariricode/runtime": "Serves HttpKernel on FrankenPHP, RoadRunner, Swoole or PHP-FPM, and installs the process-level net (^4.1)",
-        "kariricode/error-handling": "The process-level net the runtime installs: each failure reported once, with a correlation ID (^1.2)",
-        "kariricode/async": "Promises on an event loop for AsyncPipeline, Flow::runAsync() and FlowEdge::handleAsync(); its provider binds kariricode/contract's promise port (^4.3)",
-        "kariricode/http": "RouterRequestHandler, the request handler at the end of the pipeline, and PSR-15 middleware (^4.0)",
-        "kariricode/dotenv": "An EnvironmentResolver over .env files, for Environment::fromResolver() (^4.5)",
-        "kariricode/configurator": "An EnvironmentResolver over the process environment, for Environment::fromResolver() (^4.2)"
+        "kariricode/dependency-injection": "The BindableContainer an application boots on (^5.0)",
+        "kariricode/runtime": "Serves HttpKernel on FrankenPHP, RoadRunner, Swoole or PHP-FPM, and installs the process-level net (^5.0)",
+        "kariricode/error-handling": "The process-level net the runtime installs: each failure reported once, with a correlation ID (^2.0)",
+        "kariricode/async": "Promises on an event loop for AsyncPipeline, Flow::runAsync() and FlowEdge::handleAsync(); its provider binds kariricode/contract's promise port (^5.0)",
+        "kariricode/http": "RouterRequestHandler, the request handler at the end of the pipeline, and PSR-15 middleware (^5.0)",
+        "kariricode/dotenv": "An EnvironmentResolver over .env files, for Environment::fromResolver() (^5.0)",
+        "kariricode/configurator": "An EnvironmentResolver over the process environment, for Environment::fromResolver() (^5.0)"
     },
     "autoload": {
         "psr-4": {
@@ -115,7 +115,7 @@
             "error-code-range": "FW 9300–9399"
         },
         "branch-alias": {
-            "dev-main": "4.x-dev"
+            "dev-main": "5.x-dev"
         }
     }
 }

@@ -14,14 +14,14 @@ request into the flow's input, and `encode` turns the `FlowResult` into the
 protocol's answer. This one serves a command line:
 
 ```php
-use KaririCode\Framework\Flow\Flow;
-use KaririCode\Framework\Flow\FlowEdge;
-use KaririCode\Framework\Flow\FlowResult;
-use KaririCode\Framework\Pipeline\Stage;
-use KaririCode\Framework\Pipeline\StatePipeline;
-use KaririCode\Framework\Preparation\Preparation;
-use KaririCode\Framework\Preparation\PreparationError;
-use KaririCode\Framework\State\RetentionPolicy;
+use KaririCode\Framework\Core\Flow\Flow;
+use KaririCode\Framework\Core\Flow\FlowEdge;
+use KaririCode\Framework\Core\Flow\FlowResult;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\Preparation\PreparationError;
+use KaririCode\Framework\Core\State\RetentionPolicy;
 
 $order = new Flow(
     preparation: new Preparation(
@@ -89,14 +89,14 @@ to hand the measurements of the run to your telemetry, synchronously (ARFA
 1.3 §10).
 
 ```php
-use KaririCode\Framework\Flow\Flow;
-use KaririCode\Framework\Flow\FlowEdge;
-use KaririCode\Framework\Flow\FlowResult;
-use KaririCode\Framework\Pipeline\Stage;
-use KaririCode\Framework\Pipeline\StatePipeline;
-use KaririCode\Framework\Preparation\Preparation;
-use KaririCode\Framework\Preparation\PreparationError;
-use KaririCode\Framework\State\RetentionPolicy;
+use KaririCode\Framework\Core\Flow\Flow;
+use KaririCode\Framework\Core\Flow\FlowEdge;
+use KaririCode\Framework\Core\Flow\FlowResult;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\Preparation\PreparationError;
+use KaririCode\Framework\Core\State\RetentionPolicy;
 
 $double = new Flow(
     preparation: new Preparation(
@@ -143,8 +143,8 @@ requests on the loop. The promises come from a kariricode/contract
 use KaririCode\Async\Core\PromiseFactory;
 use KaririCode\Contract\Async\Promise;
 use KaririCode\EventLoop\LoopFactory;
-use KaririCode\Framework\Pipeline\Stage;
-use KaririCode\Framework\State\PayloadState;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\State\PayloadState;
 
 // a stage that waits on I/O: the promise of a non-blocking client, adopted by the chain
 $price = Stage::state('price', static fn(PayloadState $state): Promise => $catalog->priceOf($state->data)->then(
