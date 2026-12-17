@@ -125,11 +125,11 @@ net the runtime installs). PHP 8.4 or later.
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\DependencyInjection\Core\Container;
-use KaririCode\Framework\Application\Application;
+use KaririCode\Framework\Core\Application\Application;
+use KaririCode\Framework\Core\Http\HttpKernel;
 use KaririCode\Framework\Enum\Environment;
-use KaririCode\Framework\Http\HttpKernel;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -140,7 +140,7 @@ final class StatusHandler implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString(json_encode(['environment' => $this->environment->value], JSON_THROW_ON_ERROR)));
+        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString(json_encode(['environment' => $this->environment->value], JSON_THROW_ON_ERROR)));
     }
 }
 
@@ -221,8 +221,8 @@ kariricode/dependency-injection with `addProvider()` (ADR-002).
 
 ```php
 use KaririCode\DependencyInjection\Core\Container;
-use KaririCode\Framework\Application\Application;
-use KaririCode\Framework\Application\BootReport;
+use KaririCode\Framework\Core\Application\Application;
+use KaririCode\Framework\Core\Application\BootReport;
 use KaririCode\Framework\Enum\Environment;
 
 $container = new Container();
@@ -281,16 +281,16 @@ are under the compatibility promise since 4.4.0
 state through the pipeline and lets the rules reconfigure the next run:
 
 ```php
-use KaririCode\Framework\Flow\Flow;
-use KaririCode\Framework\Flow\FlowResult;
-use KaririCode\Framework\Http\FlowHandler;
-use KaririCode\Framework\Pipeline\Stage;
-use KaririCode\Framework\Pipeline\StatePipeline;
-use KaririCode\Framework\Preparation\Preparation;
-use KaririCode\Framework\Preparation\PreparationError;
-use KaririCode\Framework\State\RetentionPolicy;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Framework\Core\Flow\Flow;
+use KaririCode\Framework\Core\Flow\FlowResult;
+use KaririCode\Framework\Core\Http\FlowHandler;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\Preparation\PreparationError;
+use KaririCode\Framework\Core\State\RetentionPolicy;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -321,8 +321,8 @@ $orders = new FlowHandler(
     flow: $flow,
     decode: static fn(ServerRequestInterface $request): mixed => $request->getParsedBody(),
     encode: static fn(FlowResult $result): ResponseInterface => $result->isRejected()
-        ? new Response(422, '', [], \KaririCode\Http\Message\Stream::fromString(json_encode(array_map(static fn(PreparationError $error): string => $error->message, $result->errors), JSON_THROW_ON_ERROR)))
-        : new Response(201, '', [], \KaririCode\Http\Message\Stream::fromString(json_encode($result->run?->state->data, JSON_THROW_ON_ERROR))),
+        ? new Response(422, '', [], \KaririCode\Http\Core\Message\Stream::fromString(json_encode(array_map(static fn(PreparationError $error): string => $error->message, $result->errors), JSON_THROW_ON_ERROR)))
+        : new Response(201, '', [], \KaririCode\Http\Core\Message\Stream::fromString(json_encode($result->run?->state->data, JSON_THROW_ON_ERROR))),
 );
 
 $created = $orders->handle((new ServerRequest('POST', '/orders'))->withParsedBody(['quantity' => '4']));
@@ -362,7 +362,7 @@ event loop:
 // illustrative: needs kariricode/async, which this package does not install
 use KaririCode\Async\Core\PromiseFactory;
 use KaririCode\EventLoop\LoopFactory;
-use KaririCode\Framework\Flow\FlowResult;
+use KaririCode\Framework\Core\Flow\FlowResult;
 
 $loop = LoopFactory::create();
 $promises = new PromiseFactory($loop); // or the container's KaririCode\Contract\Async\PromiseFactory, bound by AsyncServiceProvider
@@ -384,7 +384,7 @@ a way to detect a blocking call ([ADR-017](docs/adr/ADR-017-the-reactive-and-ful
 
 ```php
 use KaririCode\DependencyInjection\Core\Container;
-use KaririCode\Framework\Application\Application;
+use KaririCode\Framework\Core\Application\Application;
 use KaririCode\Framework\Enum\Environment;
 use KaririCode\Framework\Exception\ConfigurationException;
 
@@ -413,7 +413,7 @@ try {
 - At ARFA level 1 a flow's `$next` serves the next input of the same request; no rule brings a skipped stage back, so a flow kept across requests stays reconfigured (ARFA 1.3 §6.4 keeps cross-request adaptation for level 3). `FlowHandler` runs the flow it was built with for every request: the `$next` of one request reaches its encoder and goes no further.
 - Every state serializes its data and hashes it with SHA-256 (ARFA 1.3 invariant I4): the cost grows with the size of the data, about 0.12 ms per state for 130 KB on the CI runner, machine-specific ([measured](docs/explanation/the-cost-of-the-arfa-core.md)).
 - Timestamps have microsecond precision, the finest wall-clock time PHP reads; ARFA 1.3 §4.2.1 asks for nanoseconds, and the Specification accepts the platform's precision (E-071).
-- The package declares ARFA level 1. The pipeline runs on promises since 4.5.0 ([ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)); the Reactive level also needs non-blocking drivers and a check for blocking calls, and the Full level metrics across requests, planned in [ADR-017](docs/adr/ADR-017-the-reactive-and-full-levels.md).
+- The package declares ARFA level 1. The pipeline runs on promises since 5.0.0 ([ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)); the Reactive level also needs non-blocking drivers and a check for blocking calls, and the Full level metrics across requests, planned in [ADR-017](docs/adr/ADR-017-the-reactive-and-full-levels.md).
 - On an event loop, a stage on a blocking driver stalls every request on the loop, and nothing reports it yet.
 - Psalm 6.19 cannot infer what `then()` returns when a handler returns a promise; `psalm.xml` suppresses that one issue for the arguments of `Promise::then`, and PHPStan checks them (SPEC-001 L-13).
 - Pipeline data is dynamically typed: a stage receives `mixed` and narrows it.
@@ -454,7 +454,7 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 37 public types tagged `@api` are covered, the kernel's 8 and the ARFA core's 29 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 37 public types tagged `@api` are covered, the kernel's 8 and the ARFA core's 29 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
 

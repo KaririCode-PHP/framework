@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use KaririCode\Framework\Pipeline\Stage;
-use KaririCode\Framework\Pipeline\StatePipeline;
-use KaririCode\Framework\State\PayloadState;
-use KaririCode\Framework\State\RetentionPolicy;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\State\PayloadState;
+use KaririCode\Framework\Core\State\RetentionPolicy;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 

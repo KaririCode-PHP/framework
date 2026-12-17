@@ -13,9 +13,9 @@ first. A request goes through the list from the first to the last and reaches
 the handler; the response comes back through the list in the opposite order:
 
 ```php
-use KaririCode\Framework\Http\HttpKernel;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Framework\Core\Http\HttpKernel;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -62,9 +62,9 @@ built once:
 
 ```php
 use KaririCode\DependencyInjection\Core\Container;
-use KaririCode\Framework\Http\HttpKernel;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Framework\Core\Http\HttpKernel;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -119,8 +119,8 @@ request that needs it:
 
 ```php
 use KaririCode\DependencyInjection\Core\Container;
+use KaririCode\Framework\Core\Http\HttpKernel;
 use KaririCode\Framework\Exception\ConfigurationException;
-use KaririCode\Framework\Http\HttpKernel;
 
 $container = new Container();
 $container->instance('not-a-handler', new stdClass());
@@ -164,9 +164,9 @@ each component:
 use KaririCode\Contract\Exception\NotFound;
 use KaririCode\Contract\Exception\Protocol;
 use KaririCode\Contract\Exception\Validation;
-use KaririCode\Framework\Http\HttpKernel;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Framework\Core\Http\HttpKernel;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -180,11 +180,11 @@ final class ClientErrors implements MiddlewareInterface
         try {
             return $handler->handle($request);
         } catch (NotFound) {
-            return new Response(404, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString('{"error":"Not Found"}'));
+            return new Response(404, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString('{"error":"Not Found"}'));
         } catch (Validation) {
-            return new Response(422, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString('{"error":"Unprocessable Content"}'));
+            return new Response(422, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString('{"error":"Unprocessable Content"}'));
         } catch (Protocol) {
-            return new Response(400, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString('{"error":"Bad Request"}'));
+            return new Response(400, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString('{"error":"Bad Request"}'));
         }
     }
 }

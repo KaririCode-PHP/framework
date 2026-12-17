@@ -6,19 +6,19 @@ namespace KaririCode\Framework\Tests\Integration;
 
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
-use KaririCode\Framework\Application\Application;
-use KaririCode\Framework\Application\BootReport;
-use KaririCode\Framework\Application\RegistrationContainer;
+use KaririCode\Framework\Core\Application\Application;
+use KaririCode\Framework\Core\Application\BootReport;
+use KaririCode\Framework\Core\Application\RegistrationContainer;
 use KaririCode\Framework\Enum\Environment;
 use KaririCode\Framework\Exception\ConfigurationException;
 use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Exception\ProviderException;
-use KaririCode\Framework\Http\HttpKernel;
-use KaririCode\Framework\Http\MiddlewareHandler;
+use KaririCode\Framework\Core\Http\HttpKernel;
+use KaririCode\Framework\Core\Http\MiddlewareHandler;
 use KaririCode\Framework\Tests\Support\ArrayContainer;
 use KaririCode\Framework\Tests\Support\ArrayEnvironment;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -165,7 +165,7 @@ final class ApplicationStackTest extends TestCase
 
                             $body = json_encode(['environment' => $this->environment->value, 'request' => $request->getAttribute('request-id')], JSON_THROW_ON_ERROR);
 
-                            return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString($body));
+                            return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString($body));
                         }
                     };
                 }, singleton: true);

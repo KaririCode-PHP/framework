@@ -16,7 +16,7 @@ binds; it does not build:
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\DependencyInjection\Core\Container;
-use KaririCode\Framework\Application\Application;
+use KaririCode\Framework\Core\Application\Application;
 use KaririCode\Framework\Enum\Environment;
 
 final class Clock
@@ -80,7 +80,7 @@ service, including those of providers listed after it. Keep the container
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\DependencyInjection\Core\Container;
-use KaririCode\Framework\Application\Application;
+use KaririCode\Framework\Core\Application\Application;
 use KaririCode\Framework\Enum\Environment;
 
 final class HealthChecks
@@ -138,7 +138,7 @@ exception:
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\DependencyInjection\Core\Container;
-use KaririCode\Framework\Application\Application;
+use KaririCode\Framework\Core\Application\Application;
 use KaririCode\Framework\Enum\Environment;
 use KaririCode\Framework\Exception\ConfigurationException;
 use KaririCode\Framework\Exception\FrameworkCode;
@@ -214,7 +214,7 @@ first use instead: implement kariricode/dependency-injection's
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\DependencyInjection\Core\Container;
 use KaririCode\DependencyInjection\Provider\DeferredProvider;
-use KaririCode\Framework\Application\Application;
+use KaririCode\Framework\Core\Application\Application;
 use KaririCode\Framework\Enum\Environment;
 
 final readonly class ReportRenderer

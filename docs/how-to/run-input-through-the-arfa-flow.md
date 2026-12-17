@@ -27,8 +27,8 @@ transition in the history; the hash of each version is the SHA-256 of the
 serialized data, so the history forms a chain you can check.
 
 ```php
-use KaririCode\Framework\State\PayloadState;
-use KaririCode\Framework\State\RetentionPolicy;
+use KaririCode\Framework\Core\State\PayloadState;
+use KaririCode\Framework\Core\State\RetentionPolicy;
 
 $v1 = PayloadState::create(data: ['items' => [10, 20]], metadata: ['correlation_id' => 'req-42']);
 $v2 = $v1->transform(static fn(array $order): array => [...$order, 'total' => 30]);
@@ -65,9 +65,9 @@ history keeps every snapshot sealed, and `revertTo()` and
 pass one to make them exact in tests and replays.
 
 ```php
-use KaririCode\Framework\State\HistoryProtection;
-use KaririCode\Framework\State\PayloadState;
-use KaririCode\Framework\State\RetentionPolicy;
+use KaririCode\Framework\Core\State\HistoryProtection;
+use KaririCode\Framework\Core\State\PayloadState;
+use KaririCode\Framework\Core\State\RetentionPolicy;
 use Psr\Clock\ClockInterface;
 
 $key = sodium_crypto_secretbox_keygen(); // a key per customer lets you shred that customer's histories
@@ -114,12 +114,12 @@ returns the next data; `Stage::state()` receives the whole state. The
 strategy decides what a stage that throws does to the run.
 
 ```php
+use KaririCode\Framework\Core\Pipeline\ErrorStrategy;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StageOutcome;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\State\PayloadState;
 use KaririCode\Framework\Exception\FlowException;
-use KaririCode\Framework\Pipeline\ErrorStrategy;
-use KaririCode\Framework\Pipeline\Stage;
-use KaririCode\Framework\Pipeline\StageOutcome;
-use KaririCode\Framework\Pipeline\StatePipeline;
-use KaririCode\Framework\State\PayloadState;
 
 $stages = [
     Stage::data('total', static fn(array $order): array => [...$order, 'total' => array_sum($order['items'])]),
@@ -157,8 +157,8 @@ only when validation found nothing. The phases are closures, so the rules
 come from wherever they live; here they are plain code.
 
 ```php
-use KaririCode\Framework\Preparation\Preparation;
-use KaririCode\Framework\Preparation\PreparationError;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\Preparation\PreparationError;
 
 final readonly class SignUp
 {
@@ -191,7 +191,7 @@ clean object. The validator's result implements the shared
 
 ```php
 // illustrative: $draft declares Sanitize, Validate and Transform attributes
-use KaririCode\Framework\Preparation\Preparation;
+use KaririCode\Framework\Core\Preparation\Preparation;
 
 $preparation = new Preparation(
     sanitize: static fn(object $raw): object => $sanitizer->sanitize($raw)->object,
@@ -214,18 +214,18 @@ optionally, adaptive control. `run()` returns a `FlowResult`; its `$next`
 is the flow for the next input, reconfigured when a rule matched.
 
 ```php
-use KaririCode\Framework\Adaptive\AdaptationAction;
-use KaririCode\Framework\Adaptive\AdaptiveControl;
-use KaririCode\Framework\Adaptive\Comparison;
-use KaririCode\Framework\Adaptive\ThresholdRule;
-use KaririCode\Framework\Flow\Flow;
-use KaririCode\Framework\Pipeline\Stage;
-use KaririCode\Framework\Pipeline\StageOutcome;
-use KaririCode\Framework\Pipeline\StatePipeline;
-use KaririCode\Framework\Preparation\Preparation;
-use KaririCode\Framework\Preparation\PreparationError;
-use KaririCode\Framework\State\PayloadState;
-use KaririCode\Framework\State\RetentionPolicy;
+use KaririCode\Framework\Core\Adaptive\AdaptationAction;
+use KaririCode\Framework\Core\Adaptive\AdaptiveControl;
+use KaririCode\Framework\Core\Adaptive\Comparison;
+use KaririCode\Framework\Core\Adaptive\ThresholdRule;
+use KaririCode\Framework\Core\Flow\Flow;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StageOutcome;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\Preparation\PreparationError;
+use KaririCode\Framework\Core\State\PayloadState;
+use KaririCode\Framework\Core\State\RetentionPolicy;
 
 $welcomed = new ArrayObject();
 $flow = new Flow(

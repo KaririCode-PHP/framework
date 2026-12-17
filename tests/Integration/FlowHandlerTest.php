@@ -5,25 +5,25 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Tests\Integration;
 
 use DateTimeImmutable;
-use KaririCode\Framework\Adaptive\AdaptationAction;
-use KaririCode\Framework\Adaptive\AdaptiveControl;
-use KaririCode\Framework\Adaptive\Comparison;
-use KaririCode\Framework\Adaptive\ThresholdRule;
-use KaririCode\Framework\Flow\Flow;
-use KaririCode\Framework\Flow\FlowResult;
-use KaririCode\Framework\Http\FlowHandler;
-use KaririCode\Framework\Http\HttpKernel;
-use KaririCode\Framework\Pipeline\ErrorStrategy;
-use KaririCode\Framework\Pipeline\Stage;
-use KaririCode\Framework\Pipeline\StatePipeline;
-use KaririCode\Framework\Preparation\Preparation;
-use KaririCode\Framework\Preparation\PreparationError;
-use KaririCode\Framework\State\PayloadState;
-use KaririCode\Framework\State\RetentionPolicy;
+use KaririCode\Framework\Core\Adaptive\AdaptationAction;
+use KaririCode\Framework\Core\Adaptive\AdaptiveControl;
+use KaririCode\Framework\Core\Adaptive\Comparison;
+use KaririCode\Framework\Core\Adaptive\ThresholdRule;
+use KaririCode\Framework\Core\Flow\Flow;
+use KaririCode\Framework\Core\Flow\FlowResult;
+use KaririCode\Framework\Core\Http\FlowHandler;
+use KaririCode\Framework\Core\Http\HttpKernel;
+use KaririCode\Framework\Core\Pipeline\ErrorStrategy;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\Preparation\PreparationError;
+use KaririCode\Framework\Core\State\PayloadState;
+use KaririCode\Framework\Core\State\RetentionPolicy;
 use KaririCode\Framework\Tests\Support\FrozenClock;
 use KaririCode\Framework\Tests\Support\SignUp;
-use KaririCode\Http\Message\Response;
-use KaririCode\Http\Message\ServerRequest;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -76,7 +76,7 @@ final class FlowHandlerTest extends TestCase
         $handler = new FlowHandler(
             flow: $this->flow(),
             decode: static fn(ServerRequestInterface $request): mixed => $request->getParsedBody(),
-            encode: static fn(FlowResult $result): ResponseInterface => new Response(200, '', [], \KaririCode\Http\Message\Stream::fromString(json_encode($result->run?->state->metadata, JSON_THROW_ON_ERROR))),
+            encode: static fn(FlowResult $result): ResponseInterface => new Response(200, '', [], \KaririCode\Http\Core\Message\Stream::fromString(json_encode($result->run?->state->metadata, JSON_THROW_ON_ERROR))),
             metadata: static fn(ServerRequestInterface $request): array => ['correlation_id' => $request->getHeaderLine('X-Request-Id')],
         );
 
@@ -146,13 +146,13 @@ final class FlowHandlerTest extends TestCase
                 $messages[$error->field][] = $error->message;
             }
 
-            return new Response(422, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString(json_encode(['errors' => $messages], JSON_THROW_ON_ERROR)));
+            return new Response(422, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString(json_encode(['errors' => $messages], JSON_THROW_ON_ERROR)));
         }
 
         $state = $result->run?->state;
         $signUp = $state?->data;
 
-        return new Response(201, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Message\Stream::fromString(json_encode([
+        return new Response(201, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString(json_encode([
             'email' => $signUp instanceof SignUp ? $signUp->email : null,
             'name' => $signUp instanceof SignUp ? $signUp->name : null,
             'version' => $state?->version,

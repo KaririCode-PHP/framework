@@ -15,7 +15,7 @@ use KaririCode\Framework\Exception\FlowException;
 use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Exception\FrameworkException;
 use KaririCode\Framework\Exception\ProviderException;
-use KaririCode\Framework\State\PayloadState;
+use KaririCode\Framework\Core\State\PayloadState;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -145,7 +145,7 @@ final class ExceptionsTest extends TestCase
         yield 'a stage that returned no state' => [
             static fn(): FrameworkException => FlowException::notAState('audit', 'null'),
             FrameworkCode::NotAState, Runtime::class,
-            'The stage "audit" returned null, not a KaririCode\Framework\State\PayloadState.',
+            'The stage "audit" returned null, not a KaririCode\Framework\Core\State\PayloadState.',
         ];
         yield 'a stage the pipeline does not have' => [
             static fn(): FrameworkException => FlowConfigurationException::unknownStage('totl'),
@@ -155,7 +155,7 @@ final class ExceptionsTest extends TestCase
         yield 'a validation of the wrong kind' => [
             static fn(): FrameworkException => FlowException::notAPreparationError('bool'),
             FrameworkCode::NotAPreparationError, Runtime::class,
-            'The validation phase returns a list of KaririCode\Framework\Preparation\PreparationError or a KaririCode\Contract\Result\ValidationResult, not bool.',
+            'The validation phase returns a list of KaririCode\Framework\Core\Preparation\PreparationError or a KaririCode\Contract\Result\ValidationResult, not bool.',
         ];
         yield 'a malformed rule' => [
             static fn(): FrameworkException => FlowConfigurationException::invalidRule(),
