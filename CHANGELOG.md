@@ -15,6 +15,9 @@ promise port (ADR-018): step 2 of ADR-017. The package keeps declaring ARFA
 The folders of `src/` follow the project structure of the KaririCode
 Specification (§31): the moved classes keep their names and their code,
 and only their namespaces change.
+- The lock moves to kariricode/contract 2.16.1,
+  kariricode/dependency-injection 5.0.0, kariricode/exception 2.1.12,
+  kariricode/http 5.0.0 and kariricode/router 5.0.0.
 
 ### Added
 
