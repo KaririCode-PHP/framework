@@ -8,7 +8,9 @@ lock=${manifest%.json}.lock
 trap 'rm -f "$manifest" "$lock"' EXIT
 cp composer.json "$manifest"
 cp composer.lock "$lock"
-COMPOSER="$manifest" composer require --dev "kariricode/http:dev-main#$ref" \
+# The commit is v6.0.1's; the alias lets packages that require ^6.0.1
+# (kariricode/grpc and websocket, ADR-023) take it.
+COMPOSER="$manifest" composer require --dev "kariricode/http:dev-main#$ref as 6.0.1" \
     --with-all-dependencies --no-plugins --no-scripts --no-interaction --no-progress --prefer-dist
 php -r '
     require "vendor/autoload.php";
