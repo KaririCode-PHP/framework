@@ -47,3 +47,11 @@ code read the attributes.
 ## References
 
 - kariricode/class-discovery README; ADR-001.
+
+## Amendment — 6.1.0 (2026-12-18)
+
+Discovery returns from Composer metadata, not attributes: each package
+declares its providers under `extra.kariricode.providers` of its
+composer.json, and `PackageManifest` reads them from installed.json and
+fails closed on one it cannot build (ADR-021). Attribute discovery stays
+out, for the reasons above.

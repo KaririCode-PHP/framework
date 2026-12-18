@@ -44,6 +44,9 @@ enum FrameworkCode: int implements ErrorCode
     case DuplicateProvider = 9302;
     case InvalidEnvironment = 9303;
     case InvalidPath = 9304;
+    case ManifestUnreadable = 9305;
+    case UndiscoverableProvider = 9306;
+    case ManifestUnwritable = 9307;
     case AlreadyBooted = 9310;
     case ResolvedWhileRegistering = 9311;
     case RegistrationFailed = 9312;
@@ -51,6 +54,7 @@ enum FrameworkCode: int implements ErrorCode
     case NotARequestHandler = 9320;
     case NotAMiddleware = 9321;
     case ServiceUnresolvable = 9322;
+    case DuplicateMiddleware = 9323;
     case InvalidMetadata = 9330;
     case InvalidRetention = 9331;
     case UnhashableData = 9332;

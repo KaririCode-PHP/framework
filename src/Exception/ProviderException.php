@@ -26,7 +26,7 @@ namespace KaririCode\Framework\Exception;
  *
  * Example:
  *
- *     try { $application = Application::boot(basePath: $base, providers: $providers); } catch (ProviderException $e) { $log->critical($e->getMessage()); }
+ *     try { $report = Application::create(__DIR__, $environment, $container, $providers)->boot(); } catch (ProviderException $e) { $log->critical($e->getMessage()); }
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-012, ADR-019.
  *

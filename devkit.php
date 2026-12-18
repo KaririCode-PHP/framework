@@ -14,6 +14,7 @@ return [
         'benchmarks' => [
             'arfa-core' => ['script' => 'tools/quality/devkit-instructions.php'],
             'framework-kernel' => ['script' => 'tools/quality/lane-kernel.php'],
+            'framework-boot' => ['script' => 'tools/quality/lane-boot.php'],
         ],
         'modes' => ['opcache', 'jit'],
         'tolerance' => 0.01,

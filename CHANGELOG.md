@@ -6,6 +6,51 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.1.0] - 2026-12-18
+
+The kernel meets the ecosystem without naming it (ADR-021): it boots the
+providers installed packages declare in their composer.json, orders the
+middleware of several packages by slot, takes the processor family's
+ports for the DPO gateway, and shares one clock with every provider.
+Nothing breaks.
+
+### Added
+
+- `Core\Discovery\PackageManifest`: reads `extra.kariricode.providers` of
+  the installed packages from Composer's installed.json (Composer 1 and 2)
+  and of the application's composer.json, following `config.vendor-dir`;
+  a package after the packages it requires, the application last;
+  `extra.kariricode.dont-discover` keeps packages out (`*` for all).
+  `providers(...$configured)` builds each declared class with no argument,
+  and a configured instance takes the place of its class. `cached()` keeps
+  the manifest in a JSON file keyed by the size and modification time of
+  both Composer files.
+- `ManifestUnreadableException` (9305), `UndiscoverableProviderException`
+  (9306) and `ManifestUnwritableException` (9307): discovery fails closed;
+  paths are typed data (`$composerFile`, `$cacheFile`), never in a message.
+- `Core\Http\MiddlewareSlot` and `MiddlewareStack`: twelve slots, from the
+  request id to the application's own middleware, in a documented order;
+  `HttpKernel::fromContainer()` takes a stack; a middleware listed twice is
+  `DuplicateMiddlewareException` (9323).
+- `Preparation::through()`: the DPO gateway from kariricode/contract's
+  `Sanitizer`, `Validator` and optional `Transformer`, which
+  kariricode/sanitizer, validator and transformer implement.
+- An instruction lane, `framework-boot` (§13.4, E-078): a pass boots 100
+  applications from the cached manifest, with eight providers, on a
+  kariricode/dependency-injection Container, in the `opcache` and `jit`
+  modes.
+- ADR-021; the explanation "The ecosystem map"; the guides declare a
+  provider for discovery and order middleware by slot.
+
+### Changed
+
+- `boot()` binds a PSR-20 `ClockInterface` reading the system clock unless
+  the container holds one, so every provider that reads the container's
+  clock shares the kernel's.
+- The interfaces' examples call `Application::create(...)->boot()`, the
+  API the package has.
+- ADR-004 and ADR-007 are amended by ADR-021.
+
 ## [6.0.0] - 2026-12-18
 
 Conformance with KaririCode Specification 4.8.1: each failure has its own

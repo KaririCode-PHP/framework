@@ -58,3 +58,12 @@ sanitizer, normalizer, mapper, class-discovery, cli, async and queue.
 
 - kariricode/contract ADR-005; ADR-003; Spec V4.3.3 §30 (no duck
   typing).
+
+## Amendment — 6.1.0 (2026-12-18)
+
+The providers stay with the components; the kernel finds them through
+the metadata each package publishes (ADR-021). Adapters for the
+components return from 6.2.0 in an `Integration` namespace under the
+conditions this record lacked: each typed against a released package,
+tested against it in CI, and kept out of other majors by `conflict`, with
+no class probe and no fallback (ADR-003).

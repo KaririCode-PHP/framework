@@ -3,15 +3,23 @@
     "php_version": "8.4.28",
     "lanes": {
         "arfa-core/jit": {
-            "instructions": 56611272,
+            "instructions": 56611470,
             "ratio": null
         },
         "arfa-core/opcache": {
-            "instructions": 54369574,
+            "instructions": 54369588,
+            "ratio": null
+        },
+        "framework-boot/jit": {
+            "instructions": 21969194,
+            "ratio": null
+        },
+        "framework-boot/opcache": {
+            "instructions": 18146440,
             "ratio": null
         },
         "framework-kernel/jit": {
-            "instructions": 5582310,
+            "instructions": 5582346,
             "ratio": null
         },
         "framework-kernel/opcache": {
