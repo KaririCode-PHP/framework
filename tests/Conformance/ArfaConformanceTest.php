@@ -54,10 +54,12 @@ final class ArfaConformanceTest extends TestCase
         'InvalidPathException',
         'InvalidRetentionException',
         'InvalidRuleException',
+        'InputRejectedException',
         'InvalidStageNameException',
         'JobRejectedException',
         'ManifestUnreadableException',
         'ManifestUnwritableException',
+        'NotAGrpcResponseException',
         'NotAMiddlewareException',
         'NotAPreparationErrorException',
         'NotAProviderException',
@@ -166,18 +168,23 @@ final class ArfaConformanceTest extends TestCase
         'KaririCode\\Contract\\Async' => ['Core/Pipeline/AsyncPipeline.php', 'Core/Flow/Flow.php', 'Core/Flow/FlowEdge.php'],
         'KaririCode\\Contract\\DI' => ['Core/Application/', 'Core/Discovery/PackageManifest.php', 'Core/Http/HttpKernel.php'],
         'KaririCode\\Contract\\Environment' => ['Enum/Environment.php'],
-        'KaririCode\\Contract\\Result' => ['Core/Preparation/Preparation.php'],
+        'KaririCode\\Contract\\Result' => ['Core/Preparation/Preparation.php', 'Core/Preparation/PreparationError.php', 'Core/Flow/FlowResult.php'],
         'KaririCode\\Contract\\Sanitizer' => ['Core/Preparation/Preparation.php'],
         'KaririCode\\Contract\\Transformer' => ['Core/Preparation/Preparation.php'],
         'KaririCode\\Contract\\Validator' => ['Core/Preparation/Preparation.php'],
-        'KaririCode\\Exception' => ['Exception/'],
+        // Failure, the error model every protocol package encodes (ADR-023).
+        'KaririCode\\Exception' => ['Exception/', 'Integration/Grpc/FlowService.php', 'Integration/WebSocket/FlowMessageHandler.php'],
         'Psr\\Clock' => ['Core/Application/Application.php', 'Core/State/PayloadState.php', 'Core/State/SystemClock.php', 'Core/Flow/Flow.php'],
         'Psr\\Http' => ['Core/Http/'],
         // The adapters of the Integration namespace, each typed against the
         // released package it serves a flow to (ADR-022).
         'KaririCode\\Console' => ['Integration/Console/'],
+        // The GraphQL rejection is kariricode/graphql's ClientSafe (ADR-023).
+        'KaririCode\\GraphQL' => ['Integration/GraphQL/', 'Exception/InputRejectedException.php'],
+        'KaririCode\\Grpc' => ['Integration/Grpc/'],
         'KaririCode\\Observability' => ['Integration/Observability/'],
         'KaririCode\\Queue' => ['Integration/Queue/'],
+        'KaririCode\\WebSocket' => ['Integration/WebSocket/'],
     ];
 
     // ── Files ────────────────────────────────────────────────────────────
@@ -469,7 +476,7 @@ final class ArfaConformanceTest extends TestCase
             $codes[$case->value] = $case->name;
         }
 
-        self::assertCount(30, $codes);
+        self::assertCount(32, $codes);
         self::assertSame('FW', FrameworkCode::prefix());
         self::assertSame([self::ERROR_CODE_MIN, self::ERROR_CODE_MAX], [FrameworkCode::block()->first, FrameworkCode::block()->last]);
     }
@@ -535,7 +542,7 @@ final class ArfaConformanceTest extends TestCase
             [
                 'php' => '^8.4',
                 'kariricode/contract' => '^2.16',
-                'kariricode/exception' => '^2.0.3',
+                'kariricode/exception' => '^2.1',
                 'psr/clock' => '^1.0',
                 'psr/http-message' => '^2.0',
                 'psr/http-server-handler' => '^1.0',
@@ -548,6 +555,7 @@ final class ArfaConformanceTest extends TestCase
                 'kariricode/dependency-injection', 'kariricode/runtime', 'kariricode/error-handling', 'kariricode/async', 'kariricode/http', 'kariricode/dotenv',
                 'kariricode/configurator', 'kariricode/sanitizer', 'kariricode/validator', 'kariricode/transformer', 'kariricode/observability',
                 'kariricode/rate-limiter', 'kariricode/authenticator', 'kariricode/tenancy', 'kariricode/console', 'kariricode/queue',
+                'kariricode/grpc', 'kariricode/graphql', 'kariricode/websocket',
             ],
             array_keys((array) self::at($composer, 'suggest')),
         );
@@ -559,9 +567,12 @@ final class ArfaConformanceTest extends TestCase
             [
                 'kariricode/console' => '^6.0',
                 'kariricode/dependency-injection' => '^5.0',
+                'kariricode/graphql' => '^6.0',
+                'kariricode/grpc' => '^6.0',
                 'kariricode/http' => '^6.0.1',
                 'kariricode/observability' => '^6.0',
                 'kariricode/queue' => '^6.0',
+                'kariricode/websocket' => '^6.0',
             ],
             self::at($composer, 'require-dev'),
         );
@@ -570,8 +581,11 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame(
             [
                 'kariricode/console' => '<6.0 || >=7.0',
+                'kariricode/graphql' => '<6.0 || >=7.0',
+                'kariricode/grpc' => '<6.0 || >=7.0',
                 'kariricode/observability' => '<6.0 || >=7.0',
                 'kariricode/queue' => '<6.0 || >=7.0',
+                'kariricode/websocket' => '<6.0 || >=7.0',
             ],
             self::at($composer, 'conflict'),
         );
@@ -739,7 +753,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(22, $adrs);
+        self::assertCount(23, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Core\Preparation;
 
+use KaririCode\Contract\Result\ValidationError;
+
 // ── Preparation: PreparationError ────────────────────────────────────
 // One reason an input was rejected: the field, a code and a message.
 // ─────────────────────────────────────────────────────────────────────
@@ -26,11 +28,15 @@ namespace KaririCode\Framework\Core\Preparation;
  *
  *     new PreparationError(field: 'email', code: 'email', message: 'The email must be a valid email address.');
  *
- * References: ADR-015; ARFA 1.3 §5.2, §5.3 (Algorithm 3), §12.3.
+ * It is kariricode/contract's ValidationError, so the errors of a rejected
+ * run reach every protocol through kariricode/exception's Failure
+ * (ADR-023).
+ *
+ * References: ADR-015, ADR-023; ARFA 1.3 §5.2, §5.3 (Algorithm 3), §12.3.
  *
  * @api
  */
-final readonly class PreparationError
+final readonly class PreparationError implements ValidationError
 {
     public function __construct(
         public string $field,

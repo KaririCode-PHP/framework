@@ -170,6 +170,97 @@ queue, whose retry policy decides. An encoder of your own that answers
 something other than an `ExitCode` stops the command with
 `NotAnExitCodeException` (9370).
 
+## Use the adapters for gRPC, GraphQL and WebSocket
+
+`FlowService` serves edges as the methods of a kariricode/grpc service,
+`FlowResolver` as the resolver of a kariricode/graphql field and
+`FlowMessageHandler` as the handler of a kariricode/websocket endpoint
+([ADR-023](../adr/ADR-023-the-protocol-edges.md)). A rejected run is
+kariricode/contract's `ValidationResult`, so kariricode/exception's
+`Failure::invalid($result)` is its failure, and each encoder answers it the
+way its package encodes failures, with every field error:
+
+```php
+use KaririCode\Framework\Core\Flow\Flow;
+use KaririCode\Framework\Core\Flow\FlowEdge;
+use KaririCode\Framework\Core\Flow\FlowResult;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\Preparation\PreparationError;
+use KaririCode\Framework\Core\State\RetentionPolicy;
+use KaririCode\Framework\Integration\GraphQL\FlowResolver;
+use KaririCode\Framework\Integration\GraphQL\GraphQLCall;
+use KaririCode\Framework\Integration\Grpc\FlowService;
+use KaririCode\GraphQL\Core\Definition\Argument;
+use KaririCode\GraphQL\Core\Definition\FieldDefinition;
+use KaririCode\GraphQL\Core\Execution\Executor;
+use KaririCode\GraphQL\Core\Language\Field;
+use KaririCode\GraphQL\Core\Language\Operation;
+use KaririCode\GraphQL\Core\Schema\Schema;
+use KaririCode\GraphQL\Core\Type\ObjectType;
+use KaririCode\GraphQL\Enum\OperationType;
+use KaririCode\Grpc\Core\Message\GrpcRequest;
+use KaririCode\Grpc\Enum\StatusCode;
+
+$order = new Flow(
+    preparation: new Preparation(
+        sanitize: static fn(mixed $raw): mixed => $raw,
+        validate: static fn(mixed $clean): array => is_array($clean) && is_int($clean['quantity'] ?? null)
+            ? []
+            : [new PreparationError(field: 'quantity', code: 'integer', message: 'The quantity must be an integer.')],
+        transform: static fn(mixed $clean): mixed => is_array($clean) && is_int($clean['quantity'] ?? null) ? $clean['quantity'] : 0,
+        construct: static fn(mixed $ready): mixed => $ready,
+    ),
+    pipeline: new StatePipeline(stages: [Stage::data('double', static fn(int $quantity): int => $quantity * 2)]),
+    retention: RetentionPolicy::disabled(),
+);
+
+// a gRPC method: OK with the reply you encode, INVALID_ARGUMENT with a violation per error
+$orders = new FlowService('shop.Orders', ['Place' => new FlowEdge(
+    flow: $order,
+    decode: static fn(GrpcRequest $request): mixed => json_decode($request->message, true),
+    encode: FlowService::reply(static fn(FlowResult $result): string => json_encode(['quantity' => $result->run?->state->data], JSON_THROW_ON_ERROR)),
+)]);
+
+assert($orders->handle('Place', new GrpcRequest('shop.Orders', 'Place', '{"quantity":21}'))->message === '{"quantity":42}');
+$refused = $orders->handle('Place', new GrpcRequest('shop.Orders', 'Place', '{"quantity":"many"}'));
+assert($refused->status->code === StatusCode::InvalidArgument && $refused->status->details[0]['field'] === 'quantity');
+assert($orders->handle('Cancel', new GrpcRequest('shop.Orders', 'Cancel'))->status->code === StatusCode::Unimplemented);
+
+// a GraphQL field: the value you shape, or the field's error with the violations in its extensions
+$schema = new Schema(
+    query: new ObjectType('Query', [new FieldDefinition('ping', 'String', resolver: static fn(): string => 'pong')]),
+    mutation: new ObjectType('Mutation', [new FieldDefinition('place', 'Int', [new Argument('quantity', 'Int')], resolver: new FlowResolver(new FlowEdge(
+        flow: $order,
+        decode: static fn(GraphQLCall $call): array => $call->arguments,
+        encode: FlowResolver::data(static fn(FlowResult $result): mixed => $result->run?->state->data),
+    )))]),
+);
+
+$placed = (new Executor($schema))->execute(new Operation(OperationType::Mutation, [new Field('place', ['quantity' => 21])]))->toResponse();
+assert($placed === ['data' => ['place' => 42]]);
+$rejected = (new Executor($schema))->execute(new Operation(OperationType::Mutation, [new Field('place', [])]))->toResponse();
+assert($rejected['errors'][0]['extensions']['errors'][0]['field'] === 'quantity'); // and data.place is null
+```
+
+`FlowMessageHandler` works the same way for WebSocket: hand it to the
+server, and `FlowMessageHandler::reply()` sends the message you build for a
+completed run, or `{"error": {"code", "message", "errors"}}` for a rejected
+one. The other two protocols need no adapter. `FlowHandler` already serves
+HTTP, and its encoder answers a rejection with kariricode/http's problem
+details:
+
+```php
+// illustrative — needs kariricode/http's ProblemDetails and kariricode/sse, wired by the application
+$encode = static fn(FlowResult $result): ResponseInterface => $result->isRejected()
+    ? $problems->encode(Failure::invalid($result), $correlationId)   // RFC 9457, with an errors member
+    : $responses->json($result->run?->state->data);
+
+// on SSE, a flow serves each event, and a rejected one becomes an error event
+$emitter->emit($result->isRejected() ? SseEvent::failure(Failure::invalid($result)) : SseEvent::message($payload));
+```
+
 ## Export each run
 
 `observe`, on `FlowEdge` and on `FlowHandler`, receives the `FlowResult` and
@@ -322,3 +413,5 @@ cannot detect it yet (ADR-017, step 3).
 - [ADR-022](../adr/ADR-022-the-integration-adapters.md): the adapters for
   the console, the queue and observability, and why a rejected job is
   never retried.
+- [ADR-023](../adr/ADR-023-the-protocol-edges.md): the adapters for gRPC,
+  GraphQL and WebSocket, and a rejected run as the ecosystem's `Failure`.

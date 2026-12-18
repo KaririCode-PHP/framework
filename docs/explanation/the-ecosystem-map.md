@@ -7,7 +7,8 @@ core takes, or an **edge** that serves a flow behind another protocol,
 which the adapters of the `Integration` namespace type for some of them.
 This page maps the components of December 2026 to their doors, and what
 is still missing ([ADR-021](../adr/ADR-021-the-ecosystem-integration.md),
-[ADR-022](../adr/ADR-022-the-integration-adapters.md)).
+[ADR-022](../adr/ADR-022-the-integration-adapters.md),
+[ADR-023](../adr/ADR-023-the-protocol-edges.md)).
 
 ## Infrastructure
 
@@ -52,7 +53,10 @@ is still missing ([ADR-021](../adr/ADR-021-the-ecosystem-integration.md),
 | kariricode/router | the handler behind `RouterRequestHandler` | no provider yet |
 | kariricode/console | provider; adapter `FlowCommand` | a flow as a command, with sysexits' 65 for a rejected input |
 | kariricode/cli | provider | |
-| kariricode/grpc, graphql, websocket, sse | edge (`FlowEdge`) | typed adapters wait for a later `Integration` release |
+| kariricode/grpc | adapter `FlowService` | the methods of a service as flows; a rejection is INVALID_ARGUMENT with its field violations |
+| kariricode/graphql | adapter `FlowResolver` | a field resolved by a flow; a rejection is the field's error with its violations |
+| kariricode/websocket | adapter `FlowMessageHandler` | each message through a flow; a rejection is the failure message with its errors |
+| kariricode/sse | edge (`FlowEdge`) | no handler contract to adapt; `SseEvent::failure(Failure::invalid($result))` reports a rejected event |
 | kariricode/rest-api, hateoas, openapi | provider (rest-api), middleware (`ErrorBoundary`) | |
 | kariricode/queue | provider; adapter `FlowJobHandler` | a flow as the handler of a job; a rejected input goes to the dead-letter queue at once |
 
@@ -74,8 +78,9 @@ kinds: providers that do not exist yet (http, router, logging,
 event-dispatcher, i18n, configurator, authenticator, authorization,
 database), middleware that does not exist yet (locale negotiation,
 authorization), and the typed adapters of the `Integration` namespace
-that 6.2.0 does not have yet (the HTTP stack, the runtime, the gRPC,
-GraphQL, WebSocket and SSE edges); the console, the queue and the export to
-observability have theirs. Thirteen components also carry their
+that 6.3.0 does not have yet (the HTTP stack and the runtime); the console,
+the queue, the export to observability, gRPC, GraphQL and WebSocket have
+theirs, and a rejected run is the ecosystem's `Failure` on every protocol
+(ADR-023). Thirteen components also carry their
 own `SystemClock`; the kernel's shared clock lets each of them read one
 from the container instead.
