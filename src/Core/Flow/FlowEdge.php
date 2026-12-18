@@ -52,18 +52,20 @@ use Throwable;
  *     );
  *     $resolvers = ['signUp' => $edge->handle(...)]; // a GraphQL mutation
  *
- * References: ADR-015, ADR-016, ADR-018; ARFA 1.3 §3.3, §4.3.2, §6.2,
- * §6.3, §7 and P4.
+ * References: ADR-015, ADR-016, ADR-018, ADR-022; ARFA 1.3 §3.3, §4.3.2,
+ * §6.2, §6.3, §7 and P4.
+ *
+ * @template TRequest the protocol's native request, as decode reads it
  *
  * @api
  */
 final readonly class FlowEdge
 {
     /**
-     * @param Closure(mixed): mixed                           $decode   the input of the flow, from the native request
-     * @param Closure(FlowResult, mixed): mixed               $encode   the protocol's answer for what the flow made of it
-     * @param (Closure(mixed): array<array-key, mixed>)|null  $metadata correlation ids for the state
-     * @param (Closure(FlowResult, mixed): mixed)|null        $observe  exports the run, once per call
+     * @param Closure(TRequest): mixed                          $decode   the input of the flow, from the native request
+     * @param Closure(FlowResult, TRequest): mixed              $encode   the protocol's answer for what the flow made of it
+     * @param (Closure(TRequest): array<array-key, mixed>)|null $metadata correlation ids for the state
+     * @param (Closure(FlowResult, TRequest): mixed)|null       $observe  exports the run, once per call
      */
     public function __construct(
         public Flow $flow,
@@ -73,7 +75,11 @@ final readonly class FlowEdge
         public ?Closure $observe = null,
     ) {}
 
-    /** Decodes the request, runs the flow, lets observe export the run, and returns what encode answers. */
+    /**
+     * Decodes the request, runs the flow, lets observe export the run, and returns what encode answers.
+     *
+     * @param TRequest $request
+     */
     public function handle(mixed $request): mixed
     {
         $metadata = $this->metadata === null ? [] : ($this->metadata)($request);
@@ -87,6 +93,8 @@ final readonly class FlowEdge
      * settles lets observe export the run and fulfills with what encode
      * answers, adopted when it is a promise. It never throws: the promise
      * rejects with whatever handle() would throw.
+     *
+     * @param TRequest $request
      *
      * @return Promise<mixed>
      */
@@ -104,6 +112,7 @@ final readonly class FlowEdge
 
     // ── Answer ───────────────────────────────────────────────────────────
 
+    /** @param TRequest $request */
     private function answer(FlowResult $result, mixed $request): mixed
     {
         if ($this->observe !== null) {

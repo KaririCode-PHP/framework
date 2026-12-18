@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Framework\Integration\Observability;
+
+use KaririCode\Framework\Core\Flow\FlowResult;
+use KaririCode\Observability\Contract\Observability;
+
+// ── Integration: FlowTelemetry ───────────────────────────────────────
+// The observe closure of a flow's edge, exporting each run to
+// kariricode/observability.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Exports what each run of a flow measured to kariricode/observability 6
+ * (ADR-022): pass it as the observe closure of a FlowEdge or a FlowHandler
+ * and it records, once per call, the run under the flow's name:
+ *
+ * - `flow.runs`, a counter with the labels `flow` and `outcome`
+ *   (`completed` when the pipeline ran, `rejected` when the preparation
+ *   refused the input);
+ * - `flow.preparation.errors`, for a rejected run, a counter of its
+ *   errors with the labels `flow` and `code`, the stable code of each
+ *   (`email`, `required`), so a dashboard shows which rules turn input
+ *   away;
+ * - `flow.duration_ms`, for a completed run, a histogram of the run;
+ * - `flow.stage.duration_ms`, a histogram of each stage of a completed
+ *   run, with the labels `flow`, `stage` and `outcome` (`succeeded`,
+ *   `failed` or `skipped`).
+ *
+ * This is the synchronous export of ARFA 1.3 §10 (ADR-016). The labels
+ * hold names the application and its rules give, never the input, the
+ * errors' fields or their text: a field can be an indexed path such as
+ * `items.3.sku`, which would make the labels unbounded, and a label cannot
+ * carry a client's value (E-047). A run that throws is not exported here:
+ * the exception reaches the protocol, which reports it.
+ *
+ * Preconditions: the flow's name is a fixed name of the application, such
+ * as `orders.import`; it labels every metric.
+ *
+ * Thread-safety: immutable; the metrics are the observability's.
+ *
+ * Side effects: records metrics through Observability.
+ *
+ * Example:
+ *
+ *     $edge = new FlowEdge(
+ *         flow: $importFlow,
+ *         decode: $decode,
+ *         encode: FlowCommand::report(...),
+ *         observe: (new FlowTelemetry($observability, 'orders.import'))(...),
+ *     );
+ *
+ * References: ADR-016, ADR-022; ARFA 1.3 §10.
+ *
+ * @see https://github.com/KaririCode-PHP/observability
+ *
+ * @api
+ */
+final readonly class FlowTelemetry
+{
+    public function __construct(
+        private Observability $observability,
+        public string $flow,
+    ) {}
+
+    public function __invoke(FlowResult $result, mixed $request): void
+    {
+        $run = $result->run;
+        $this->observability->increment(metric: 'flow.runs', labels: ['flow' => $this->flow, 'outcome' => $run === null ? 'rejected' : 'completed']);
+
+        if ($run === null) {
+            foreach ($result->errors as $error) {
+                $this->observability->increment(metric: 'flow.preparation.errors', labels: ['flow' => $this->flow, 'code' => $error->code]);
+            }
+
+            return;
+        }
+
+        $this->observability->histogram(metric: 'flow.duration_ms', value: $run->durationMs(), labels: ['flow' => $this->flow]);
+
+        foreach ($run->stages as $stage) {
+            $this->observability->histogram(
+                metric: 'flow.stage.duration_ms',
+                value: $stage->durationMs(),
+                labels: ['flow' => $this->flow, 'stage' => $stage->stage, 'outcome' => strtolower($stage->outcome->name)],
+            );
+        }
+    }
+}

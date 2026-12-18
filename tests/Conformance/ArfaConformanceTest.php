@@ -55,6 +55,7 @@ final class ArfaConformanceTest extends TestCase
         'InvalidRetentionException',
         'InvalidRuleException',
         'InvalidStageNameException',
+        'JobRejectedException',
         'ManifestUnreadableException',
         'ManifestUnwritableException',
         'NotAMiddlewareException',
@@ -62,6 +63,7 @@ final class ArfaConformanceTest extends TestCase
         'NotAProviderException',
         'NotARequestHandlerException',
         'NotAStateException',
+        'NotAnExitCodeException',
         'RegistrationFailedException',
         'ResolvedWhileRegisteringException',
         'ServiceUnresolvableException',
@@ -171,6 +173,11 @@ final class ArfaConformanceTest extends TestCase
         'KaririCode\\Exception' => ['Exception/'],
         'Psr\\Clock' => ['Core/Application/Application.php', 'Core/State/PayloadState.php', 'Core/State/SystemClock.php', 'Core/Flow/Flow.php'],
         'Psr\\Http' => ['Core/Http/'],
+        // The adapters of the Integration namespace, each typed against the
+        // released package it serves a flow to (ADR-022).
+        'KaririCode\\Console' => ['Integration/Console/'],
+        'KaririCode\\Observability' => ['Integration/Observability/'],
+        'KaririCode\\Queue' => ['Integration/Queue/'],
     ];
 
     // ── Files ────────────────────────────────────────────────────────────
@@ -462,7 +469,7 @@ final class ArfaConformanceTest extends TestCase
             $codes[$case->value] = $case->name;
         }
 
-        self::assertCount(28, $codes);
+        self::assertCount(30, $codes);
         self::assertSame('FW', FrameworkCode::prefix());
         self::assertSame([self::ERROR_CODE_MIN, self::ERROR_CODE_MAX], [FrameworkCode::block()->first, FrameworkCode::block()->last]);
     }
@@ -540,16 +547,33 @@ final class ArfaConformanceTest extends TestCase
             [
                 'kariricode/dependency-injection', 'kariricode/runtime', 'kariricode/error-handling', 'kariricode/async', 'kariricode/http', 'kariricode/dotenv',
                 'kariricode/configurator', 'kariricode/sanitizer', 'kariricode/validator', 'kariricode/transformer', 'kariricode/observability',
-                'kariricode/rate-limiter', 'kariricode/authenticator', 'kariricode/tenancy',
+                'kariricode/rate-limiter', 'kariricode/authenticator', 'kariricode/tenancy', 'kariricode/console', 'kariricode/queue',
             ],
             array_keys((array) self::at($composer, 'suggest')),
         );
-        // The PSR-7 implementation the suites build messages with and the
-        // container the guides' examples boot (ADR-014), never a QA tool: the
+        // The PSR-7 implementation the suites build messages with, the
+        // container the guides' examples boot (ADR-014) and the packages the
+        // Integration adapters run against (ADR-022), never a QA tool: the
         // toolchain comes from devkit.php (ADR-011).
         self::assertSame(
-            ['kariricode/dependency-injection' => '^5.0', 'kariricode/http' => '^6.0.1'],
+            [
+                'kariricode/console' => '^6.0',
+                'kariricode/dependency-injection' => '^5.0',
+                'kariricode/http' => '^6.0.1',
+                'kariricode/observability' => '^6.0',
+                'kariricode/queue' => '^6.0',
+            ],
             self::at($composer, 'require-dev'),
+        );
+        // The packages the Integration adapters are typed against, kept out
+        // of the majors they were not tested on (ADR-021, ADR-022).
+        self::assertSame(
+            [
+                'kariricode/console' => '<6.0 || >=7.0',
+                'kariricode/observability' => '<6.0 || >=7.0',
+                'kariricode/queue' => '<6.0 || >=7.0',
+            ],
+            self::at($composer, 'conflict'),
         );
     }
 
@@ -715,7 +739,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(21, $adrs);
+        self::assertCount(22, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

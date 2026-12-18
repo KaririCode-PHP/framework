@@ -3,27 +3,35 @@
     "php_version": "8.4.28",
     "lanes": {
         "arfa-core/jit": {
-            "instructions": 56611470,
+            "instructions": 56661191,
             "ratio": null
         },
         "arfa-core/opcache": {
-            "instructions": 54369588,
+            "instructions": 54416136,
             "ratio": null
         },
         "framework-boot/jit": {
-            "instructions": 21969194,
+            "instructions": 23400340,
             "ratio": null
         },
         "framework-boot/opcache": {
-            "instructions": 18146440,
+            "instructions": 18300831,
+            "ratio": null
+        },
+        "framework-integration/jit": {
+            "instructions": 13002097,
+            "ratio": null
+        },
+        "framework-integration/opcache": {
+            "instructions": 14951729,
             "ratio": null
         },
         "framework-kernel/jit": {
-            "instructions": 5582346,
+            "instructions": 5582328,
             "ratio": null
         },
         "framework-kernel/opcache": {
-            "instructions": 7100400,
+            "instructions": 7100418,
             "ratio": null
         }
     }

@@ -9,12 +9,16 @@ return [
     // §13.4: docs/explanation/the-cost-of-the-arfa-core.md rests on the
     // arfa-core workload; the kernel serves every request an application
     // serves (E-078), so framework-kernel keeps the work it adds to each
-    // (ADR-020). kcode perf:cachegrind gates both against the baseline.
+    // (ADR-020), framework-boot the boot PHP-FPM repeats (ADR-021) and
+    // framework-integration the work of the adapters on each job and
+    // command (ADR-022). kcode perf:cachegrind gates them against the
+    // baseline.
     'performance' => [
         'benchmarks' => [
             'arfa-core' => ['script' => 'tools/quality/devkit-instructions.php'],
             'framework-kernel' => ['script' => 'tools/quality/lane-kernel.php'],
             'framework-boot' => ['script' => 'tools/quality/lane-boot.php'],
+            'framework-integration' => ['script' => 'tools/quality/lane-integration.php'],
         ],
         'modes' => ['opcache', 'jit'],
         'tolerance' => 0.01,
