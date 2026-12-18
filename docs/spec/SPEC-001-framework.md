@@ -1,8 +1,8 @@
 # SPEC-001: kariricode/framework
 
-- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, under the compatibility promise since 4.4.0 (ADR-015, ADR-016); §7.8 accepted in 5.0.0 (ADR-018); current release 5.0.0
+- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, under the compatibility promise since 4.4.0 (ADR-015, ADR-016); §7.8 accepted in 5.0.0 (ADR-018); one class per failure in 6.0.0 (ADR-019); current release 6.0.0
 - **Date:** 2026-12-06; ARFA core 2026-12-12; asynchronous pipeline 2026-12-13
-- **Standards:** KaririCode Specification 4.6.0; ARFA 1.3 level 1 (Core);
+- **Standards:** KaririCode Specification 4.8.1; ARFA 1.3 level 1 (Core);
   OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
@@ -29,7 +29,7 @@ state, the pipeline over it, the DPO gateway and the adaptive rules
 | `Core\Http\HttpKernel` | PSR-15 handler: the middleware pipeline, built once, in front of a request handler; `fromContainer()` |
 | `Core\Http\MiddlewareHandler` (internal) | one layer of the pipeline |
 | `Core\Http\FlowHandler` | PSR-15 handler of one route: decode closure, `Flow::run()`, encode closure (§7.6) |
-| `Exception\*` | `FrameworkException` marker, `ConfigurationException`, `ProviderException`, `FlowConfigurationException`, `FlowException`, `FrameworkCode` |
+| `Exception\*` | `FrameworkException` marker; the interfaces `ConfigurationException`, `ProviderException`, `FlowConfigurationException` and `FlowException`; one final exception per code (ADR-019); `FrameworkCode` |
 | `Core\State\PayloadState`, `StateTransition`, `TransitionMeta`, `RetentionPolicy`, `RetentionMode`, `HistoryProtection`, `ProcessingError`, `SystemClock` (internal) | ARFA's immutable state, its history, how the history is kept and sealed, its errors and its clock (§7.1) |
 | `Core\Pipeline\StatePipeline`, `Stage`, `ErrorStrategy`, `ErrorAction`, `PipelineRun`, `StageRun`, `StageOutcome` | Algorithm 1 and the measurements of a run (§7.2) |
 | `Core\Pipeline\AsyncPipeline` | the same pipeline by Algorithm 2, on kariricode/contract's promise port (§7.8) |
@@ -97,35 +97,38 @@ answers exceptions (ADR-006).
 
 | Code | Case | Exception (family) |
 |---|---|---|
-| 9300 | InvalidBasePath | ConfigurationException (Configuration) |
-| 9301 | NotAProvider | ConfigurationException (Configuration) |
-| 9302 | DuplicateProvider | ConfigurationException (Configuration) |
-| 9303 | InvalidEnvironment | ConfigurationException (Configuration) |
-| 9304 | InvalidPath | ConfigurationException (Configuration) |
-| 9310 | AlreadyBooted | ConfigurationException (Configuration) |
-| 9311 | ResolvedWhileRegistering | ConfigurationException (Configuration) |
-| 9312 | RegistrationFailed | ProviderException (ContainerFailure) |
-| 9313 | BootFailed | ProviderException (ContainerFailure) |
-| 9320 | NotARequestHandler | ConfigurationException (Configuration) |
-| 9321 | NotAMiddleware | ConfigurationException (Configuration) |
-| 9322 | ServiceUnresolvable | ConfigurationException (Configuration) |
-| 9330 | InvalidMetadata | FlowConfigurationException (Configuration) |
-| 9331 | InvalidRetention | FlowConfigurationException (Configuration) |
-| 9332 | UnhashableData | FlowException (Runtime) |
-| 9340 | InvalidStageName | FlowConfigurationException (Configuration) |
-| 9341 | DuplicateStage | FlowConfigurationException (Configuration) |
-| 9342 | ErrorHandlerMismatch | FlowConfigurationException (Configuration) |
-| 9343 | StageFailed | FlowException (Runtime), carries the state |
-| 9344 | NotAState | FlowException (Runtime) |
-| 9345 | UnknownStage | FlowConfigurationException (Configuration) |
-| 9350 | NotAPreparationError | FlowException (Runtime) |
-| 9360 | InvalidRule | FlowConfigurationException (Configuration) |
-| 9361 | TooManyRules | FlowConfigurationException (Configuration) |
+| 9300 | InvalidBasePath | InvalidBasePathException, ConfigurationException (Configuration) |
+| 9301 | NotAProvider | NotAProviderException, ConfigurationException (Configuration) |
+| 9302 | DuplicateProvider | DuplicateProviderException, ConfigurationException (Configuration) |
+| 9303 | InvalidEnvironment | InvalidEnvironmentException, ConfigurationException (Configuration) |
+| 9304 | InvalidPath | InvalidPathException, ConfigurationException (Configuration) |
+| 9310 | AlreadyBooted | AlreadyBootedException, ConfigurationException (Configuration) |
+| 9311 | ResolvedWhileRegistering | ResolvedWhileRegisteringException, ConfigurationException (Configuration) |
+| 9312 | RegistrationFailed | RegistrationFailedException, ProviderException (ContainerFailure) |
+| 9313 | BootFailed | BootFailedException, ProviderException (ContainerFailure) |
+| 9320 | NotARequestHandler | NotARequestHandlerException, ConfigurationException (Configuration) |
+| 9321 | NotAMiddleware | NotAMiddlewareException, ConfigurationException (Configuration) |
+| 9322 | ServiceUnresolvable | ServiceUnresolvableException, ConfigurationException (Configuration) |
+| 9330 | InvalidMetadata | InvalidMetadataException, FlowConfigurationException (Configuration) |
+| 9331 | InvalidRetention | InvalidRetentionException, FlowConfigurationException (Configuration) |
+| 9332 | UnhashableData | UnhashableDataException, FlowException (Configuration) |
+| 9340 | InvalidStageName | InvalidStageNameException, FlowConfigurationException (Configuration) |
+| 9341 | DuplicateStage | DuplicateStageException, FlowConfigurationException (Configuration) |
+| 9342 | ErrorHandlerMismatch | ErrorHandlerMismatchException, FlowConfigurationException (Configuration) |
+| 9343 | StageFailed | StageFailedException, FlowException (Runtime), carries the state |
+| 9344 | NotAState | NotAStateException, FlowException (Configuration) |
+| 9345 | UnknownStage | UnknownStageException, FlowConfigurationException (Configuration) |
+| 9350 | NotAPreparationError | NotAPreparationErrorException, FlowException (Configuration) |
+| 9360 | InvalidRule | InvalidRuleException, FlowConfigurationException (Configuration) |
+| 9361 | TooManyRules | TooManyRulesException, FlowConfigurationException (Configuration) |
 | 9370–9399 | not used | — |
 
-Messages start with `[FW_NNNN]` and name variables, classes and service
-ids, quoted; never a rejected value, a path or another exception's
-message (Spec V4.3.3 E-047, ADR-012).
+Each code has its own final class, built only by its named constructors,
+one per rule, that take no text from their callers (ADR-019); the interfaces
+of the table take the failures of their codes. Messages start with
+`[FW_NNNN]` and name variables, classes, stages and service ids, quoted;
+never a rejected value, a path or another exception's message
+(Specification 4.8.1 E-047, ADR-012).
 
 ## 7. ARFA 1.3
 
@@ -380,9 +383,11 @@ with a generic body.
 
 ## 10. Quality Gates
 
-Specification 4.6.0 §29.1 through kcode (ADR-011); the record is
-`docs/quality/QD-V460-COMPLIANCE.md`, measured on the CI run of each
-release, and `docs/quality/QD-V433-COMPLIANCE.md` keeps the one of 4.1.0.
+Specification 4.8.1 §29.1 through kcode 1.9.0 (ADR-011); the record is
+`docs/quality/QD-V480-COMPLIANCE.md`, measured on the CI run of each
+release; the lanes `arfa-core` and `framework-kernel` keep the speed of the
+ARFA core and of the HTTP kernel within 1% of their baseline (§13.4,
+ADR-020); and `docs/quality/QD-V433-COMPLIANCE.md` keeps the one of 4.1.0.
 
 ## 11. Known Limitations
 

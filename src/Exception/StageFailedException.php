@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Framework\Exception;
+
+use KaririCode\Exception\RuntimeException;
+use KaririCode\Framework\Core\State\PayloadState;
+use Throwable;
+
+// ── Exception: StageFailedException ──────────────────────────────────
+// A stage that failed and halted the pipeline (code 9343).
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * A stage failed and the pipeline halted. The state holds the error as its
+ * last one; the failure of the stage is the previous exception.
+ *
+ * One final class per failure (KaririCode Specification 4.8.1 §8.4,
+ * ADR-019): a kariricode/contract Runtime failure, code FW_9343
+ * (FrameworkCode::StageFailed). Its private constructor fixes the code;
+ * each named constructor states one rule. It implements FlowException, so
+ * a catch of that name takes it with the other failures of its block.
+ *
+ * Preconditions: built only by its named constructors; a message states
+ * the rule and never repeats a value a client supplied (E-047).
+ *
+ * Thread-safety: an exception, created per failure.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $pipeline->run($state);   // a stage throws: StageFailedException FW_9343
+ *
+ * References: ADR-015; KaririCode Specification 4.8.1 §8.4; ADR-012,
+ * ADR-019.
+ *
+ * @see https://github.com/KaririCode-PHP/exception
+ *
+ * @api
+ */
+final class StageFailedException extends RuntimeException implements FlowException
+{
+    /** The stage, by its name. */
+    public private(set) string $stage = '';
+
+    /** The state when the pipeline halted, with the error as its last one. */
+    public private(set) ?PayloadState $state = null;
+
+    private function __construct(string $message, ?Throwable $previous = null)
+    {
+        parent::__construct(errorCode: FrameworkCode::StageFailed, message: $message, previous: $previous);
+    }
+
+    public static function halted(string $stage, PayloadState $state, Throwable $previous): self
+    {
+        $failure = new self('The stage ' . self::quote($stage) . ' failed and the pipeline halted; the error is the last one of the state.', $previous);
+        $failure->stage = $stage;
+        $failure->state = $state;
+
+        return $failure;
+    }
+}

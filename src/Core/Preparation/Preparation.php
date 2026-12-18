@@ -10,6 +10,7 @@ use KaririCode\Contract\Result\TransformationResult;
 use KaririCode\Contract\Result\ValidationError;
 use KaririCode\Contract\Result\ValidationResult;
 use KaririCode\Framework\Exception\FlowException;
+use KaririCode\Framework\Exception\NotAPreparationErrorException;
 
 // ── Preparation: Preparation ─────────────────────────────────────────
 // ARFA's DPO gateway: sanitize, validate and transform the raw input,
@@ -114,16 +115,16 @@ final readonly class Preparation
         }
 
         if (!is_array($entries)) {
-            throw FlowException::notAPreparationError(get_debug_type($entries));
+            throw NotAPreparationErrorException::returned(get_debug_type($entries));
         }
 
         $errors = [];
 
-        /** @var mixed $entry */
+        /** @var mixed $entry Psalm reports a mixed assignment that no @var declares (E-077); an entry is checked below. */
         foreach (array_values($entries) as $position => $entry) {
             $errors[] = $entry instanceof PreparationError
                 ? $entry
-                : throw FlowException::notAPreparationError('a list holding ' . get_debug_type($entry) . ' at #' . ($position + 1));
+                : throw NotAPreparationErrorException::listHolding(get_debug_type($entry), $position + 1);
         }
 
         return $errors;
@@ -141,7 +142,7 @@ final readonly class Preparation
     private static function fromResult(ValidationResult $result): array
     {
         if (!$result->isValid && $result->errors === []) {
-            throw FlowException::notAPreparationError('a ValidationResult that is invalid and lists no error');
+            throw NotAPreparationErrorException::invalidWithoutErrors();
         }
 
         return array_map(

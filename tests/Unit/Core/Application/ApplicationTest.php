@@ -10,6 +10,7 @@ use KaririCode\Framework\Core\Application\Application;
 use KaririCode\Framework\Core\Application\BootReport;
 use KaririCode\Framework\Core\Application\RegistrationContainer;
 use KaririCode\Framework\Enum\Environment;
+use KaririCode\Framework\Exception\AlreadyBootedException;
 use KaririCode\Framework\Exception\ConfigurationException;
 use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Exception\ProviderException;
@@ -317,7 +318,7 @@ final class ApplicationTest extends TestCase
         } catch (ProviderException) {
         }
 
-        $this->expectExceptionObject(ConfigurationException::alreadyBooted());
+        $this->expectExceptionObject(AlreadyBootedException::onThisContainer());
 
         $application->boot();
     }

@@ -40,7 +40,36 @@ final class ArfaConformanceTest extends TestCase
     private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
 
     /** The concrete exceptions of the package, each built by named constructors only. */
-    private const array EXCEPTIONS = ['ConfigurationException', 'ProviderException', 'FlowConfigurationException', 'FlowException'];
+    /** One final class per code (§8.4, ADR-019). */
+    private const array EXCEPTIONS = [
+        'AlreadyBootedException',
+        'BootFailedException',
+        'DuplicateProviderException',
+        'DuplicateStageException',
+        'ErrorHandlerMismatchException',
+        'InvalidBasePathException',
+        'InvalidEnvironmentException',
+        'InvalidMetadataException',
+        'InvalidPathException',
+        'InvalidRetentionException',
+        'InvalidRuleException',
+        'InvalidStageNameException',
+        'NotAMiddlewareException',
+        'NotAPreparationErrorException',
+        'NotAProviderException',
+        'NotARequestHandlerException',
+        'NotAStateException',
+        'RegistrationFailedException',
+        'ResolvedWhileRegisteringException',
+        'ServiceUnresolvableException',
+        'StageFailedException',
+        'TooManyRulesException',
+        'UnhashableDataException',
+        'UnknownStageException',
+    ];
+
+    /** The marker and the interfaces of the blocks, which keep the names of the 5.x classes (ADR-019). */
+    private const array EXCEPTION_INTERFACES = ['ConfigurationException', 'FlowConfigurationException', 'FlowException', 'FrameworkException', 'ProviderException'];
 
     /**
      * Spec V4.3.3 §12: no mutable service state, except the flag that
@@ -364,7 +393,7 @@ final class ArfaConformanceTest extends TestCase
         foreach (self::sourceFiles() as $relative => $code) {
             self::assertStringStartsNotWith('Contract/', $relative);
             $type = self::reflect($relative);
-            self::assertTrue(!$type->isInterface() || $type->getName() === FrameworkException::class, $relative . ': an interface of its own');
+            self::assertTrue(!$type->isInterface() || in_array($type->getShortName(), self::EXCEPTION_INTERFACES, true), $relative . ': an interface of its own');
         }
 
         self::assertStringContainsString('use KaririCode\\Contract\\DI\\ServiceProvider;', self::sourceFiles()['Core/Application/Application.php']);
@@ -478,7 +507,7 @@ final class ArfaConformanceTest extends TestCase
         $composer = self::composer();
 
         self::assertSame(
-            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.6.0', 'error-code-range' => 'FW 9300–9399'],
+            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.8.1', 'error-code-range' => 'FW 9300–9399'],
             self::at($composer, 'extra', 'kariricode'),
             'Spec V4.3.3 E-044 and gate G4',
         );
@@ -507,7 +536,7 @@ final class ArfaConformanceTest extends TestCase
         // container the guides' examples boot (ADR-014), never a QA tool: the
         // toolchain comes from devkit.php (ADR-011).
         self::assertSame(
-            ['kariricode/dependency-injection' => '^5.0', 'kariricode/http' => '^5.0'],
+            ['kariricode/dependency-injection' => '^5.0', 'kariricode/http' => '^6.0.1'],
             self::at($composer, 'require-dev'),
         );
     }
@@ -674,7 +703,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(18, $adrs);
+        self::assertCount(20, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

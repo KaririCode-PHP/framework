@@ -55,3 +55,10 @@ exception's message or a rejected value.
 ## References
 
 - kariricode/exception CODE-BLOCKS.md; Spec V4.3.3 §8.4, E-047.
+
+## Amendment — 6.0.0 (2026-12-18)
+
+ADR-019 gives each code its own final class: the four exceptions of this
+record become interfaces of the same names, and 9332, 9344 and 9350 become
+Configuration failures. The block, its codes and the rule that messages
+never echo a rejected value stay as this record decided.

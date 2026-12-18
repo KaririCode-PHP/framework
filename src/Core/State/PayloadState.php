@@ -7,6 +7,8 @@ namespace KaririCode\Framework\Core\State;
 use Closure;
 use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Exception\FlowException;
+use KaririCode\Framework\Exception\InvalidMetadataException;
+use KaririCode\Framework\Exception\UnhashableDataException;
 use Psr\Clock\ClockInterface;
 
 // ── State: PayloadState ──────────────────────────────────────────────
@@ -141,7 +143,7 @@ final readonly class PayloadState
      */
     public function revertTo(int $version): ?self
     {
-        /** @var StateTransition|null $target */
+        /** @var StateTransition|null $target Psalm 6.19 types array_find() as mixed, not as a value of the array or null (E-077). */
         $target = array_find($this->history, static fn(StateTransition $transition): bool => $transition->version === $version);
 
         return $target === null ? null : $this->successor($this->retention->open($target->snapshot), $version);
@@ -243,7 +245,7 @@ final readonly class PayloadState
         try {
             return hash('sha256', serialize($data));
         } catch (\Exception $error) {
-            throw FlowException::unhashableData($error);
+            throw UnhashableDataException::forState($error);
         }
     }
 
@@ -258,10 +260,10 @@ final readonly class PayloadState
     {
         $valid = [];
 
-        /** @var mixed $value */
+        /** @var mixed $value Psalm reports a mixed assignment that no @var declares (E-077); metadata can hold anything until it is checked. */
         foreach ($metadata as $key => $value) {
             if (!is_string($key) || $key === '' || !(is_scalar($value) || $value === null)) {
-                throw FlowConfigurationException::invalidMetadata(is_string($key) ? $key : '#' . $key);
+                throw InvalidMetadataException::entry(is_string($key) ? $key : '#' . $key);
             }
 
             $valid[$key] = $value;

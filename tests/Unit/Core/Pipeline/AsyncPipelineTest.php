@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Tests\Unit\Core\Pipeline;
 
 use ArrayObject;
-use KaririCode\Framework\Exception\FlowException;
-use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Core\Pipeline\AsyncPipeline;
 use KaririCode\Framework\Core\Pipeline\ErrorAction;
 use KaririCode\Framework\Core\Pipeline\ErrorStrategy;
@@ -17,6 +15,9 @@ use KaririCode\Framework\Core\Pipeline\StageRun;
 use KaririCode\Framework\Core\Pipeline\StatePipeline;
 use KaririCode\Framework\Core\State\PayloadState;
 use KaririCode\Framework\Core\State\ProcessingError;
+use KaririCode\Framework\Exception\FlowException;
+use KaririCode\Framework\Exception\FrameworkCode;
+use KaririCode\Framework\Exception\StageFailedException;
 use KaririCode\Framework\Tests\Support\Outcome;
 use KaririCode\Framework\Tests\Support\QueuedPromiseFactory;
 use KaririCode\Framework\Tests\Support\TaskQueue;
@@ -194,7 +195,7 @@ final class AsyncPipelineTest extends TestCase
         $this->tasks->run();
 
         $error = self::rejected($outcome);
-        self::assertInstanceOf(FlowException::class, $error);
+        self::assertInstanceOf(StageFailedException::class, $error);
         self::assertSame(FrameworkCode::StageFailed, $error->errorCode);
         self::assertSame('[FW_9343] The stage "payment" failed and the pipeline halted; the error is the last one of the state.', $error->getMessage());
         self::assertSame($cause, $error->getPrevious());
@@ -280,7 +281,7 @@ final class AsyncPipelineTest extends TestCase
         $this->tasks->run();
 
         $error = self::rejected($outcome);
-        self::assertInstanceOf(FlowException::class, $error);
+        self::assertInstanceOf(StageFailedException::class, $error);
         self::assertSame(FrameworkCode::StageFailed, $error->errorCode);
         self::assertSame('flaky', $error->state?->errors[0]->message);
         self::assertSame([], $this->ran->getArrayCopy());

@@ -2,8 +2,20 @@
     "schema_version": "1.0",
     "php_version": "8.4.28",
     "lanes": {
+        "arfa-core/jit": {
+            "instructions": 56611272,
+            "ratio": null
+        },
         "arfa-core/opcache": {
-            "instructions": 54660269,
+            "instructions": 54369574,
+            "ratio": null
+        },
+        "framework-kernel/jit": {
+            "instructions": 5582310,
+            "ratio": null
+        },
+        "framework-kernel/opcache": {
+            "instructions": 7100400,
             "ratio": null
         }
     }

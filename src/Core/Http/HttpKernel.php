@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Core\Http;
 
+use Closure;
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\NotAMiddlewareException;
+use KaririCode\Framework\Exception\NotARequestHandlerException;
+use KaririCode\Framework\Exception\ServiceUnresolvableException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -78,9 +82,9 @@ final readonly class HttpKernel implements RequestHandlerInterface
      */
     public static function fromContainer(BindableContainer $container, string $handler, array $middleware = []): self
     {
-        $resolved = self::handler($handler, self::service(container: $container, role: 'request handler', id: $handler));
+        $resolved = self::handler($handler, self::service(container: $container, id: $handler, unresolvable: ServiceUnresolvableException::requestHandler(...)));
         $layers = array_map(
-            static fn(string $id): MiddlewareInterface => self::middleware($id, self::service(container: $container, role: 'middleware', id: $id)),
+            static fn(string $id): MiddlewareInterface => self::middleware($id, self::service(container: $container, id: $id, unresolvable: ServiceUnresolvableException::middleware(...))),
             $middleware,
         );
 
@@ -113,21 +117,26 @@ final readonly class HttpKernel implements RequestHandlerInterface
     /** @throws ConfigurationException 9320 */
     private static function handler(string $id, mixed $service): RequestHandlerInterface
     {
-        return $service instanceof RequestHandlerInterface ? $service : throw ConfigurationException::notARequestHandler($id, get_debug_type($service));
+        return $service instanceof RequestHandlerInterface ? $service : throw NotARequestHandlerException::resolvedTo($id, get_debug_type($service));
     }
 
     /** @throws ConfigurationException 9321 */
     private static function middleware(string $id, mixed $service): MiddlewareInterface
     {
-        return $service instanceof MiddlewareInterface ? $service : throw ConfigurationException::notAMiddleware($id, get_debug_type($service));
+        return $service instanceof MiddlewareInterface ? $service : throw NotAMiddlewareException::resolvedTo($id, get_debug_type($service));
     }
 
-    private static function service(BindableContainer $container, string $role, string $id): mixed
+    /**
+     * @param Closure(string, \Throwable): ServiceUnresolvableException $unresolvable the rule of the service's role
+     *
+     * @throws ServiceUnresolvableException 9322
+     */
+    private static function service(BindableContainer $container, string $id, Closure $unresolvable): mixed
     {
         try {
             return $container->get($id);
         } catch (\Throwable $error) {
-            throw ConfigurationException::serviceUnresolvable(role: $role, id: $id, previous: $error);
+            throw $unresolvable($id, $error);
         }
     }
 }

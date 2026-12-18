@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 The kernel of the KaririCode Framework: runs the ARFA 1.3 Core, keeps business logic independent of the protocol (HTTP, gRPC, GraphQL, WebSocket, SSE, CLI) and boots the providers of the ecosystem's components in two phases.
 
@@ -207,8 +208,8 @@ final class AppServiceProvider implements ServiceProvider
 }
 ```
 
-`$container->get()` inside `register()` throws `ProviderException` 9312,
-whose previous exception is `ConfigurationException` 9311: the service
+`$container->get()` inside `register()` throws `RegistrationFailedException`
+9312, whose previous exception is `ResolvedWhileRegisteringException` 9311: the service
 would be built from whichever bindings happened to exist. A factory, like
 the resolver above, runs after the boot and may resolve anything. A
 provider that throws stops the boot (9312 while registering, 9313 while
@@ -420,43 +421,88 @@ try {
 
 ## Errors
 
-| Code | Exception | When |
-|---|---|---|
-| 9300 | ConfigurationException | the base path is not an absolute path to a readable directory |
-| 9301, 9302 | ConfigurationException | a provider entry is not a provider, or a provider class is listed twice |
-| 9303 | ConfigurationException | APP_ENV names no environment |
-| 9304 | ConfigurationException | a path leaves the base path |
-| 9310 | ConfigurationException | the container has booted an application already, or a boot on it failed |
-| 9311 | ConfigurationException | a service was resolved while providers registered |
-| 9312, 9313 | ProviderException | a provider threw while registering or booting |
-| 9320–9322 | ConfigurationException | the kernel's handler or middleware is of the wrong kind or cannot be resolved |
-| 9330, 9331 | FlowConfigurationException | state metadata that is not a map of scalars; a bounded retention below one |
-| 9332 | FlowException | the state's data does not serialize, so it has no hash |
-| 9340–9342, 9345 | FlowConfigurationException | a stage name outside the alphabet, a stage listed twice, an error handler for the wrong strategy, a skipped stage the pipeline does not have |
-| 9343, 9344 | FlowException | a stage failed and the strategy halted (the state is in the exception); a stage returned no state |
-| 9350 | FlowException | the validation phase returned something other than a list of PreparationError or a consistent kariricode/contract ValidationResult |
-| 9360, 9361 | FlowConfigurationException | a malformed threshold rule; more than 32 rules |
+Each code of block 9300–9399 (prefix FW) has its own final class, built only
+by its named constructors, one per rule
+([ADR-019](docs/adr/ADR-019-one-class-per-failure.md)). The interfaces
+`ConfigurationException`, `ProviderException`, `FlowConfigurationException`
+and `FlowException` take the failures of their codes.
+
+| Code | Exception | Interface | Family | Named constructors | When |
+|---|---|---|---|---|---|
+| 9300 | `InvalidBasePathException` | `ConfigurationException` | Configuration | `notAReadableDirectory()` | the base path is not an absolute path to a readable directory |
+| 9301 | `NotAProviderException` | `ConfigurationException` | Configuration | `atPosition()` | a provider entry is not a provider |
+| 9302 | `DuplicateProviderException` | `ConfigurationException` | Configuration | `listedTwice()` | a provider class is listed twice |
+| 9303 | `InvalidEnvironmentException` | `ConfigurationException` | Configuration | `fromVariable()` | APP_ENV names no environment |
+| 9304 | `InvalidPathException` | `ConfigurationException` | Configuration | `outsideBase()` | a path leaves the base path |
+| 9310 | `AlreadyBootedException` | `ConfigurationException` | Configuration | `onThisContainer()` | the container has booted an application already, or a boot on it failed |
+| 9311 | `ResolvedWhileRegisteringException` | `ConfigurationException` | Configuration | `service()` | a service was resolved while providers registered |
+| 9312 | `RegistrationFailedException` | `ProviderException` | ContainerFailure | `inProvider()` | a provider threw while registering |
+| 9313 | `BootFailedException` | `ProviderException` | ContainerFailure | `inProvider()` | a provider threw while booting |
+| 9320 | `NotARequestHandlerException` | `ConfigurationException` | Configuration | `resolvedTo()` | the kernel's handler is of the wrong kind |
+| 9321 | `NotAMiddlewareException` | `ConfigurationException` | Configuration | `resolvedTo()` | a middleware of the kernel is of the wrong kind |
+| 9322 | `ServiceUnresolvableException` | `ConfigurationException` | Configuration | `requestHandler()`, `middleware()` | the container cannot resolve the kernel's handler or a middleware |
+| 9330 | `InvalidMetadataException` | `FlowConfigurationException` | Configuration | `entry()` | state metadata that is not a map of scalars |
+| 9331 | `InvalidRetentionException` | `FlowConfigurationException` | Configuration | `belowOne()` | a bounded retention below one |
+| 9332 | `UnhashableDataException` | `FlowException` | Configuration | `forState()` | the state's data does not serialize, so it has no hash |
+| 9340 | `InvalidStageNameException` | `FlowConfigurationException` | Configuration | `malformed()` | a stage name outside the alphabet |
+| 9341 | `DuplicateStageException` | `FlowConfigurationException` | Configuration | `listedTwice()` | a stage listed twice |
+| 9342 | `ErrorHandlerMismatchException` | `FlowConfigurationException` | Configuration | `customWithoutHandler()`, `handlerWithoutCustom()` | an error handler for the wrong strategy, or none for Custom |
+| 9343 | `StageFailedException` | `FlowException` | Runtime | `halted()` | a stage failed and the strategy halted (the state is in `$state`) |
+| 9344 | `NotAStateException` | `FlowException` | Configuration | `returnedBy()` | a stage returned no state |
+| 9345 | `UnknownStageException` | `FlowConfigurationException` | Configuration | `toSkip()` | a skipped stage the pipeline does not have |
+| 9350 | `NotAPreparationErrorException` | `FlowException` | Configuration | `returned()`, `listHolding()`, `invalidWithoutErrors()` | the validation phase returned something other than a list of PreparationError or a consistent kariricode/contract ValidationResult |
+| 9360 | `InvalidRuleException` | `FlowConfigurationException` | Configuration | `unknownMetric()`, `notFinite()`, `notAThresholdRule()` | a malformed threshold rule, or an entry that is no rule |
+| 9361 | `TooManyRulesException` | `FlowConfigurationException` | Configuration | `above()` | more than 32 rules |
 
 Every exception implements `FrameworkException` and carries a
-`FrameworkCode` in `$errorCode`; messages name variables, classes and
-service ids, never rejected values, paths or nested messages.
+`FrameworkCode` in `$errorCode`; messages name variables, classes, stages and
+service ids, never rejected values, paths or nested messages. What a failure
+names is typed data: `$provider`, `$id`, `$type`, `$stage`, `$state`,
+`$limit`.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | FW 9300–9399 |
 
 ## Compatibility
 
-The 37 public types tagged `@api` are covered, the kernel's 8 and the ARFA core's 29 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 62 public types tagged `@api` are covered, the kernel's and the exceptions' 33 and the ARFA core's 29 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
+
+### From 5.x
+
+6.0.0 gives each failure its own final class (ADR-019). The codes keep their
+values.
+
+| 5.x | 6.0 |
+|---|---|
+| `ConfigurationException::invalidBasePath()`, `notAProvider()`, `duplicateProvider()`, `invalidEnvironment()`, `invalidPath()` | `InvalidBasePathException::notAReadableDirectory()`, `NotAProviderException::atPosition()`, `DuplicateProviderException::listedTwice()`, `InvalidEnvironmentException::fromVariable()`, `InvalidPathException::outsideBase()` |
+| `ConfigurationException::alreadyBooted()`, `resolvedWhileRegistering()` | `AlreadyBootedException::onThisContainer()`, `ResolvedWhileRegisteringException::service()` |
+| `ConfigurationException::notARequestHandler()`, `notAMiddleware()` | `NotARequestHandlerException::resolvedTo()`, `NotAMiddlewareException::resolvedTo()` |
+| `ConfigurationException::serviceUnresolvable($role, $id, $previous)` | `ServiceUnresolvableException::requestHandler($id, $previous)`, `middleware($id, $previous)` |
+| `ProviderException::registrationFailed()`, `bootFailed()` | `RegistrationFailedException::inProvider()`, `BootFailedException::inProvider()` |
+| `FlowConfigurationException::invalidMetadata()`, `invalidRetention()`, `invalidStageName()`, `duplicateStage()`, `unknownStage()` | `InvalidMetadataException::entry()`, `InvalidRetentionException::belowOne()`, `InvalidStageNameException::malformed()`, `DuplicateStageException::listedTwice()`, `UnknownStageException::toSkip()` |
+| `FlowConfigurationException::errorHandlerMismatch()` | `ErrorHandlerMismatchException::customWithoutHandler()`, `handlerWithoutCustom()` |
+| `FlowConfigurationException::invalidRule()`, `tooManyRules()` | `InvalidRuleException::unknownMetric()`, `notFinite()`, `notAThresholdRule()`, `TooManyRulesException::above()` |
+| `FlowException::unhashableData()`, `stageFailed()`, `notAState()` | `UnhashableDataException::forState()`, `StageFailedException::halted()`, `NotAStateException::returnedBy()` |
+| `FlowException::notAPreparationError($found)` | `NotAPreparationErrorException::returned()`, `listHolding()`, `invalidWithoutErrors()` |
+
+- The four 5.x classes are interfaces now, so a `catch` of them keeps
+  working; `FlowException::$state` is `StageFailedException::$state`.
+- 9332, 9344 and 9350 are Configuration failures, no longer Runtime ones
+  (E-076): only the code of the application can fix them. A `catch` of
+  `KaririCode\Contract\Exception\Runtime` no longer takes them.
+- The tests and the guides run against kariricode/http 6.0.
+
+### From 4.x
 
 The bridges, the framework's own providers, the bootstrapper chain, the
 console kernel, `AbstractDpo`, the buses, `AggregateRoot`, the `app()`
@@ -468,7 +514,7 @@ the defects each one fixes.
 
 ## Development
 
-The quality gates run through KaririCode Devkit (`kcode` 1.8.0), with the
+The quality gates run through KaririCode Devkit (`kcode` 1.9.0), with the
 configs committed at the root; there is no QA tool in `require-dev` (only
 kariricode/http, which the suites build messages with, and
 kariricode/dependency-injection, the container the guides' examples boot,
@@ -488,9 +534,9 @@ composer perf-cachegrind  # its instructions against the baseline, where Valgrin
 |---|---|
 | Tests | unit, integration and conformance suites, in memory |
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
-| Mutation testing | MSI recorded in [QD-V460](docs/quality/QD-V460-COMPLIANCE.md) |
+| Mutation testing | MSI recorded in [QD-V480](docs/quality/QD-V480-COMPLIANCE.md) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
-| Performance | `kcode perf:audit` (Spec 4.6 §13.3); the instructions of the ARFA core against [a baseline](tools/quality/devkit-instructions.json) (§13.4) |
+| Performance | `kcode perf:audit` (§13.3); the instructions of the ARFA core and of the HTTP kernel, in the `opcache` and `jit` modes, against [a baseline](tools/quality/devkit-instructions.json) (§13.4, [ADR-020](docs/adr/ADR-020-the-kernel-lane.md)) |
 | End to end | booted with kariricode/dependency-injection and the tenancy, runtime and circuit-breaker providers, served over HTTP by kariricode/runtime (QD-V433 §2) |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
@@ -510,8 +556,9 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
   state, retention, error strategies, the DPO gateway and adaptive rules
 - [Serve a flow on any protocol](docs/how-to/serve-a-flow-on-any-protocol.md):
   `FlowEdge` for the command line, gRPC and GraphQL, and the export of each run
-- [Architecture decision records](docs/adr) (17)
-- [QD-V460-COMPLIANCE: kariricode/framework](docs/quality/QD-V460-COMPLIANCE.md)
+- [Architecture decision records](docs/adr) (20)
+- [QD-V480-COMPLIANCE: kariricode/framework](docs/quality/QD-V480-COMPLIANCE.md)
+- [QD-V460-COMPLIANCE: kariricode/framework 5.0.0](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/framework 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)
 
 ## Security

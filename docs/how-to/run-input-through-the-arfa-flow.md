@@ -119,7 +119,7 @@ use KaririCode\Framework\Core\Pipeline\Stage;
 use KaririCode\Framework\Core\Pipeline\StageOutcome;
 use KaririCode\Framework\Core\Pipeline\StatePipeline;
 use KaririCode\Framework\Core\State\PayloadState;
-use KaririCode\Framework\Exception\FlowException;
+use KaririCode\Framework\Exception\StageFailedException;
 
 $stages = [
     Stage::data('total', static fn(array $order): array => [...$order, 'total' => array_sum($order['items'])]),
@@ -131,7 +131,7 @@ $order = PayloadState::create(data: ['items' => [10, 20]]);
 try {
     (new StatePipeline($stages))->run($order);                  // FailFast is the default
     assert(false, 'FailFast stops at the first failure');
-} catch (FlowException $error) {
+} catch (StageFailedException $error) {
     assert($error->getCode() === 9343);
     assert($error->state?->errors[0]->stage === 'fraud-check');   // the state at the failure, with the error
 }

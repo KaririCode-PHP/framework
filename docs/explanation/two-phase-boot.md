@@ -51,7 +51,7 @@ not enforce it either.
 
 Here, `register()` receives a `RegistrationContainer`, which passes `bind()`,
 `instance()` and `has()` to the real container and refuses `get()` with
-ConfigurationException 9311 until every provider has registered. A provider
+ResolvedWhileRegisteringException 9311 until every provider has registered. A provider
 that breaks the rule fails on every run, in development, with the name of the
 service it resolved, instead of working by luck in one order and failing in
 another. Once the registration window closes, the same object passes `get()`
@@ -59,8 +59,8 @@ through, so a factory that kept it works afterwards.
 
 ## Failures stop the boot
 
-A provider that throws stops the boot: ProviderException 9312 while
-registering, 9313 while booting, with the provider's exception kept as the
+A provider that throws stops the boot: RegistrationFailedException 9312 while
+registering, BootFailedException 9313 while booting, with the provider's exception kept as the
 previous one, and no later provider runs. The application does not start half
 configured, without the services of the provider that failed.
 

@@ -140,9 +140,11 @@ use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\DependencyInjection\Core\Container;
 use KaririCode\Framework\Core\Application\Application;
 use KaririCode\Framework\Enum\Environment;
-use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\BootFailedException;
+use KaririCode\Framework\Exception\DuplicateProviderException;
 use KaririCode\Framework\Exception\FrameworkCode;
-use KaririCode\Framework\Exception\ProviderException;
+use KaririCode\Framework\Exception\RegistrationFailedException;
+use KaririCode\Framework\Exception\ResolvedWhileRegisteringException;
 
 final class EagerProvider implements ServiceProvider
 {
@@ -176,18 +178,18 @@ $bootWith = static function (ServiceProvider ...$providers): ?Throwable {
 
 $eager = $bootWith(new EagerProvider());
 
-assert($eager instanceof ProviderException && $eager->errorCode === FrameworkCode::RegistrationFailed);   // 9312
-assert($eager->getPrevious() instanceof ConfigurationException && $eager->getPrevious()->getCode() === 9311);
+assert($eager instanceof RegistrationFailedException && $eager->errorCode === FrameworkCode::RegistrationFailed);   // 9312
+assert($eager->getPrevious() instanceof ResolvedWhileRegisteringException && $eager->getPrevious()->getCode() === 9311);
 assert($eager->getMessage() === '[FW_9312] The provider "EagerProvider" failed while registering; no provider was booted.');
 
 $failing = $bootWith(new FailingProvider());
 
-assert($failing instanceof ProviderException && $failing->getCode() === 9313);
+assert($failing instanceof BootFailedException && $failing->getCode() === 9313);
 assert($failing->getPrevious()?->getMessage() === 'SMTP host unreachable');
 
 $twice = $bootWith(new FailingProvider(), new FailingProvider());
 
-assert($twice instanceof ConfigurationException && $twice->getCode() === 9302);   // listed twice
+assert($twice instanceof DuplicateProviderException && $twice->getCode() === 9302);   // listed twice
 ```
 
 | Code | When |

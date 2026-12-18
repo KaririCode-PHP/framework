@@ -6,14 +6,16 @@ declare(strict_types=1);
 // with the configs committed at the root (ADR-011). Versions are exact,
 // so every run uses the toolchain the gates were last verified with (§32).
 return [
-    // Spec 4.6 §13.4: docs/explanation/the-cost-of-the-arfa-core.md rests on
-    // this workload; kcode perf:cachegrind gates its instructions against the
-    // baseline.
+    // §13.4: docs/explanation/the-cost-of-the-arfa-core.md rests on the
+    // arfa-core workload; the kernel serves every request an application
+    // serves (E-078), so framework-kernel keeps the work it adds to each
+    // (ADR-020). kcode perf:cachegrind gates both against the baseline.
     'performance' => [
         'benchmarks' => [
             'arfa-core' => ['script' => 'tools/quality/devkit-instructions.php'],
+            'framework-kernel' => ['script' => 'tools/quality/lane-kernel.php'],
         ],
-        'modes' => ['opcache'],
+        'modes' => ['opcache', 'jit'],
         'tolerance' => 0.01,
         'instruction_baseline' => 'tools/quality/devkit-instructions.json',
     ],

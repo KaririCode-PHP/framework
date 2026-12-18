@@ -7,8 +7,15 @@ namespace KaririCode\Framework\Core\Application;
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\Framework\Enum\Environment;
+use KaririCode\Framework\Exception\AlreadyBootedException;
+use KaririCode\Framework\Exception\BootFailedException;
 use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\DuplicateProviderException;
+use KaririCode\Framework\Exception\InvalidBasePathException;
+use KaririCode\Framework\Exception\InvalidPathException;
+use KaririCode\Framework\Exception\NotAProviderException;
 use KaririCode\Framework\Exception\ProviderException;
+use KaririCode\Framework\Exception\RegistrationFailedException;
 
 // ── Application ──────────────────────────────────────────────────────
 // The composition root: a base path, an environment, a container and
@@ -86,7 +93,7 @@ final readonly class Application
     public function boot(): BootReport
     {
         if ($this->container->has(self::class)) {
-            throw ConfigurationException::alreadyBooted();
+            throw AlreadyBootedException::onThisContainer();
         }
 
         $started = microtime(true);
@@ -117,7 +124,7 @@ final readonly class Application
         }
 
         if (!self::staysInside($relative)) {
-            throw ConfigurationException::invalidPath();
+            throw InvalidPathException::outsideBase();
         }
 
         return $this->basePath . DIRECTORY_SEPARATOR . $relative;
@@ -133,7 +140,7 @@ final readonly class Application
             try {
                 $provider->register($registration);
             } catch (\Throwable $error) {
-                throw ProviderException::registrationFailed($provider::class, $error);
+                throw RegistrationFailedException::inProvider($provider::class, $error);
             }
         }
 
@@ -146,7 +153,7 @@ final readonly class Application
             try {
                 $provider->boot();
             } catch (\Throwable $error) {
-                throw ProviderException::bootFailed($provider::class, $error);
+                throw BootFailedException::inProvider($provider::class, $error);
             }
         }
     }
@@ -159,7 +166,7 @@ final readonly class Application
         $real = $absolute && !str_contains($path, "\0") ? realpath($path) : false;
 
         if ($real === false || !is_dir($real) || !is_readable($real)) {
-            throw ConfigurationException::invalidBasePath();
+            throw InvalidBasePathException::notAReadableDirectory();
         }
 
         return $real;
@@ -176,11 +183,11 @@ final readonly class Application
 
         foreach (array_values($providers) as $position => $provider) {
             if (!$provider instanceof ServiceProvider) {
-                throw ConfigurationException::notAProvider($position + 1, get_debug_type($provider));
+                throw NotAProviderException::atPosition($position + 1, get_debug_type($provider));
             }
 
             if (isset($listed[$provider::class])) {
-                throw ConfigurationException::duplicateProvider($provider::class);
+                throw DuplicateProviderException::listedTwice($provider::class);
             }
 
             $listed[$provider::class] = $provider;

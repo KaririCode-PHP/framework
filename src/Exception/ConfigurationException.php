@@ -4,110 +4,41 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Exception;
 
-use KaririCode\Exception\ConfigurationException as ConfigurationBase;
-use Throwable;
-
 // ── Exception: ConfigurationException ────────────────────────────────
-// The application is set up wrong: found while it is built or booted.
+// The application or its kernel set up wrong (codes 9300–9311, 9320–9322).
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Raised for a setup the kernel refuses rather than guesses at: a base
- * path that is not a readable directory, a provider that is not one or
- * is listed twice, an environment name it does not know, a path that
- * leaves the base path, a second boot, a service resolved while
- * providers still register, and a kernel service that is missing or of
- * the wrong kind. Messages name variables, classes and service ids;
- * rejected values, paths included, stay out of them (Spec V4.3.3 E-047).
+ * The application or its HTTP kernel set up wrong: the base path, the
+ * providers, the environment, a path, a second boot, a service resolved
+ * while registering, a kernel service of the wrong type or that the
+ * container cannot resolve.
  *
- * Preconditions: built only through the named constructors.
+ * Implemented by the final failures AlreadyBootedException (FW_9310),
+ * DuplicateProviderException (FW_9302), InvalidBasePathException
+ * (FW_9300), InvalidEnvironmentException (FW_9303), InvalidPathException
+ * (FW_9304), NotAMiddlewareException (FW_9321), NotAProviderException
+ * (FW_9301), NotARequestHandlerException (FW_9320),
+ * ResolvedWhileRegisteringException (FW_9311),
+ * ServiceUnresolvableException (FW_9322). Since 6.0.0 it is an interface:
+ * each failure is its own final class (ADR-019), and a catch of this name
+ * keeps working.
  *
- * Thread-safety: an exception, created per failure.
+ * Preconditions: implemented only by the final exceptions of this
+ * namespace.
+ *
+ * Thread-safety: an interface.
  *
  * Side effects: none.
  *
  * Example:
  *
- *     Environment::fromResolver($resolver); // APP_ENV=prod: [FW_9303]
+ *     try { $application = Application::boot(basePath: $base, providers: $providers); } catch (ConfigurationException $e) { exit(78); }
  *
- * References: ADR-008; ADR-012; Spec V4.3.3 §8.4, E-047.
+ * References: KaririCode Specification 4.8.1 §8.4; ADR-012, ADR-019.
+ *
+ * @see https://github.com/KaririCode-PHP/exception
  *
  * @api
  */
-final class ConfigurationException extends ConfigurationBase implements FrameworkException
-{
-    public static function invalidBasePath(): self
-    {
-        return new self(FrameworkCode::InvalidBasePath, 'The base path must be an absolute path to a readable directory.');
-    }
-
-    public static function notAProvider(int $position, string $type): self
-    {
-        return new self(
-            FrameworkCode::NotAProvider,
-            "Provider #{$position} is {$type}, not a KaririCode\\Contract\\DI\\ServiceProvider.",
-        );
-    }
-
-    public static function duplicateProvider(string $provider): self
-    {
-        return new self(
-            FrameworkCode::DuplicateProvider,
-            'The provider ' . self::quote($provider) . ' is listed twice; each provider registers and boots once.',
-        );
-    }
-
-    public static function invalidEnvironment(string $variable): self
-    {
-        return new self(
-            FrameworkCode::InvalidEnvironment,
-            'The environment variable ' . self::quote($variable) . ' must be local, testing, staging or production.',
-        );
-    }
-
-    public static function invalidPath(): self
-    {
-        return new self(FrameworkCode::InvalidPath, 'A path inside the application is relative to the base path and has no ".." segment.');
-    }
-
-    public static function alreadyBooted(): self
-    {
-        return new self(
-            FrameworkCode::AlreadyBooted,
-            'The application has already booted on this container, or a boot on it failed; boot again on a new container.',
-        );
-    }
-
-    public static function resolvedWhileRegistering(string $id): self
-    {
-        return new self(
-            FrameworkCode::ResolvedWhileRegistering,
-            self::quote($id) . ' was resolved while providers were registering; resolve services in boot() or later.',
-        );
-    }
-
-    public static function notARequestHandler(string $id, string $type): self
-    {
-        return new self(
-            FrameworkCode::NotARequestHandler,
-            'The request handler ' . self::quote($id) . " is {$type}, not a PSR-15 RequestHandlerInterface.",
-        );
-    }
-
-    public static function notAMiddleware(string $id, string $type): self
-    {
-        return new self(
-            FrameworkCode::NotAMiddleware,
-            'The middleware ' . self::quote($id) . " is {$type}, not a PSR-15 MiddlewareInterface.",
-        );
-    }
-
-    public static function serviceUnresolvable(string $role, string $id, Throwable $previous): self
-    {
-        return new self(
-            errorCode: FrameworkCode::ServiceUnresolvable,
-            message: "The {$role} " . self::quote($id) . ' could not be resolved from the container.',
-            previous: $previous,
-        );
-    }
-}
+interface ConfigurationException extends FrameworkException {}

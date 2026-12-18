@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Core\Pipeline;
 
 use Closure;
-use KaririCode\Framework\Exception\FlowConfigurationException;
-use KaririCode\Framework\Exception\FlowException;
 use KaririCode\Framework\Core\State\PayloadState;
 use KaririCode\Framework\Core\State\ProcessingError;
+use KaririCode\Framework\Exception\DuplicateStageException;
+use KaririCode\Framework\Exception\ErrorHandlerMismatchException;
+use KaririCode\Framework\Exception\FlowConfigurationException;
+use KaririCode\Framework\Exception\FlowException;
+use KaririCode\Framework\Exception\NotAStateException;
+use KaririCode\Framework\Exception\StageFailedException;
+use KaririCode\Framework\Exception\UnknownStageException;
 
 // ── Pipeline: StatePipeline ──────────────────────────────────────────
 // ARFA's synchronous pipeline: stages in order over immutable state,
@@ -133,7 +138,7 @@ final readonly class StatePipeline
         return match (($this->decide)($failure)) {
             ErrorAction::Continue => $state->withError($failure),
             ErrorAction::Skip => $state,
-            ErrorAction::Halt => throw FlowException::stageFailed(stage: $stage, state: $state->withError($failure), previous: $error),
+            ErrorAction::Halt => throw StageFailedException::halted(stage: $stage, state: $state->withError($failure), previous: $error),
         };
     }
 
@@ -153,7 +158,7 @@ final readonly class StatePipeline
         $started = self::now();
 
         try {
-            /** @var mixed $next what the stage returned, checked below */
+            /** @var mixed $next what the stage returned, checked below; Psalm reports a mixed assignment that no @var declares (E-077). */
             $next = ($stage->step)($state);
         } catch (\Exception $error) {
             $recovered = $this->recover(stage: $stage->name, state: $state, error: $error);
@@ -162,7 +167,7 @@ final readonly class StatePipeline
         }
 
         if (!$next instanceof PayloadState) {
-            throw FlowException::notAState($stage->name, get_debug_type($next));
+            throw NotAStateException::returnedBy($stage->name, get_debug_type($next));
         }
 
         return [$next, new StageRun(stage: $stage->name, outcome: StageOutcome::Succeeded, durationNs: self::now() - $started)];
@@ -183,7 +188,7 @@ final readonly class StatePipeline
 
         foreach ($stages as $stage) {
             if (isset($names[$stage->name])) {
-                throw FlowConfigurationException::duplicateStage($stage->name);
+                throw DuplicateStageException::listedTwice($stage->name);
             }
 
             $names[$stage->name] = true;
@@ -202,9 +207,9 @@ final readonly class StatePipeline
     private static function decision(ErrorStrategy $strategy, ?Closure $handler): Closure
     {
         return match ($strategy) {
-            ErrorStrategy::FailFast => $handler === null ? static fn(): ErrorAction => ErrorAction::Halt : throw FlowConfigurationException::errorHandlerMismatch(),
-            ErrorStrategy::Accumulate => $handler === null ? static fn(): ErrorAction => ErrorAction::Continue : throw FlowConfigurationException::errorHandlerMismatch(),
-            ErrorStrategy::Custom => $handler ?? throw FlowConfigurationException::errorHandlerMismatch(),
+            ErrorStrategy::FailFast => $handler === null ? static fn(): ErrorAction => ErrorAction::Halt : throw ErrorHandlerMismatchException::handlerWithoutCustom(),
+            ErrorStrategy::Accumulate => $handler === null ? static fn(): ErrorAction => ErrorAction::Continue : throw ErrorHandlerMismatchException::handlerWithoutCustom(),
+            ErrorStrategy::Custom => $handler ?? throw ErrorHandlerMismatchException::customWithoutHandler(),
         };
     }
 
@@ -221,7 +226,7 @@ final readonly class StatePipeline
 
         foreach ($skipped as $name) {
             if (!in_array(needle: $name, haystack: $names, strict: true)) {
-                throw FlowConfigurationException::unknownStage($name);
+                throw UnknownStageException::toSkip($name);
             }
         }
 
