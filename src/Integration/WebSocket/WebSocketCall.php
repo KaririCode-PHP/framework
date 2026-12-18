@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Framework\Integration\WebSocket;
+
+use KaririCode\WebSocket\Contract\Connection;
+use KaririCode\WebSocket\Core\Message\Message;
+
+// ── Integration: WebSocketCall ───────────────────────────────────────
+// What a FlowMessageHandler hands its FlowEdge: one whole message.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * What FlowMessageHandler hands to its FlowEdge for one whole message of
+ * kariricode/websocket: the connection it came on, which the encoder
+ * answers on, and the message. The edge's decode closure reads the flow's
+ * input from the message (ADR-016, ADR-023).
+ *
+ * Preconditions: the server assembled the message from its frames.
+ *
+ * Thread-safety: immutable; one call per message, on the server's loop.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     decode: static fn(WebSocketCall $call): mixed => json_decode($call->message->payload, true, flags: JSON_THROW_ON_ERROR),
+ *
+ * References: ADR-016, ADR-023; RFC 6455 §6.2.
+ *
+ * @see https://github.com/KaririCode-PHP/websocket
+ *
+ * @api
+ */
+final readonly class WebSocketCall
+{
+    public function __construct(
+        public Connection $connection,
+        public Message $message,
+    ) {}
+}

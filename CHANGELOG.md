@@ -6,6 +6,52 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.3.0] - 2026-12-18
+
+The protocol edges that ADR-021 announced (ADR-023): a flow serves the
+methods of a kariricode/grpc service, a kariricode/graphql field or a
+kariricode/websocket endpoint, and a rejected run is the ecosystem's
+`Failure` on every protocol. Nothing breaks at run time.
+
+### Added
+
+- `FlowResult` implements kariricode/contract's `ValidationResult`, with
+  `$isValid` false for a rejected input, and `PreparationError` its
+  `ValidationError`: kariricode/exception's `Failure::invalid($result)` is
+  the failure of a rejected run, which kariricode/http, grpc, websocket and
+  sse encode with every field error.
+- `Integration\Grpc\FlowService`: a kariricode/grpc 6 `ServiceHandler` with
+  an edge per method; a method without one answers UNIMPLEMENTED.
+  `FlowService::reply()` answers OK with the message the application
+  encodes, or INVALID_ARGUMENT with a FieldViolation detail per error. An
+  encoder that answers no `GrpcResponse` is `NotAGrpcResponseException`
+  (9372, Configuration).
+- `Integration\GraphQL\FlowResolver` and `GraphQLCall`: a kariricode/graphql
+  6 `Resolver`. `FlowResolver::data()` returns the value the application
+  shapes, or throws `InputRejectedException` (9373, Validation), which is
+  kariricode/graphql's `ClientSafe`: the field is null and its error shows
+  a fixed message and, as extensions, the category, the reason `FW_9373`
+  and every error.
+- `Integration\WebSocket\FlowMessageHandler` and `WebSocketCall`: a
+  kariricode/websocket 6 `MessageHandler` that runs the edge for each
+  message. `FlowMessageHandler::reply()` sends the application's answer, or
+  the failure message with every error.
+- composer.json: kariricode/grpc, graphql and websocket in `suggest`, in
+  `require-dev` (`^6.0`) and in `conflict` (`<6.0 || >=7.0`).
+- The lane `framework-integration` also counts 100 gRPC calls and 100
+  WebSocket messages per pass.
+- ADR-023; the guide "Serve a flow on any protocol" serves a gRPC method
+  and a GraphQL field through the adapters, and answers a rejection on HTTP
+  and SSE.
+
+### Changed
+
+- The package requires kariricode/exception `^2.1`, the release with
+  `Failure`.
+- The instruction baseline is measured again for every lane: the three
+  packages the suites now install move the lanes the code did not change,
+  as in 6.2.0.
+
 ## [6.2.0] - 2026-12-18
 
 The first adapters of the `Integration` namespace that ADR-021 announced

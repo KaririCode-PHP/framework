@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9258084cd42d682bcc029e25d7e0c952",
+    "content-hash": "90f3f6c2470a042a3c37794f4aee3ba2",
     "packages": [
         {
             "name": "kariricode/contract",
@@ -588,6 +588,156 @@
             "time": "2026-12-17T21:52:07+00:00"
         },
         {
+            "name": "kariricode/graphql",
+            "version": "v6.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/graphql.git",
+                "reference": "9f94407fccb918427e87a8864dc473f5f47eb71d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/graphql/zipball/9f94407fccb918427e87a8864dc473f5f47eb71d",
+                "reference": "9f94407fccb918427e87a8864dc473f5f47eb71d",
+                "shasum": ""
+            },
+            "require": {
+                "kariricode/exception": "^2.1",
+                "kariricode/router": "^6.0",
+                "php": "^8.4",
+                "psr/http-message": "^2.0"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 2,
+                        "version": "5.0"
+                    },
+                    "spec": "4.8.1",
+                    "error-code-range": "GQL 2600–2699"
+                },
+                "branch-alias": {
+                    "dev-main": "6.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\GraphQL\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org",
+                    "homepage": "https://kariricode.org",
+                    "role": "Lead Architect"
+                }
+            ],
+            "description": "GraphQL execution for PHP 8.4 over a typed operation model: schema validation, request validation with depth and size limits, variable and argument coercion, null propagation, deferred values with DataLoader batching, masked resolver errors, and a request normalizer for kariricode/router.",
+            "homepage": "https://github.com/KaririCode-PHP/graphql",
+            "keywords": [
+                "KaririCode",
+                "api",
+                "dataLoader",
+                "executor",
+                "graphql",
+                "router",
+                "schema"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/graphql/issues",
+                "security": "https://github.com/KaririCode-PHP/graphql/security/policy",
+                "source": "https://github.com/KaririCode-PHP/graphql"
+            },
+            "time": "2026-12-18T07:15:02+00:00"
+        },
+        {
+            "name": "kariricode/grpc",
+            "version": "v6.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/grpc.git",
+                "reference": "08e9a3d232f9eaa5adc4700118cc1483b5eda571"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/grpc/zipball/08e9a3d232f9eaa5adc4700118cc1483b5eda571",
+                "reference": "08e9a3d232f9eaa5adc4700118cc1483b5eda571",
+                "shasum": ""
+            },
+            "require": {
+                "kariricode/contract": "^2.14.1",
+                "kariricode/exception": "^2.1",
+                "kariricode/http": "^6.0.1",
+                "kariricode/router": "^6.0.1",
+                "php": "^8.4",
+                "psr/clock": "^1.0"
+            },
+            "suggest": {
+                "ext-openssl": "Integration\\MutualTlsInterceptor reads the PEM a proxy forwards"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 1,
+                        "version": "5.0"
+                    },
+                    "spec": "4.8.1",
+                    "error-code-range": "GRPC 1900–1999"
+                },
+                "branch-alias": {
+                    "dev-main": "6.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\Grpc\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org",
+                    "homepage": "https://kariricode.org",
+                    "role": "Lead Architect"
+                }
+            ],
+            "description": "gRPC server layer for PHP 8.4: services, interceptors, deadlines, status mapping, length-prefixed message framing, client-certificate trust and kariricode/router integration.",
+            "homepage": "https://github.com/KaririCode-PHP/grpc",
+            "keywords": [
+                "KaririCode",
+                "gRPC",
+                "http2",
+                "interceptor",
+                "router",
+                "rpc"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/grpc/issues",
+                "security": "https://github.com/KaririCode-PHP/grpc/security/policy",
+                "source": "https://github.com/KaririCode-PHP/grpc"
+            },
+            "time": "2026-12-18T10:07:04+00:00"
+        },
+        {
             "name": "kariricode/http",
             "version": "v6.0.1",
             "source": {
@@ -940,6 +1090,81 @@
                 "source": "https://github.com/KaririCode-PHP/router"
             },
             "time": "2026-12-18T07:17:16+00:00"
+        },
+        {
+            "name": "kariricode/websocket",
+            "version": "v6.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/websocket.git",
+                "reference": "2354be06f3b469e1ad1b302cbbe6cc0f40371e00"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/websocket/zipball/2354be06f3b469e1ad1b302cbbe6cc0f40371e00",
+                "reference": "2354be06f3b469e1ad1b302cbbe6cc0f40371e00",
+                "shasum": ""
+            },
+            "require": {
+                "kariricode/exception": "^2.1",
+                "kariricode/http": "^6.0.1",
+                "kariricode/router": "^6.0.1",
+                "php": "^8.4"
+            },
+            "suggest": {
+                "ext-openssl": "Integration\\TlsContext for servers that terminate TLS (wss://) themselves"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 1,
+                        "version": "5.0"
+                    },
+                    "spec": "4.8.1",
+                    "error-code-range": "WS 1800–1899"
+                },
+                "branch-alias": {
+                    "dev-main": "6.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\WebSocket\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org",
+                    "homepage": "https://kariricode.org",
+                    "role": "Lead Architect"
+                }
+            ],
+            "description": "RFC 6455 WebSocket server for PHP 8.4: strict frame parsing and handshake, closing handshake, connection pool, and kariricode/router integration.",
+            "homepage": "https://github.com/KaririCode-PHP/websocket",
+            "keywords": [
+                "KaririCode",
+                "realtime",
+                "rfc6455",
+                "router",
+                "server",
+                "websocket"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/websocket/issues",
+                "security": "https://github.com/KaririCode-PHP/websocket/security/policy",
+                "source": "https://github.com/KaririCode-PHP/websocket"
+            },
+            "time": "2026-12-18T10:46:54+00:00"
         },
         {
             "name": "psr/container",

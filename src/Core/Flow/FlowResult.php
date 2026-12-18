@@ -6,6 +6,7 @@ namespace KaririCode\Framework\Core\Flow;
 
 use KaririCode\Framework\Core\Adaptive\AdaptationAction;
 use KaririCode\Framework\Core\Pipeline\PipelineRun;
+use KaririCode\Contract\Result\ValidationResult;
 use KaririCode\Framework\Core\Preparation\PreparationError;
 
 // ── Flow: FlowResult ─────────────────────────────────────────────────
@@ -22,6 +23,13 @@ use KaririCode\Framework\Core\Preparation\PreparationError;
  * rules reconfigured, so adaptation is carried forward as a value and
  * never as shared mutable state (ARFA 1.3 §3.4.2, Spec V4.3.3 §12).
  *
+ * Since 6.3.0 it is kariricode/contract's ValidationResult: `$isValid` is
+ * false for a rejected input, and `$errors` holds its PreparationErrors,
+ * which are the contract's ValidationErrors. kariricode/exception's
+ * Failure::invalid($result) turns a rejection into the failure every
+ * protocol package of the ecosystem encodes, from a problem details body
+ * to a gRPC status (Specification ADR-001, ADR-023).
+ *
  * Preconditions: built through rejected() or completed().
  *
  * Thread-safety: immutable.
@@ -35,13 +43,18 @@ use KaririCode\Framework\Core\Preparation\PreparationError;
  *         return $encoder->errors($result->errors);
  *     }
  *     $flow = $result->next; // the next input runs with any adaptation in force
+ *     $problem = $problems->encode(Failure::invalid($result)); // a rejection on any protocol
  *
- * References: ADR-015; ARFA 1.3 §3.3, §3.4.2, §3.5, §9.
+ * References: ADR-015, ADR-023; ARFA 1.3 §3.3, §3.4.2, §3.5, §9;
+ * KaririCode Specification ADR-001.
  *
  * @api
  */
-final readonly class FlowResult
+final readonly class FlowResult implements ValidationResult
 {
+    /** False for a rejected input, whose errors stopped it before the pipeline. */
+    public bool $isValid;
+
     /**
      * @param list<PreparationError> $errors
      * @param list<AdaptationAction> $actions
@@ -51,7 +64,9 @@ final readonly class FlowResult
         public array $errors,
         public array $actions,
         public Flow $next,
-    ) {}
+    ) {
+        $this->isValid = $run !== null;
+    }
 
     /** @param non-empty-list<PreparationError> $errors */
     public static function rejected(array $errors, Flow $next): self

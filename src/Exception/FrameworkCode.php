@@ -33,7 +33,7 @@ use KaririCode\Exception\ErrorCode;
  *
  *     $error->errorCode === FrameworkCode::AlreadyBooted; // [FW_9310]
  *
- * References: ADR-012; ADR-015 (9330–9369); ADR-022 (9370–9379);
+ * References: ADR-012; ADR-015 (9330–9369); ADR-022, ADR-023 (9370–9379);
  * kariricode/exception CODE-BLOCKS.md.
  *
  * @api
@@ -70,6 +70,8 @@ enum FrameworkCode: int implements ErrorCode
     case TooManyRules = 9361;
     case NotAnExitCode = 9370;
     case JobRejected = 9371;
+    case NotAGrpcResponse = 9372;
+    case InputRejected = 9373;
 
     #[\Override]
     public static function prefix(): string

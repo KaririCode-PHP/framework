@@ -83,13 +83,19 @@ clock, and finds nothing by class name (ADR-003).
   a gRPC call or a GraphQL operation, routed by the normalizers of
   kariricode/grpc, graphql, websocket, sse and console; both export each run
   through `observe` (ADR-016).
-- **The console, the queue and observability, adapted** (ADR-022):
-  `FlowCommand` serves a flow as a kariricode/console command,
-  `FlowJobHandler` as the handler of a kariricode/queue job, which goes to
-  the dead-letter queue at once when the flow rejects its input, and
-  `FlowTelemetry` and `BootTelemetry` export runs and boots through
-  kariricode/observability; each loads only where its package is
-  installed.
+- **The console, the queue, observability and the protocols, adapted**
+  (ADR-022, ADR-023): `FlowCommand` serves a flow as a kariricode/console
+  command, `FlowJobHandler` as the handler of a kariricode/queue job, which
+  goes to the dead-letter queue at once when the flow rejects its input,
+  `FlowService` as the methods of a kariricode/grpc service,
+  `FlowResolver` as a kariricode/graphql resolver and `FlowMessageHandler`
+  as a kariricode/websocket handler; `FlowTelemetry` and `BootTelemetry`
+  export runs and boots through kariricode/observability. Each loads only
+  where its package is installed.
+- **One rejection on every protocol** (ADR-023): `FlowResult` is
+  kariricode/contract's `ValidationResult`, so `Failure::invalid($result)`
+  is the failure kariricode/http, grpc, websocket and sse encode, with
+  every field error.
 - **Two-phase boot, enforced**: `register()` on every provider, then
   `boot()`; `get()` is refused while providers register, so the order of
   the list cannot matter (ADR-001).
@@ -120,7 +126,7 @@ clock, and finds nothing by class name (ADR-003).
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.16
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.1
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0, the clock of
   the ARFA core
 - [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0
@@ -139,8 +145,9 @@ Then a container and the components you use, for example
 `kariricode/dependency-injection`, `kariricode/runtime`,
 `kariricode/http`, `kariricode/configurator` (for an
 `EnvironmentResolver`) and `kariricode/error-handling` (the process-level
-net the runtime installs), and `kariricode/console`, `kariricode/queue` or
-`kariricode/observability` 6 for the adapters of [Integration](#integration).
+net the runtime installs), and `kariricode/console`, `kariricode/queue`,
+`kariricode/observability`, `kariricode/grpc`, `kariricode/graphql` or
+`kariricode/websocket` 6 for the adapters of [Integration](#integration).
 PHP 8.4 or later.
 
 ## Usage
@@ -495,6 +502,9 @@ installed, and comes with the encoder its protocol needs:
 | `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue 6 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371) |
 | `Integration\Observability\FlowTelemetry` | kariricode/observability 6 | the `observe` closure of a `FlowEdge` or a `FlowHandler`: `flow.runs`, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
 | `Integration\Observability\BootTelemetry` | kariricode/observability 6 | `framework.boot.duration_ms` and `framework.boot.providers` of a `BootReport` |
+| `Integration\Grpc\FlowService` | kariricode/grpc 6 | a service whose methods are edges of `GrpcRequest`; `FlowService::reply()` answers OK with your message, or INVALID_ARGUMENT with a FieldViolation per error; a method without an edge is UNIMPLEMENTED |
+| `Integration\GraphQL\FlowResolver`, `GraphQLCall` | kariricode/graphql 6 | a field's resolver; `FlowResolver::data()` returns your value, or reports a rejection as the field's error with every violation in its extensions (9373) |
+| `Integration\WebSocket\FlowMessageHandler`, `WebSocketCall` | kariricode/websocket 6 | each whole message through the edge; `FlowMessageHandler::reply()` sends your answer, or the failure message with every error |
 
 A flow becomes a console command in one expression:
 
@@ -556,12 +566,19 @@ assert($refused->exitCode === ExitCode::DataError && str_contains($output->fetch
 assert($metrics->collect()->counters['flow.runs{flow=orders.place,outcome=rejected}']->value() === 1.0);
 ```
 
+A rejected run is kariricode/contract's `ValidationResult`, so
+`Failure::invalid($result)` gives the failure each protocol package
+encodes, which is what the encoders above send; on HTTP,
+kariricode/http's `ProblemDetails::encode(Failure::invalid($result))`
+answers it as an RFC 9457 body, and on SSE `SseEvent::failure()` as an
+`error` event.
 [Serve a flow on any protocol](docs/how-to/serve-a-flow-on-any-protocol.md)
-also runs a flow as a queued job and exports its runs. A stage that throws
-reaches the console's `Application` or the queue unchanged, and their own
-policies decide the exit code or the retry. `FlowEdge` is generic over the
+also runs a flow as a queued job, a gRPC method, a GraphQL field and a
+WebSocket endpoint, and exports its runs. A stage that throws
+reaches the console's `Application`, the queue or the server unchanged,
+and their own policies decide the exit code, the retry or the status. `FlowEdge` is generic over the
 native request since 6.2.0, so PHPStan and Psalm check a decoder typed on
-`ConsoleCall` or `QueueDelivery`. composer.json keeps the majors the
+its request, such as `ConsoleCall` or `GrpcRequest`. composer.json keeps the majors the
 adapters were not tested on out with `conflict` (`<6.0 || >=7.0`).
 
 ## Paths
@@ -644,6 +661,8 @@ and `FlowException` take the failures of their codes.
 | 9361 | `TooManyRulesException` | `FlowConfigurationException` | Configuration | `above()` | more than 32 rules |
 | 9370 | `NotAnExitCodeException` | `ConfigurationException` | Configuration | `fromEncoder()` | the encoder of a `FlowCommand` answered something other than an `ExitCode` |
 | 9371 | `JobRejectedException` | — | Validation | `byFlow()` | the flow rejected the input of a queued job; `FlowJobHandler::settle()` throws it as the cause of the queue's `PermanentFailureException` |
+| 9372 | `NotAGrpcResponseException` | `ConfigurationException` | Configuration | `fromEncoder()` | the encoder of a method of a `FlowService` answered something other than a `GrpcResponse` |
+| 9373 | `InputRejectedException` | — | Validation | `byFlow()` | the flow rejected the arguments of a GraphQL field; kariricode/graphql's `ClientSafe`, so the response shows its errors |
 
 Every exception implements `FrameworkException` and carries a
 `FrameworkCode` in `$errorCode`; messages name variables, classes, stages and
@@ -664,9 +683,17 @@ This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 77 public types tagged `@api` are covered, the kernel's and the exceptions' 42, the ARFA core's 29 and the Integration adapters' 6 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 84 public types tagged `@api` are covered, the kernel's and the exceptions' 44, the ARFA core's 29 and the Integration adapters' 11 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
+
+### From 6.2
+
+6.3.0 adds the protocol adapters and breaks nothing at run time.
+`FlowResult` implements kariricode/contract's `ValidationResult`, with a
+new `$isValid` property, and `PreparationError` its `ValidationError`. The
+package requires kariricode/exception `^2.1`, and composer.json conflicts
+with kariricode/grpc, graphql and websocket below 6.0 and from 7.0 on.
 
 ### From 6.1
 
