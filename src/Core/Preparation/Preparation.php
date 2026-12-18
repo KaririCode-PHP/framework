@@ -9,6 +9,9 @@ use KaririCode\Contract\Result\SanitizationResult;
 use KaririCode\Contract\Result\TransformationResult;
 use KaririCode\Contract\Result\ValidationError;
 use KaririCode\Contract\Result\ValidationResult;
+use KaririCode\Contract\Sanitizer\Sanitizer;
+use KaririCode\Contract\Transformer\Transformer;
+use KaririCode\Contract\Validator\Validator;
 use KaririCode\Framework\Exception\FlowException;
 use KaririCode\Framework\Exception\NotAPreparationErrorException;
 
@@ -55,6 +58,9 @@ use KaririCode\Framework\Exception\NotAPreparationErrorException;
  *     );
  *     $result = $preparation->prepare($request->getParsedBody());
  *
+ * through() builds the gateway from the contract's Sanitizer, Validator
+ * and Transformer ports (ADR-021).
+ *
  * References: ADR-015; ARFA 1.3 §3.5, §5 (Algorithm 3), §12.1; Spec
  * V4.3.3 §5.1, §8.2; kariricode/contract ADR-010 (result contracts).
  *
@@ -74,6 +80,26 @@ final readonly class Preparation
         public Closure $transform,
         public Closure $construct,
     ) {}
+
+    /**
+     * The DPO gateway of the processor family, through the ports of
+     * kariricode/contract: kariricode/sanitizer's SanitizationProcessor,
+     * kariricode/validator's ValidationProcessor and kariricode/transformer's
+     * TransformationProcessor implement them, each with its rule map, and
+     * any other implementation plugs in the same way. Without a
+     * transformer, the clean input reaches the construct phase as it is.
+     *
+     * @param Closure $construct fn(mixed $ready): mixed, builds the DPO from the prepared input
+     */
+    public static function through(Sanitizer $sanitizer, Validator $validator, ?Transformer $transformer, Closure $construct): self
+    {
+        return new self(
+            sanitize: $sanitizer->sanitize(...),
+            validate: $validator->validate(...),
+            transform: $transformer === null ? static fn(mixed $clean): mixed => $clean : $transformer->transform(...),
+            construct: $construct,
+        );
+    }
 
     /** @throws FlowException 9350 when the validation phase returns anything but a list of PreparationError or a consistent ValidationResult */
     public function prepare(mixed $input): PreparationResult

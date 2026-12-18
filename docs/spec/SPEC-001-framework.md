@@ -1,7 +1,7 @@
 # SPEC-001: kariricode/framework
 
-- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, under the compatibility promise since 4.4.0 (ADR-015, ADR-016); §7.8 accepted in 5.0.0 (ADR-018); one class per failure in 6.0.0 (ADR-019); current release 6.0.0
-- **Date:** 2026-12-06; ARFA core 2026-12-12; asynchronous pipeline 2026-12-13
+- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, under the compatibility promise since 4.4.0 (ADR-015, ADR-016); §7.8 accepted in 5.0.0 (ADR-018); one class per failure in 6.0.0 (ADR-019); discovery, middleware slots and the ports gateway in 6.1.0 (ADR-021); current release 6.1.0
+- **Date:** 2026-12-06; ARFA core 2026-12-12; asynchronous pipeline 2026-12-13; ecosystem integration 2026-12-18
 - **Standards:** KaririCode Specification 4.8.1; ARFA 1.3 level 1 (Core);
   OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
@@ -25,9 +25,11 @@ state, the pipeline over it, the DPO gateway and the adaptive rules
 | `Core\Application\Application` | `create()` checks the base path and the providers; `boot()` runs every `register()`, then every `boot()`; `path()` |
 | `Core\Application\RegistrationContainer` (internal) | the container as providers see it while registering: `get()` refused |
 | `Core\Application\BootReport` | the environment, the providers in order, the duration |
+| `Core\Discovery\PackageManifest` | the providers installed packages and the application declare in composer.json, in dependency order; `cached()`, `providers()` (§3.4) |
 | `Enum\Environment` | local, testing, staging, production; `fromResolver()`, `isDebug()` |
 | `Core\Http\HttpKernel` | PSR-15 handler: the middleware pipeline, built once, in front of a request handler; `fromContainer()` |
 | `Core\Http\MiddlewareHandler` (internal) | one layer of the pipeline |
+| `Core\Http\MiddlewareSlot`, `MiddlewareStack` | the places of the pipeline in order, and the middleware ids by place (§5.1) |
 | `Core\Http\FlowHandler` | PSR-15 handler of one route: decode closure, `Flow::run()`, encode closure (§7.6) |
 | `Exception\*` | `FrameworkException` marker; the interfaces `ConfigurationException`, `ProviderException`, `FlowConfigurationException` and `FlowException`; one final exception per code (ADR-019); `FrameworkCode` |
 | `Core\State\PayloadState`, `StateTransition`, `TransitionMeta`, `RetentionPolicy`, `RetentionMode`, `HistoryProtection`, `ProcessingError`, `SystemClock` (internal) | ARFA's immutable state, its history, how the history is kept and sealed, its errors and its clock (§7.1) |
@@ -39,9 +41,11 @@ state, the pipeline over it, the DPO gateway and the adaptive rules
 
 The package depends on kariricode/contract (`DI\ServiceProvider`,
 `DI\BindableContainer`, `Environment\EnvironmentResolver`, the exception
-families, the result contracts and, since 5.0.0, the promise port
-`Async\Promise` and `Async\PromiseFactory`), kariricode/exception, PSR-7
-and PSR-15, and PSR-20 for the clock of the ARFA core (ADR-015). No
+families, the result contracts, since 5.0.0 the promise port
+`Async\Promise` and `Async\PromiseFactory`, and since 6.1.0 the ports
+`Sanitizer\Sanitizer`, `Validator\Validator` and `Transformer\Transformer`),
+kariricode/exception, PSR-7 and PSR-15, and PSR-20 for the clock of the
+ARFA core (ADR-015), which the boot also binds in the container (ADR-021). No
 KaririCode component and no event loop is required (ADR-003, ADR-018).
 
 ## 3. Application
@@ -61,7 +65,9 @@ KaririCode component and no event loop is required (ADR-003, ADR-018).
 
 1. A container that has `Application::class` bound has booted (or failed
    to boot) an application: 9310.
-2. Bind the application and its `Environment` under their classes.
+2. Bind the application and its `Environment` under their classes, and a
+   PSR-20 `ClockInterface` reading the system clock unless the container
+   has one (ADR-021).
 3. Register: for each provider in order, `register()` through a
    `RegistrationContainer`; `get()` throws 9311 there; any exception
    stops the boot as 9312 with the exception as the previous one.
@@ -74,6 +80,20 @@ KaririCode component and no event loop is required (ADR-003, ADR-018).
 
 `path('')` is the base path; `path($relative)` joins a relative path
 without a `..` segment, a leading separator, a drive or a NUL byte (9304).
+
+### 3.4 Discovery
+
+`PackageManifest::fromComposer(basePath)` and
+`PackageManifest::cached(basePath, cacheFile)` (ADR-021):
+
+| Rule | Failure |
+|---|---|
+| reads `composer.json` at the base path and `installed.json` under `config.vendor-dir` (default `vendor`), Composer 2's object or Composer 1's list | 9305 when missing, unreadable, not JSON or not Composer's layout |
+| each package's `extra.kariricode.providers` is a list of class names, a leading backslash dropped | 9306 (`notAClassName`) |
+| a package comes after the packages it requires (a require cycle keeps installed.json's order); the application's own providers come last, under its `name` or `__root__` | — |
+| `extra.kariricode.dont-discover` of the application lists package names, or `*` for every package | 9305 when not a list of strings |
+| `providers(...$configured)` builds each declared class by reflection, with no argument; a configured instance replaces its class; the remaining configured instances follow in order | 9306 for a class that does not exist, is no `ServiceProvider` or is not instantiable, or needs arguments; 9302 for two instances of one class |
+| `cached()` reads a JSON file holding the layout, the size and modification time of both Composer files and the manifest; a missing, stale or damaged file is rebuilt and written through a temporary file and a rename | 9307 when it cannot be written |
 
 ## 4. Environment
 
@@ -88,10 +108,20 @@ without a `..` segment, a leading separator, a drive or a NUL byte (9304).
 |---|---|
 | `new HttpKernel($handler, $middleware)` | entries must be `MiddlewareInterface` (9321, by position); keys dropped; layers composed outermost first |
 | `HttpKernel::fromContainer($container, $handler, $middleware)` | each id resolved once: a failure is 9322 (previous kept); a handler that is no `RequestHandlerInterface` is 9320; a middleware that is no `MiddlewareInterface` is 9321 |
+| `HttpKernel::fromContainer($container, $handler, $stack)` | a `MiddlewareStack` gives its ids in slot order (§5.1) |
 | `handle($request)` | runs the pipeline; exceptions reach the caller unchanged |
 
 The kernel installs no error handler; kariricode/runtime serves it and
 answers exceptions (ADR-006).
+
+### 5.1 Middleware slots
+
+`MiddlewareSlot`, outermost first: `Correlation`, `Tracing`, `Metrics`,
+`Cors`, `ErrorBoundary`, `Transport`, `Throttle`, `Authentication`,
+`Tenancy`, `Localization`, `Authorization`, `Application` (ADR-021).
+`MiddlewareStack::with($slot, ...$ids)` returns a new stack; `ids()` lists
+the ids slot by slot in that order, and inside a slot in the order added.
+An id the stack holds already, in any slot, is 9323.
 
 ## 6. Error Codes: FW 9300–9399
 
@@ -102,6 +132,9 @@ answers exceptions (ADR-006).
 | 9302 | DuplicateProvider | DuplicateProviderException, ConfigurationException (Configuration) |
 | 9303 | InvalidEnvironment | InvalidEnvironmentException, ConfigurationException (Configuration) |
 | 9304 | InvalidPath | InvalidPathException, ConfigurationException (Configuration) |
+| 9305 | ManifestUnreadable | ManifestUnreadableException, ConfigurationException (Configuration) |
+| 9306 | UndiscoverableProvider | UndiscoverableProviderException, ConfigurationException (Configuration) |
+| 9307 | ManifestUnwritable | ManifestUnwritableException, ConfigurationException (Configuration) |
 | 9310 | AlreadyBooted | AlreadyBootedException, ConfigurationException (Configuration) |
 | 9311 | ResolvedWhileRegistering | ResolvedWhileRegisteringException, ConfigurationException (Configuration) |
 | 9312 | RegistrationFailed | RegistrationFailedException, ProviderException (ContainerFailure) |
@@ -109,6 +142,7 @@ answers exceptions (ADR-006).
 | 9320 | NotARequestHandler | NotARequestHandlerException, ConfigurationException (Configuration) |
 | 9321 | NotAMiddleware | NotAMiddlewareException, ConfigurationException (Configuration) |
 | 9322 | ServiceUnresolvable | ServiceUnresolvableException, ConfigurationException (Configuration) |
+| 9323 | DuplicateMiddleware | DuplicateMiddlewareException, ConfigurationException (Configuration) |
 | 9330 | InvalidMetadata | InvalidMetadataException, FlowConfigurationException (Configuration) |
 | 9331 | InvalidRetention | InvalidRetentionException, FlowConfigurationException (Configuration) |
 | 9332 | UnhashableData | UnhashableDataException, FlowException (Configuration) |
@@ -387,7 +421,8 @@ Specification 4.8.1 §29.1 through kcode 1.9.0 (ADR-011); the record is
 `docs/quality/QD-V480-COMPLIANCE.md`, measured on the CI run of each
 release; the lanes `arfa-core` and `framework-kernel` keep the speed of the
 ARFA core and of the HTTP kernel within 1% of their baseline (§13.4,
-ADR-020); and `docs/quality/QD-V433-COMPLIANCE.md` keeps the one of 4.1.0.
+ADR-020), and `framework-boot` the boot from the cached package manifest
+(ADR-021); and `docs/quality/QD-V433-COMPLIANCE.md` keeps the one of 4.1.0.
 
 ## 11. Known Limitations
 
@@ -395,7 +430,7 @@ ADR-020); and `docs/quality/QD-V433-COMPLIANCE.md` keeps the one of 4.1.0.
 |---|---|---|
 | L-1 | No deferred providers in the kernel; kariricode/dependency-injection defers them itself | — (by design, ADR-002) |
 | L-2 | No console or queue kernel | kariricode/queue is released (ADR-010) |
-| L-3 | No attribute discovery; providers are listed in the entry script | — (withdrawn, ADR-004) |
+| L-3 | No attribute discovery; providers come from the Composer metadata packages publish, or are listed in the entry script (ADR-021) | — (withdrawn, ADR-004) |
 | L-4 | No container in the package; the guides boot kariricode/dependency-injection, now on Packagist | — (by design, ADR-003) |
 | L-5 | `BootReport::$durationMs` is wall-clock time (`microtime(true)`) | — |
 | L-6 | `observe` runs before the encoder, inside the call: synchronously in `handle()`, on the loop in `handleAsync()`; an export that should not delay the answer must return at once | — (by design; `handleAsync()` since 5.0.0, ADR-018) |
@@ -406,6 +441,8 @@ ADR-020); and `docs/quality/QD-V433-COMPLIANCE.md` keeps the one of 4.1.0.
 | L-11 | At level 1, `FlowResult::$next` serves the same request; no rule restores a skipped stage; `FlowHandler` drops it with the request | level 3, with a restoring action |
 | L-12 | On an event loop, a stage on a blocking driver stalls every chain on the loop, and nothing reports it | ADR-017, step 3 |
 | L-13 | Psalm 6.19 binds `TNext` of `then()` both to `T` and to `Promise<T>` when a handler returns a promise; `psalm.xml` suppresses `InvalidArgument` for the arguments of `Promise::then`, and PHPStan checks them | a Psalm release that infers `T` from `T\|Promise<T>` |
+| L-14 | A discovered provider is built with no argument; one that needs its configuration is passed in by the application | — (by design, ADR-021) |
+| L-15 | Under PHP-FPM each request boots: the manifest stats two Composer files and reads the application's composer.json and its cache (the `framework-boot` lane) | — (a long-running runtime boots once) |
 
 ## 12. Errata
 

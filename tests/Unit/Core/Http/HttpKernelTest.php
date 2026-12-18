@@ -9,6 +9,8 @@ use KaririCode\Framework\Exception\ConfigurationException;
 use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Core\Http\HttpKernel;
 use KaririCode\Framework\Core\Http\MiddlewareHandler;
+use KaririCode\Framework\Core\Http\MiddlewareSlot;
+use KaririCode\Framework\Core\Http\MiddlewareStack;
 use KaririCode\Framework\Tests\Support\ArrayContainer;
 use KaririCode\Framework\Tests\Support\MissingService;
 use KaririCode\Http\Core\Message\Response;
@@ -16,6 +18,7 @@ use KaririCode\Http\Core\Message\ServerRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -24,6 +27,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 #[CoversClass(HttpKernel::class)]
 #[CoversClass(MiddlewareHandler::class)]
+#[UsesClass(MiddlewareStack::class)]
 final class HttpKernelTest extends TestCase
 {
     /** @var \ArrayObject<int, string> */
@@ -150,6 +154,29 @@ final class HttpKernelTest extends TestCase
             ['cors in', 'tenant in', 'handler GET /a', 'tenant out', 'cors out', 'cors in', 'tenant in', 'handler GET /b', 'tenant out', 'cors out'],
             $this->trace->getArrayCopy(),
         );
+    }
+
+    #[Test]
+    public function aStackOrdersTheMiddlewareByTheirSlots(): void
+    {
+        $container = new ArrayContainer();
+        $container->bind('router', fn(): RequestHandlerInterface => $this->handler());
+
+        foreach (['tenant', 'request-id', 'problems'] as $name) {
+            $container->bind($name, fn(): MiddlewareInterface => $this->middleware($name));
+        }
+
+        $stack = MiddlewareStack::empty()
+            ->with(MiddlewareSlot::Tenancy, 'tenant')
+            ->with(MiddlewareSlot::Correlation, 'request-id')
+            ->with(MiddlewareSlot::ErrorBoundary, 'problems');
+        $response = HttpKernel::fromContainer(container: $container, handler: 'router', middleware: $stack)->handle(new ServerRequest('GET', '/orders'));
+
+        self::assertSame(
+            ['request-id in', 'problems in', 'tenant in', 'handler GET /orders', 'tenant out', 'problems out', 'request-id out'],
+            $this->trace->getArrayCopy(),
+        );
+        self::assertSame('tenant, problems, request-id', $response->getHeaderLine('X-Layers'));
     }
 
     #[Test]

@@ -44,11 +44,13 @@ use Psr\Http\Server\RequestHandlerInterface;
  *     $kernel = HttpKernel::fromContainer(
  *         container: $application->container,
  *         handler: RouterRequestHandler::class,
- *         middleware: [CorsMiddleware::class, TenantMiddleware::class],
+ *         middleware: MiddlewareStack::empty()
+ *             ->with(MiddlewareSlot::Cors, CorsMiddleware::class)
+ *             ->with(MiddlewareSlot::Tenancy, TenantMiddleware::class),
  *     );
  *     Runtime::boot()->run($kernel);
  *
- * References: ADR-006; PHP-FIG PSR-15, "HTTP Server Request Handlers";
+ * References: ADR-006; ADR-021 (middleware slots); PHP-FIG PSR-15, "HTTP Server Request Handlers";
  * kariricode/runtime ADR-004 (framework integration boundary).
  *
  * @api
@@ -76,16 +78,16 @@ final readonly class HttpKernel implements RequestHandlerInterface
     /**
      * Resolves the handler and the middleware from the container now, once.
      *
-     * @param list<string> $middleware service ids, outermost first
+     * @param list<string>|MiddlewareStack $middleware service ids, outermost first, or a stack that orders them by slot
      *
      * @throws ConfigurationException 9320 or 9321 for a service of the wrong kind, 9322 when the container cannot resolve one
      */
-    public static function fromContainer(BindableContainer $container, string $handler, array $middleware = []): self
+    public static function fromContainer(BindableContainer $container, string $handler, array|MiddlewareStack $middleware = []): self
     {
         $resolved = self::handler($handler, self::service(container: $container, id: $handler, unresolvable: ServiceUnresolvableException::requestHandler(...)));
         $layers = array_map(
             static fn(string $id): MiddlewareInterface => self::middleware($id, self::service(container: $container, id: $id, unresolvable: ServiceUnresolvableException::middleware(...))),
-            $middleware,
+            $middleware instanceof MiddlewareStack ? $middleware->ids() : $middleware,
         );
 
         return new self($resolved, $layers);

@@ -44,6 +44,7 @@ final class ArfaConformanceTest extends TestCase
     private const array EXCEPTIONS = [
         'AlreadyBootedException',
         'BootFailedException',
+        'DuplicateMiddlewareException',
         'DuplicateProviderException',
         'DuplicateStageException',
         'ErrorHandlerMismatchException',
@@ -54,6 +55,8 @@ final class ArfaConformanceTest extends TestCase
         'InvalidRetentionException',
         'InvalidRuleException',
         'InvalidStageNameException',
+        'ManifestUnreadableException',
+        'ManifestUnwritableException',
         'NotAMiddlewareException',
         'NotAPreparationErrorException',
         'NotAProviderException',
@@ -64,6 +67,7 @@ final class ArfaConformanceTest extends TestCase
         'ServiceUnresolvableException',
         'StageFailedException',
         'TooManyRulesException',
+        'UndiscoverableProviderException',
         'UnhashableDataException',
         'UnknownStageException',
     ];
@@ -87,6 +91,7 @@ final class ArfaConformanceTest extends TestCase
     private const array PURE_ENUMS = [
         'Core/Adaptive/AdaptationKind.php',
         'Core/Adaptive/Comparison.php',
+        'Core/Http/MiddlewareSlot.php',
         'Core/Pipeline/ErrorAction.php',
         'Core/Pipeline/ErrorStrategy.php',
         'Core/Pipeline/StageOutcome.php',
@@ -157,11 +162,14 @@ final class ArfaConformanceTest extends TestCase
      */
     private const array IMPORTS = [
         'KaririCode\\Contract\\Async' => ['Core/Pipeline/AsyncPipeline.php', 'Core/Flow/Flow.php', 'Core/Flow/FlowEdge.php'],
-        'KaririCode\\Contract\\DI' => ['Core/Application/', 'Core/Http/HttpKernel.php'],
+        'KaririCode\\Contract\\DI' => ['Core/Application/', 'Core/Discovery/PackageManifest.php', 'Core/Http/HttpKernel.php'],
         'KaririCode\\Contract\\Environment' => ['Enum/Environment.php'],
         'KaririCode\\Contract\\Result' => ['Core/Preparation/Preparation.php'],
+        'KaririCode\\Contract\\Sanitizer' => ['Core/Preparation/Preparation.php'],
+        'KaririCode\\Contract\\Transformer' => ['Core/Preparation/Preparation.php'],
+        'KaririCode\\Contract\\Validator' => ['Core/Preparation/Preparation.php'],
         'KaririCode\\Exception' => ['Exception/'],
-        'Psr\\Clock' => ['Core/State/PayloadState.php', 'Core/State/SystemClock.php', 'Core/Flow/Flow.php'],
+        'Psr\\Clock' => ['Core/Application/Application.php', 'Core/State/PayloadState.php', 'Core/State/SystemClock.php', 'Core/Flow/Flow.php'],
         'Psr\\Http' => ['Core/Http/'],
     ];
 
@@ -454,7 +462,7 @@ final class ArfaConformanceTest extends TestCase
             $codes[$case->value] = $case->name;
         }
 
-        self::assertCount(24, $codes);
+        self::assertCount(28, $codes);
         self::assertSame('FW', FrameworkCode::prefix());
         self::assertSame([self::ERROR_CODE_MIN, self::ERROR_CODE_MAX], [FrameworkCode::block()->first, FrameworkCode::block()->last]);
     }
@@ -529,7 +537,11 @@ final class ArfaConformanceTest extends TestCase
             self::at($composer, 'require'),
         );
         self::assertSame(
-            ['kariricode/dependency-injection', 'kariricode/runtime', 'kariricode/error-handling', 'kariricode/async', 'kariricode/http', 'kariricode/dotenv', 'kariricode/configurator'],
+            [
+                'kariricode/dependency-injection', 'kariricode/runtime', 'kariricode/error-handling', 'kariricode/async', 'kariricode/http', 'kariricode/dotenv',
+                'kariricode/configurator', 'kariricode/sanitizer', 'kariricode/validator', 'kariricode/transformer', 'kariricode/observability',
+                'kariricode/rate-limiter', 'kariricode/authenticator', 'kariricode/tenancy',
+            ],
             array_keys((array) self::at($composer, 'suggest')),
         );
         // The PSR-7 implementation the suites build messages with and the
@@ -703,7 +715,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(20, $adrs);
+        self::assertCount(21, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

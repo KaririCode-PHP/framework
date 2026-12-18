@@ -6,6 +6,8 @@ namespace KaririCode\Framework\Core\Application;
 
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
+use Psr\Clock\ClockInterface;
+use KaririCode\Framework\Core\State\SystemClock;
 use KaririCode\Framework\Enum\Environment;
 use KaririCode\Framework\Exception\AlreadyBootedException;
 use KaririCode\Framework\Exception\BootFailedException;
@@ -42,8 +44,10 @@ use KaririCode\Framework\Exception\RegistrationFailedException;
  * BindableContainer contract asks of runtimes that reuse the process.
  *
  * Side effects: boot() binds the application, its Environment and its
- * BootReport in the container under their classes, and runs every
- * provider's register() and boot().
+ * BootReport in the container under their classes, and a PSR-20
+ * ClockInterface reading the system clock unless the container has one,
+ * so every provider shares one clock and a test freezes them all; it runs
+ * every provider's register() and boot().
  *
  * Example:
  *
@@ -51,13 +55,14 @@ use KaririCode\Framework\Exception\RegistrationFailedException;
  *         basePath: dirname(__DIR__, 2),
  *         environment: Environment::fromResolver(new SystemEnvironmentResolver()),
  *         container: new Container(),
- *         providers: [new CacheServiceProvider($stores), new TenancyServiceProvider()],
+ *         providers: PackageManifest::cached(dirname(__DIR__, 2), $cacheFile)->providers(new CacheServiceProvider($stores)),
  *     );
  *     $report = $application->boot();
  *
- * References: ADR-001; ADR-003; kariricode/contract ADR-005 (service
- * providers); Spec V4.3.3 §12, §31; Mark Seemann, "Composition Root"
- * (2011).
+ * References: ADR-001; ADR-003; ADR-021 (discovery and the shared
+ * clock); kariricode/contract ADR-005 (service providers); PSR-20;
+ * KaririCode Specification 4.8.1 §12, §31; Mark Seemann, "Composition
+ * Root" (2011).
  *
  * @api
  */
@@ -99,6 +104,10 @@ final readonly class Application
         $started = microtime(true);
         $this->container->instance(self::class, $this);
         $this->container->instance(Environment::class, $this->environment);
+
+        if (!$this->container->has(ClockInterface::class)) {
+            $this->container->instance(ClockInterface::class, new SystemClock());
+        }
         $this->registerAll();
         $this->bootAll();
 

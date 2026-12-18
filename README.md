@@ -39,6 +39,7 @@ clock, and finds nothing by class name (ADR-003).
 - [Installation](#installation)
 - [Usage](#usage)
 - [Providers](#providers)
+- [Package discovery](#package-discovery)
 - [Boot report](#boot-report)
 - [Environment](#environment)
 - [HTTP kernel](#http-kernel)
@@ -63,7 +64,10 @@ clock, and finds nothing by class name (ADR-003).
   clock and history snapshots sealed by the application's own
   encryption (ARFA 1.3 §12.5); `StatePipeline` with
   FailFast, Accumulate and Custom strategies and per-run metrics; the
-  `Preparation` gateway that builds a DPO only from validated input;
+  `Preparation` gateway that builds a DPO only from validated input, from
+  closures or through the contract's `Sanitizer`, `Validator` and
+  `Transformer` ports that kariricode/sanitizer, validator and transformer
+  implement (ADR-021);
   `AdaptiveControl` with operator-written threshold rules; `Flow`,
   which runs them in ARFA's order; and `FlowHandler`, which serves a flow
   as a PSR-15 handler, from the decoded request to the encoded response.
@@ -83,9 +87,18 @@ clock, and finds nothing by class name (ADR-003).
   the list cannot matter (ADR-001).
 - **Any container of the contract**: `KaririCode\Contract\DI\BindableContainer`,
   such as kariricode/dependency-injection's `Container`.
-- **The components' own providers**: tenancy, runtime, error-handling,
-  circuit-breaker, rate-limiter, cache, console and the others implement
-  `KaririCode\Contract\DI\ServiceProvider` (ADR-007).
+- **The components' own providers, discovered**: tenancy, runtime,
+  error-handling, circuit-breaker, rate-limiter, cache, console and the
+  others implement `KaririCode\Contract\DI\ServiceProvider` (ADR-007);
+  `PackageManifest` reads the ones each installed package declares in its
+  composer.json, in dependency order, and fails closed on one it cannot
+  build (ADR-021).
+- **One order for every middleware**: `MiddlewareStack` puts the
+  middleware of each package in its `MiddlewareSlot`, from the request id
+  to the application's own, whoever lists them (ADR-021).
+- **One clock**: the boot binds a PSR-20 `ClockInterface` unless the
+  container holds one, so every provider shares it and a test freezes
+  them all (ADR-021).
 - **Environment that fails closed**: APP_ENV unset means production; a
   value it does not know is refused, never turned into a debug
   environment (ADR-008).
@@ -218,6 +231,43 @@ booting), with its exception as the previous one.
 Deferred providers belong to the container: add them to
 kariricode/dependency-injection with `addProvider()` (ADR-002).
 
+## Package discovery
+
+A package declares its providers in its composer.json, and an
+application declares its own the same way:
+
+```json
+{
+    "extra": {
+        "kariricode": {
+            "providers": ["KaririCode\\Tenancy\\Provider\\TenancyServiceProvider"],
+            "dont-discover": ["kariricode/queue"]
+        }
+    }
+}
+```
+
+`PackageManifest` reads them from Composer's installed.json and the
+application's composer.json: a package's providers come after those of the
+packages it requires, the application's last; `dont-discover` keeps the
+packages it names out, or every package with `"*"`.
+
+```php
+// illustrative: CacheServiceProvider is kariricode/cache's, which needs its registry
+$manifest = PackageManifest::cached(__DIR__, __DIR__ . '/var/cache/packages.json');
+$providers = $manifest->providers(new CacheServiceProvider(registry: $registry));   // the configured instance takes its class's place
+$report = Application::create(__DIR__, $environment, new Container(), $providers)->boot();
+```
+
+`providers()` builds each declared class with no argument. A provider
+that needs its configuration is built by the application and passed in,
+where it replaces the declared class; one nobody passes stops the boot
+with 9306, like a class that does not exist or is no `ServiceProvider`.
+`cached()` reads the manifest from a JSON file while the size and
+modification time of both Composer files stay the same, and writes it
+again when they change: the first request after `composer install` builds
+it, or a deploy step does. A file the process cannot write is 9307.
+
 ## Boot report
 
 ```php
@@ -265,14 +315,42 @@ $kernel = HttpKernel::fromContainer(container: $container, handler: RouterReques
 $response = $kernel->handle($request);   // CORS, then the router
 ```
 
-Middleware runs outermost first. `fromContainer()` resolves every id when
-the kernel is built and refuses a handler or middleware of the wrong kind
-(9320, 9321) or one the container cannot build (9322), so a typo fails at
-boot. Exceptions pass through unchanged; kariricode/runtime answers them
-with a generic 500 and logs them, or reports each one once, under a
-correlation ID, through kariricode/error-handling's net when its provider
-is listed. An error middleware can map kariricode/contract's families
-(NotFound to 404) first.
+Middleware runs outermost first. A `MiddlewareStack` orders the
+middleware of several packages by `MiddlewareSlot`, whatever order they
+are added in, and refuses one listed twice (9323):
+
+```php
+// illustrative: the middleware of kariricode/observability, http, rate-limiter, authenticator and tenancy
+$stack = MiddlewareStack::empty()
+    ->with(MiddlewareSlot::Tenancy, TenantMiddleware::class)
+    ->with(MiddlewareSlot::Authentication, HttpAuthenticationMiddleware::class)
+    ->with(MiddlewareSlot::Throttle, RateLimitMiddleware::class)
+    ->with(MiddlewareSlot::ErrorBoundary, ProblemDetailsMiddleware::class)
+    ->with(MiddlewareSlot::Cors, CorsMiddleware::class)
+    ->with(MiddlewareSlot::Correlation, RequestIdMiddleware::class);
+$kernel = HttpKernel::fromContainer(container: $container, handler: RouterRequestHandler::class, middleware: $stack);
+// RequestId, CORS, problem details, rate limit, authentication, tenant, then the router
+```
+
+| Slot | Holds | Why there |
+|---|---|---|
+| `Correlation` | kariricode/observability `RequestIdMiddleware` | every log line, span and error carries the id |
+| `Tracing`, `Metrics` | observability `TracingMiddleware`, `MetricsMiddleware` | they see the final status of everything inside |
+| `Cors` | kariricode/http `CorsMiddleware` | a browser reads error responses only with CORS headers (WHATWG Fetch §3.2) |
+| `ErrorBoundary` | http `ProblemDetailsMiddleware`, rest-api `RestProblemMiddleware` | exceptions from every layer inside become RFC 9457 responses |
+| `Transport` | http `ClientCertificateMiddleware`, `TrailingSlashMiddleware` | transport checks before any work |
+| `Throttle` | kariricode/rate-limiter `RateLimitMiddleware` | credential guessing is throttled before credentials are checked (ASVS 5.0 V6.3.1) |
+| `Authentication` | kariricode/authenticator `HttpAuthenticationMiddleware` | the identity the next slots read |
+| `Tenancy` | kariricode/tenancy `TenantMiddleware` | the tenant may come from the identity |
+| `Localization`, `Authorization` | — | the locale may come from the tenant; authorization needs identity and tenant |
+| `Application` | the application's own | next to the handler |
+
+`fromContainer()` resolves every id when the kernel is built and refuses a
+handler or middleware of the wrong kind (9320, 9321) or one the container
+cannot build (9322), so a typo fails at boot. Without an error boundary,
+exceptions pass through unchanged; kariricode/runtime answers them with a
+generic 500 and logs them, or reports each one once, under a correlation
+ID, through kariricode/error-handling's net when its provider is listed.
 
 ## ARFA core
 
@@ -331,12 +409,25 @@ assert($created->getStatusCode() === 201 && (string) $created->getBody() === '{"
 assert($orders->handle((new ServerRequest('POST', '/orders'))->withParsedBody(['quantity' => 'four']))->getStatusCode() === 422);
 ```
 
-The phases can also hand back the results of kariricode/sanitizer 2.2,
-kariricode/validator 3.2 and kariricode/transformer 3.2 as they come from
-their engines: `Preparation` reads them through the result contracts of
-kariricode/contract 2.13 (`SanitizationResult`, `ValidationResult`,
-`TransformationResult`), so `validate: fn($clean) => $validator->validate($clean, $rules)`
-is enough, and the kernel still depends on none of them.
+The processor family plugs in through the ports of kariricode/contract:
+kariricode/sanitizer's `SanitizationProcessor`, kariricode/validator's
+`ValidationProcessor` and kariricode/transformer's `TransformationProcessor`
+implement `Sanitizer`, `Validator` and `Transformer`, each with its rule
+map, and `Preparation::through()` takes them as they are (ADR-021):
+
+```php
+// illustrative: the processors and their engines come from kariricode/sanitizer, validator and transformer
+$preparation = Preparation::through(
+    sanitizer: new SanitizationProcessor(new SanitizerEngine(), ['email' => ['trim', 'lower_case'], 'quantity' => ['to_int']]),
+    validator: new ValidationProcessor(new ValidatorEngine(), ['email' => ['required', 'email'], 'quantity' => ['required', 'integer', 'positive']]),
+    transformer: null,   // the clean input reaches construct as it is
+    construct: static fn(array $ready): PlaceOrder => new PlaceOrder(...$ready),
+);
+```
+
+The phases of a hand-built `Preparation` may also hand back the engines'
+`SanitizationResult`, `ValidationResult` and `TransformationResult`, which
+it unwraps; the kernel depends on none of those packages.
 
 Invalid input never becomes state. A stage that throws stops the run
 with 9343 by default, the error kept in the state; `ErrorStrategy::Accumulate`
@@ -405,7 +496,9 @@ try {
 
 ## Limits
 
-- Providers are listed in code; attribute discovery is withdrawn ([ADR-004](docs/adr/ADR-004-attribute-discovery.md)), and an application can feed the list from kariricode/class-discovery.
+- Discovery reads the providers packages declare in their composer.json ([ADR-021](docs/adr/ADR-021-the-ecosystem-integration.md)); the components declare theirs in their next releases, and until then an application lists them or declares them in its own composer.json. Middleware is never discovered: it needs its configuration, and its place is the application's call. Attribute discovery stays withdrawn ([ADR-004](docs/adr/ADR-004-attribute-discovery.md)).
+- A discovered provider is built with no argument; one that needs its configuration is passed in by the application, or its package is kept out with `dont-discover`.
+- Under PHP-FPM every request boots: `PackageManifest::cached()` reads the application's composer.json, stats both Composer files and reads its JSON cache each time (the `framework-boot` lane measures it); a long-running runtime boots once.
 - Middleware cannot be added after the HTTP kernel is built; build another kernel instead ([ADR-006](docs/adr/ADR-006-http-kernel.md)).
 - A boot that failed cannot be retried on the same container (9310): build a new application ([ADR-001](docs/adr/ADR-001-two-phase-boot.md)).
 - The console and queue kernels need their packages installed; no kernel probes for a package it does not depend on ([ADR-010](docs/adr/ADR-010-console-and-queue-kernels.md)).
@@ -434,6 +527,9 @@ and `FlowException` take the failures of their codes.
 | 9302 | `DuplicateProviderException` | `ConfigurationException` | Configuration | `listedTwice()` | a provider class is listed twice |
 | 9303 | `InvalidEnvironmentException` | `ConfigurationException` | Configuration | `fromVariable()` | APP_ENV names no environment |
 | 9304 | `InvalidPathException` | `ConfigurationException` | Configuration | `outsideBase()` | a path leaves the base path |
+| 9305 | `ManifestUnreadableException` | `ConfigurationException` | Configuration | `installedMissing()`, `rootMissing()`, `unreadable()`, `notJson()`, `malformed()` | the application's composer.json or Composer's installed.json is missing, unreadable, not JSON or not Composer's layout |
+| 9306 | `UndiscoverableProviderException` | `ConfigurationException` | Configuration | `classMissing()`, `notAProvider()`, `unconfigured()`, `notAClassName()` | a provider a package declares does not exist, is no ServiceProvider, needs arguments nobody passed, or is no class name |
+| 9307 | `ManifestUnwritableException` | `ConfigurationException` | Configuration | `atPath()` | the cache file of the package manifest cannot be written |
 | 9310 | `AlreadyBootedException` | `ConfigurationException` | Configuration | `onThisContainer()` | the container has booted an application already, or a boot on it failed |
 | 9311 | `ResolvedWhileRegisteringException` | `ConfigurationException` | Configuration | `service()` | a service was resolved while providers registered |
 | 9312 | `RegistrationFailedException` | `ProviderException` | ContainerFailure | `inProvider()` | a provider threw while registering |
@@ -441,6 +537,7 @@ and `FlowException` take the failures of their codes.
 | 9320 | `NotARequestHandlerException` | `ConfigurationException` | Configuration | `resolvedTo()` | the kernel's handler is of the wrong kind |
 | 9321 | `NotAMiddlewareException` | `ConfigurationException` | Configuration | `resolvedTo()` | a middleware of the kernel is of the wrong kind |
 | 9322 | `ServiceUnresolvableException` | `ConfigurationException` | Configuration | `requestHandler()`, `middleware()` | the container cannot resolve the kernel's handler or a middleware |
+| 9323 | `DuplicateMiddlewareException` | `ConfigurationException` | Configuration | `inStack()` | a middleware stack lists one middleware twice |
 | 9330 | `InvalidMetadataException` | `FlowConfigurationException` | Configuration | `entry()` | state metadata that is not a map of scalars |
 | 9331 | `InvalidRetentionException` | `FlowConfigurationException` | Configuration | `belowOne()` | a bounded retention below one |
 | 9332 | `UnhashableDataException` | `FlowException` | Configuration | `forState()` | the state's data does not serialize, so it has no hash |
@@ -457,8 +554,8 @@ and `FlowException` take the failures of their codes.
 Every exception implements `FrameworkException` and carries a
 `FrameworkCode` in `$errorCode`; messages name variables, classes, stages and
 service ids, never rejected values, paths or nested messages. What a failure
-names is typed data: `$provider`, `$id`, `$type`, `$stage`, `$state`,
-`$limit`.
+names is typed data: `$provider`, `$package`, `$composerFile`, `$cacheFile`,
+`$id`, `$type`, `$stage`, `$state`, `$limit`.
 
 ## Conformance
 
@@ -473,9 +570,17 @@ This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 62 public types tagged `@api` are covered, the kernel's and the exceptions' 33 and the ARFA core's 29 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 69 public types tagged `@api` are covered, the kernel's and the exceptions' 40 and the ARFA core's 29 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
+
+### From 6.0
+
+6.1.0 adds and breaks nothing. `HttpKernel::fromContainer()` also takes a
+`MiddlewareStack`; `boot()` binds a PSR-20 `ClockInterface` when the
+container holds none, so a provider that reads one from the container,
+such as kariricode/circuit-breaker's and kariricode/orm's, now shares the
+kernel's; a container that binds its own clock before the boot keeps it.
 
 ### From 5.x
 
@@ -551,12 +656,14 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
 - [Why the boot has two phases](docs/explanation/two-phase-boot.md),
   [why mistakes stop the boot](docs/explanation/fail-at-boot.md) and
   [what the kernel leaves to the components](docs/explanation/what-the-kernel-leaves-out.md)
+- [The ecosystem map](docs/explanation/the-ecosystem-map.md): where each
+  component plugs into the kernel, and what is missing
 - [SPEC-001: kariricode/framework](docs/spec/SPEC-001-framework.md)
 - [Run input through the ARFA flow](docs/how-to/run-input-through-the-arfa-flow.md):
   state, retention, error strategies, the DPO gateway and adaptive rules
 - [Serve a flow on any protocol](docs/how-to/serve-a-flow-on-any-protocol.md):
   `FlowEdge` for the command line, gRPC and GraphQL, and the export of each run
-- [Architecture decision records](docs/adr) (20)
+- [Architecture decision records](docs/adr) (21)
 - [QD-V480-COMPLIANCE: kariricode/framework](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/framework 5.0.0](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/framework 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)

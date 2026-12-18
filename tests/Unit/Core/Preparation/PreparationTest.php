@@ -8,6 +8,9 @@ use KaririCode\Contract\Result\SanitizationResult;
 use KaririCode\Contract\Result\TransformationResult;
 use KaririCode\Contract\Result\ValidationError;
 use KaririCode\Contract\Result\ValidationResult;
+use KaririCode\Contract\Sanitizer\Sanitizer;
+use KaririCode\Contract\Transformer\Transformer;
+use KaririCode\Contract\Validator\Validator;
 use KaririCode\Framework\Core\Preparation\Preparation;
 use KaririCode\Framework\Core\Preparation\PreparationError;
 use KaririCode\Framework\Core\Preparation\PreparationResult;
@@ -253,6 +256,103 @@ final class PreparationTest extends TestCase
         $value = is_array($fields) ? $fields[$name] ?? '' : '';
 
         return is_string($value) ? $value : '';
+    }
+
+    #[Test]
+    public function throughTheContractPortsTheGatewayRunsTheProcessorsInOrder(): void
+    {
+        $calls = new \ArrayObject();
+        $preparation = Preparation::through(
+            sanitizer: new readonly class ($calls) implements Sanitizer {
+                /** @param \ArrayObject<int, string> $calls */
+                public function __construct(private \ArrayObject $calls) {}
+
+                /** @return array<array-key, string> */
+                #[\Override]
+                public function sanitize(mixed $input): array
+                {
+                    $this->calls->append('sanitize');
+
+                    return array_map(static fn(mixed $value): string => is_string($value) ? trim($value) : '', is_array($input) ? $input : []);
+                }
+            },
+            validator: new readonly class ($calls) implements Validator {
+                /** @param \ArrayObject<int, string> $calls */
+                public function __construct(private \ArrayObject $calls) {}
+
+                #[\Override]
+                public function validate(mixed $input): ValidationResult
+                {
+                    $this->calls->append('validate');
+
+                    return PreparationTest::validationOf(is_array($input) && str_contains(self::text($input['email'] ?? null), '@') ? [] : [['email', 'email', 'The email is not valid.']]);
+                }
+
+                private static function text(mixed $value): string
+                {
+                    return is_string($value) ? $value : '';
+                }
+            },
+            transformer: new readonly class ($calls) implements Transformer {
+                /** @param \ArrayObject<int, string> $calls */
+                public function __construct(private \ArrayObject $calls) {}
+
+                /** @return array{email?: string, name?: string} */
+                #[\Override]
+                public function transform(mixed $object): array
+                {
+                    $this->calls->append('transform');
+
+                    return is_array($object) ? ['email' => strtolower(self::field($object, 'email')), 'name' => self::field($object, 'name')] : [];
+                }
+
+                /** @param array<array-key, mixed> $fields */
+                private static function field(array $fields, string $name): string
+                {
+                    return is_string($fields[$name] ?? null) ? $fields[$name] : '';
+                }
+            },
+            construct: static fn(mixed $ready): SignUp => new SignUp(email: self::field($ready, 'email'), name: self::field($ready, 'name')),
+        );
+
+        $prepared = $preparation->prepare(['email' => ' Ana@Example.COM ', 'name' => ' Ana ']);
+        $rejected = $preparation->prepare(['email' => 'ana', 'name' => 'Ana']);
+
+        self::assertEquals(new SignUp(email: 'ana@example.com', name: 'Ana'), $prepared->value);
+        self::assertSame(['The email is not valid.'], array_map(static fn(PreparationError $error): string => $error->message, $rejected->errors));
+        self::assertSame(['sanitize', 'validate', 'transform', 'sanitize', 'validate'], $calls->getArrayCopy(), 'a rejected input is never transformed');
+    }
+
+    #[Test]
+    public function throughWithoutATransformerTheCleanInputReachesTheConstructPhase(): void
+    {
+        $preparation = Preparation::through(
+            sanitizer: new readonly class implements Sanitizer {
+                #[\Override]
+                public function sanitize(mixed $input): mixed
+                {
+                    return is_string($input) ? trim($input) : $input;
+                }
+            },
+            validator: new readonly class implements Validator {
+                /** @return list<PreparationError> */
+                #[\Override]
+                public function validate(mixed $input): array
+                {
+                    return [];
+                }
+            },
+            transformer: null,
+            construct: static fn(mixed $ready): string => 'dpo:' . (is_string($ready) ? $ready : ''),
+        );
+
+        self::assertSame('dpo:ana', $preparation->prepare('  ana  ')->value);
+    }
+
+    /** @param list<array{string, string, string}> $errors field, code, message */
+    public static function validationOf(array $errors): ValidationResult
+    {
+        return self::validation($errors);
     }
 
     /** @param list<array{string, string, string}> $errors field, code, message */

@@ -20,6 +20,7 @@ as written, except those marked `// illustrative`, which say what they need.
 | Explanation | [Why mistakes stop the boot](explanation/fail-at-boot.md) | Failing closed, and messages safe to show |
 | Explanation | [What the kernel leaves to the components](explanation/what-the-kernel-leaves-out.md) | Providers in the components, no global state |
 | Explanation | [The cost of the ARFA core](explanation/the-cost-of-the-arfa-core.md) | What the state, its hash and its history cost, measured |
+| Explanation | [The ecosystem map](explanation/the-ecosystem-map.md) | Where each component plugs into the kernel, and what is missing |
 | Reference | The docblocks of `src/`, published as the API reference of the [KaririCode portal](https://kariricode.org/) | Every public type and member |
 
 ## Specification and quality
@@ -54,3 +55,4 @@ as written, except those marked `// illustrative`, which say what they need.
 | [ADR-018](adr/ADR-018-the-asynchronous-pipeline.md) | The asynchronous pipeline, on kariricode/contract's promise port |
 | [ADR-019](adr/ADR-019-one-class-per-failure.md) | One final class per failure |
 | [ADR-020](adr/ADR-020-the-kernel-lane.md) | An instruction lane for the HTTP kernel |
+| [ADR-021](adr/ADR-021-the-ecosystem-integration.md) | The ecosystem integration: discovery, slots and ports |

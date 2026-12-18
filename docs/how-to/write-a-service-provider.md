@@ -205,6 +205,47 @@ which may hold a value or a path: log the previous exception to see it. A
 container that has started a boot, failed or not, cannot boot again (9310);
 retry with a new container.
 
+## Declare it for discovery
+
+A package lists its providers in its composer.json, so an application that
+installs it boots them without naming them:
+
+```json
+{
+    "name": "acme/reports",
+    "extra": {
+        "kariricode": {
+            "providers": ["Acme\\Reports\\ReportServiceProvider"]
+        }
+    }
+}
+```
+
+The application reads every declaration through `PackageManifest`, from
+Composer's installed.json, with a cache it keeps in a file of its own:
+
+```php
+// illustrative: needs an installed application with its vendor directory
+use KaririCode\DependencyInjection\Core\Container;
+use KaririCode\Framework\Core\Application\Application;
+use KaririCode\Framework\Core\Discovery\PackageManifest;
+use KaririCode\Framework\Enum\Environment;
+
+$providers = PackageManifest::cached(__DIR__, __DIR__ . '/var/cache/packages.json')
+    ->providers(new ConnectionServiceProvider(dsn: $dsn));   // takes the place of the declared class
+Application::create(basePath: __DIR__, environment: Environment::Production, container: new Container(), providers: $providers)->boot();
+```
+
+Declare only providers the application can build with no argument, or
+document the configuration a provider needs: the application builds that
+one itself and passes it to `providers()`, where it replaces the declared
+class. A declared provider nobody passes and that needs arguments stops the
+boot with 9306, as does a class that does not exist or is no
+`ServiceProvider`. An application keeps a package out with
+`"dont-discover": ["acme/reports"]` under `extra.kariricode` of its own
+composer.json. A package's providers boot after those of the packages it
+requires ([ADR-021](../adr/ADR-021-the-ecosystem-integration.md)).
+
 ## Defer a provider until its service is used
 
 Every provider the kernel is given registers and boots during `boot()`. A

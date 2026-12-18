@@ -53,6 +53,67 @@ Put first what must see every request and every response: CORS, so that even
 an error answer carries its headers, then sessions and authentication, then
 what needs an authenticated user.
 
+## Order them by slot
+
+When the middleware come from several packages, let `MiddlewareStack` keep
+the order: each middleware goes in its `MiddlewareSlot`, and the stack gives
+the ids back in the order of the slots, whatever order they were added in
+([ADR-021](../adr/ADR-021-the-ecosystem-integration.md)):
+
+```php
+use KaririCode\DependencyInjection\Core\Container;
+use KaririCode\Framework\Core\Http\HttpKernel;
+use KaririCode\Framework\Core\Http\MiddlewareSlot;
+use KaririCode\Framework\Core\Http\MiddlewareStack;
+use KaririCode\Http\Core\Message\Response;
+use KaririCode\Http\Core\Message\ServerRequest;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+
+/** Adds its name to the request on the way in. */
+final readonly class Layer implements MiddlewareInterface
+{
+    public function __construct(private string $name) {}
+
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+    {
+        return $handler->handle($request->withAttribute('in', [...$request->getAttribute('in', []), $this->name]));
+    }
+}
+
+final class Answer implements RequestHandlerInterface
+{
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        return new Response(200, '', ['X-In' => implode(',', $request->getAttribute('in'))]);
+    }
+}
+
+$container = new Container();
+$container->bind('handler', static fn(): Answer => new Answer(), singleton: true);
+
+foreach (['tenant', 'problems', 'request-id', 'cors'] as $name) {
+    $container->bind($name, static fn(): Layer => new Layer($name), singleton: true);
+}
+
+$stack = MiddlewareStack::empty()
+    ->with(MiddlewareSlot::Tenancy, 'tenant')
+    ->with(MiddlewareSlot::ErrorBoundary, 'problems')
+    ->with(MiddlewareSlot::Correlation, 'request-id')
+    ->with(MiddlewareSlot::Cors, 'cors');
+$kernel = HttpKernel::fromContainer(container: $container, handler: 'handler', middleware: $stack);
+
+assert($kernel->handle(new ServerRequest('GET', '/'))->getHeaderLine('X-In') === 'request-id,cors,problems,tenant');
+```
+
+The slots, outermost first, are `Correlation`, `Tracing`, `Metrics`,
+`Cors`, `ErrorBoundary`, `Transport`, `Throttle`, `Authentication`,
+`Tenancy`, `Localization`, `Authorization` and `Application`. The README's
+table names the middleware of each package that goes in each slot and why.
+A middleware added twice is refused with 9323.
+
 ## Build it from the container
 
 `HttpKernel::fromContainer()` takes service identifiers instead of objects and

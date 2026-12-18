@@ -9,6 +9,7 @@ use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\Framework\Core\Application\Application;
 use KaririCode\Framework\Core\Application\BootReport;
 use KaririCode\Framework\Core\Application\RegistrationContainer;
+use KaririCode\Framework\Core\State\SystemClock;
 use KaririCode\Framework\Enum\Environment;
 use KaririCode\Framework\Exception\AlreadyBootedException;
 use KaririCode\Framework\Exception\ConfigurationException;
@@ -17,16 +18,20 @@ use KaririCode\Framework\Exception\ProviderException;
 use KaririCode\Framework\Tests\Support\AlphaProvider;
 use KaririCode\Framework\Tests\Support\ArrayContainer;
 use KaririCode\Framework\Tests\Support\BetaProvider;
+use KaririCode\Framework\Tests\Support\FrozenClock;
 use KaririCode\Framework\Tests\Support\GammaProvider;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
 
 #[CoversClass(Application::class)]
 #[CoversClass(BootReport::class)]
 #[CoversClass(RegistrationContainer::class)]
+#[UsesClass(SystemClock::class)]
 final class ApplicationTest extends TestCase
 {
     /** @var \ArrayObject<int, string> */
@@ -179,9 +184,30 @@ final class ApplicationTest extends TestCase
         self::assertSame(Environment::Staging, $this->container->get(Environment::class));
         self::assertSame($report, $this->container->get(BootReport::class));
         self::assertSame(
-            ['has ' . Application::class, 'instance ' . Application::class, 'instance ' . Environment::class, 'instance ' . BootReport::class],
-            array_slice($this->container->log, 0, 4),
+            ['has ' . Application::class, 'instance ' . Application::class, 'instance ' . Environment::class, 'has ' . ClockInterface::class, 'instance ' . ClockInterface::class, 'instance ' . BootReport::class],
+            array_slice($this->container->log, 0, 6),
         );
+    }
+
+    #[Test]
+    public function theBootBindsOneSystemClockThatEveryProviderShares(): void
+    {
+        $this->application()->boot();
+        $clock = $this->container->get(ClockInterface::class);
+
+        self::assertInstanceOf(ClockInterface::class, $clock);
+        self::assertEqualsWithDelta(time(), $clock->now()->getTimestamp(), 2.0, 'the wall clock');
+    }
+
+    #[Test]
+    public function aClockTheContainerHoldsIsKept(): void
+    {
+        $frozen = new FrozenClock(new \DateTimeImmutable('2026-12-18T09:00:00Z'));
+        $this->container->instance(ClockInterface::class, $frozen);
+        $this->application()->boot();
+
+        self::assertSame($frozen, $this->container->get(ClockInterface::class));
+        self::assertNotContains('instance ' . ClockInterface::class, array_slice($this->container->log, 2), 'the boot binds no second clock');
     }
 
     #[Test]

@@ -50,7 +50,14 @@
         "kariricode/async": "Promises on an event loop for AsyncPipeline, Flow::runAsync() and FlowEdge::handleAsync(); its provider binds kariricode/contract's promise port (^6.0)",
         "kariricode/http": "RouterRequestHandler, the request handler at the end of the pipeline, and PSR-15 middleware (^6.0)",
         "kariricode/dotenv": "An EnvironmentResolver over .env files, for Environment::fromResolver() (^5.0)",
-        "kariricode/configurator": "An EnvironmentResolver over the process environment, for Environment::fromResolver() (^6.0)"
+        "kariricode/configurator": "An EnvironmentResolver over the process environment, for Environment::fromResolver() (^6.0)",
+        "kariricode/sanitizer": "SanitizationProcessor, the Sanitizer port of Preparation::through() (^3.1)",
+        "kariricode/validator": "ValidationProcessor, the Validator port of Preparation::through() (^4.1)",
+        "kariricode/transformer": "TransformationProcessor, the Transformer port of Preparation::through() (^4.1)",
+        "kariricode/observability": "RequestIdMiddleware, TracingMiddleware and MetricsMiddleware for the Correlation, Tracing and Metrics slots (^6.0)",
+        "kariricode/rate-limiter": "RateLimitMiddleware for the Throttle slot (^4.1)",
+        "kariricode/authenticator": "HttpAuthenticationMiddleware for the Authentication slot (^7.0)",
+        "kariricode/tenancy": "TenantMiddleware for the Tenancy slot (^5.1)"
     },
     "autoload": {
         "psr-4": {
