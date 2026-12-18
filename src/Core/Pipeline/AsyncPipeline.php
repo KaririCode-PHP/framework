@@ -6,8 +6,9 @@ namespace KaririCode\Framework\Core\Pipeline;
 
 use KaririCode\Contract\Async\Promise;
 use KaririCode\Contract\Async\PromiseFactory;
-use KaririCode\Framework\Exception\FlowException;
 use KaririCode\Framework\Core\State\PayloadState;
+use KaririCode\Framework\Exception\FlowException;
+use KaririCode\Framework\Exception\NotAStateException;
 use Throwable;
 
 // ── Pipeline: AsyncPipeline ──────────────────────────────────────────
@@ -102,7 +103,7 @@ final readonly class AsyncPipeline
             ->then(
                 static fn(mixed $next): PipelineRun => $next instanceof PayloadState
                     ? self::record(run: $run, state: $next, stage: new StageRun(stage: $stage->name, outcome: StageOutcome::Succeeded, durationNs: self::now() - $begun), started: $started)
-                    : throw FlowException::notAState($stage->name, get_debug_type($next)),
+                    : throw NotAStateException::returnedBy($stage->name, get_debug_type($next)),
                 fn(Throwable $error): PipelineRun => $error instanceof \Exception
                     ? self::record(run: $run, state: $this->pipeline->recover(stage: $stage->name, state: $run->state, error: $error), stage: new StageRun(stage: $stage->name, outcome: StageOutcome::Failed, durationNs: self::now() - $begun), started: $started)
                     : throw $error,

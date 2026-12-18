@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Core\Adaptive;
 
-use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Core\Pipeline\PipelineRun;
 use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Exception\FlowConfigurationException;
+use KaririCode\Framework\Exception\InvalidRuleException;
+use KaririCode\Framework\Exception\TooManyRulesException;
 
 // ── Adaptive: AdaptiveControl ────────────────────────────────────────
 // ARFA's feedback loop at level 1: after a run, evaluate the rules and
@@ -62,11 +64,11 @@ final readonly class AdaptiveControl
     public function __construct(array $rules)
     {
         if (count($rules) > self::MAX_RULES) {
-            throw FlowConfigurationException::tooManyRules(self::MAX_RULES);
+            throw TooManyRulesException::above(self::MAX_RULES);
         }
 
         $this->rules = array_map(
-            static fn(mixed $rule): ThresholdRule => $rule instanceof ThresholdRule ? $rule : throw FlowConfigurationException::invalidRule(),
+            static fn(mixed $rule): ThresholdRule => $rule instanceof ThresholdRule ? $rule : throw InvalidRuleException::notAThresholdRule(get_debug_type($rule)),
             array_values($rules),
         );
     }

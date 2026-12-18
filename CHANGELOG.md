@@ -6,6 +6,61 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-18
+
+Conformance with KaririCode Specification 4.8.1: each failure has its own
+final class (ADR-019), and a second instruction lane keeps the speed of the
+HTTP kernel (ADR-020). The boot, the kernel and the ARFA core behave as
+before. The README's "Upgrading from 5.x" maps every 5.x named constructor.
+
+### Changed
+
+- **Breaking:** one final class per code (§8.4, E-073, E-074; ADR-019):
+  twenty-four classes, such as `InvalidBasePathException` (9300),
+  `RegistrationFailedException` (9312), `ServiceUnresolvableException` (9322),
+  `StageFailedException` (9343) and `TooManyRulesException` (9361), built by
+  named constructors that take no text from their callers.
+  `ConfigurationException`, `ProviderException`, `FlowConfigurationException`
+  and `FlowException` become the interfaces of their codes, so a `catch` of
+  them keeps working.
+- **Breaking:** `ConfigurationException::serviceUnresolvable($role, ...)`
+  becomes `ServiceUnresolvableException::requestHandler()` and `middleware()`;
+  `errorHandlerMismatch()` becomes `customWithoutHandler()` and
+  `handlerWithoutCustom()`; `notAPreparationError($found)` becomes
+  `returned()`, `listHolding()` and `invalidWithoutErrors()`; `invalidRule()`
+  becomes `unknownMetric()`, `notFinite()` and `notAThresholdRule()`.
+- **Breaking:** `FlowException::$state` is `StageFailedException::$state`;
+  what a failure names is typed data (`$provider`, `$id`, `$type`, `$stage`,
+  `$limit`), outside the message (E-047).
+- **Breaking:** state data that does not serialize (9332), a stage that
+  returned no state (9344) and a validation phase that answered out of
+  contract (9350) are Configuration failures, no longer Runtime ones (E-076):
+  only the code of the application can fix them.
+- The inline overrides of `src/` name the tool limitation they work around
+  (E-077).
+- The `arfa-core` lane runs in the `jit` mode too; its baseline was measured
+  again (54,369,574 instructions per pass in the `opcache` mode, 0.53% fewer
+  than 5.0.0's).
+- Declares KaririCode Specification 4.8.1; the toolchain is kcode 1.9.0.
+- The tests and the guides run against kariricode/http ^6.0.1; the `suggest`
+  entries name kariricode/runtime, kariricode/async, kariricode/http and
+  kariricode/configurator 6.0.
+- The lock moves to kariricode/contract 2.17.1,
+  kariricode/dependency-injection 5.1.0, kariricode/exception 2.2.1,
+  kariricode/http 6.0.1 and kariricode/router 6.0.1.
+
+### Added
+
+- An instruction lane for the HTTP kernel (§13.4, E-078; ADR-020):
+  `framework-kernel` sends 100 prebuilt requests through an `HttpKernel` with
+  five middleware and a JSON response, in the `opcache` and `jit` modes,
+  against `tools/quality/devkit-instructions.json` with a tolerance of 1%,
+  through `composer perf-cachegrind`.
+- `tests/Conformance/ExceptionShapeTest.php` and `TestNamesTest.php` keep the
+  exceptions to §8.4 and the test names to §19.8 on every run;
+  `tests/Unit/Exception/NamedConstructorsTest.php` checks the code, the
+  family, the message and the data of every named constructor.
+
 ## [5.0.0] - 2026-12-17
 
 The pipeline runs on promises, by ARFA's Algorithm 2, on kariricode/contract's

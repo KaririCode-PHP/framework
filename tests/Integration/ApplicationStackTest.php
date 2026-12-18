@@ -9,12 +9,13 @@ use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\Framework\Core\Application\Application;
 use KaririCode\Framework\Core\Application\BootReport;
 use KaririCode\Framework\Core\Application\RegistrationContainer;
+use KaririCode\Framework\Core\Http\HttpKernel;
+use KaririCode\Framework\Core\Http\MiddlewareHandler;
 use KaririCode\Framework\Enum\Environment;
 use KaririCode\Framework\Exception\ConfigurationException;
 use KaririCode\Framework\Exception\FrameworkCode;
+use KaririCode\Framework\Exception\InvalidEnvironmentException;
 use KaririCode\Framework\Exception\ProviderException;
-use KaririCode\Framework\Core\Http\HttpKernel;
-use KaririCode\Framework\Core\Http\MiddlewareHandler;
 use KaririCode\Framework\Tests\Support\ArrayContainer;
 use KaririCode\Framework\Tests\Support\ArrayEnvironment;
 use KaririCode\Http\Core\Message\Response;
@@ -93,7 +94,7 @@ final class ApplicationStackTest extends TestCase
     #[Group('fail-closed')]
     public function aTypoInAppEnvStopsTheApplicationBeforeItIsBuilt(): void
     {
-        $this->expectExceptionObject(ConfigurationException::invalidEnvironment('APP_ENV'));
+        $this->expectExceptionObject(InvalidEnvironmentException::fromVariable('APP_ENV'));
 
         $this->application(new ArrayEnvironment(['APP_ENV' => 'prod']), self::routes());
     }

@@ -4,55 +4,34 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Exception;
 
-use KaririCode\Exception\ContainerException;
-use Throwable;
-
 // ── Exception: ProviderException ─────────────────────────────────────
-// A service provider failed while registering or booting.
+// A provider that failed to register or boot (codes 9312, 9313).
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Raised when a provider's register() or boot() throws: the boot stops
- * there, and the provider's own exception is the previous one, so its
- * code and family stay readable. The message names the provider class
- * only; whatever the provider's exception says stays in that exception.
+ * A provider that threw while registering or booting; its failure is the
+ * previous exception.
  *
- * Preconditions: built only through the named constructors.
+ * Implemented by the final failures BootFailedException (FW_9313),
+ * RegistrationFailedException (FW_9312). Since 6.0.0 it is an interface:
+ * each failure is its own final class (ADR-019), and a catch of this name
+ * keeps working.
  *
- * Thread-safety: an exception, created per failure.
+ * Preconditions: implemented only by the final exceptions of this
+ * namespace.
+ *
+ * Thread-safety: an interface.
  *
  * Side effects: none.
  *
  * Example:
  *
- *     try {
- *         $application->boot();
- *     } catch (ProviderException $e) {
- *         $e->getPrevious(); // what the provider threw
- *     }
+ *     try { $application = Application::boot(basePath: $base, providers: $providers); } catch (ProviderException $e) { $log->critical($e->getMessage()); }
  *
- * References: ADR-001; ADR-012; kariricode/contract ADR-005
- * (ContainerFailure).
+ * References: KaririCode Specification 4.8.1 §8.4; ADR-012, ADR-019.
+ *
+ * @see https://github.com/KaririCode-PHP/exception
  *
  * @api
  */
-final class ProviderException extends ContainerException implements FrameworkException
-{
-    public static function registrationFailed(string $provider, Throwable $previous): self
-    {
-        return new self(
-            errorCode: FrameworkCode::RegistrationFailed,
-            message: 'The provider ' . self::quote($provider) . ' failed while registering; no provider was booted.',
-            previous: $previous,
-        );
-    }
-
-    public static function bootFailed(string $provider, Throwable $previous): self
-    {
-        return new self(
-            errorCode: FrameworkCode::BootFailed,
-            message: 'The provider ' . self::quote($provider) . ' failed while booting; the application did not finish booting.',
-            previous: $previous,
-        );
-    }
-}
+interface ProviderException extends FrameworkException {}

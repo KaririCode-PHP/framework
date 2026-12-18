@@ -1,14 +1,14 @@
 # Contributing to KaririCode Framework
 
 Part of the KaririCode Framework. Contributions follow **ARFA 1.3 (Level 1)**
-and the **KaririCode Specification V4.3.3**. A pull request is mergeable only
+and the **KaririCode Specification 4.8.1**. A pull request is mergeable only
 when `composer check` passes.
 
 ## Requirements
 
 - PHP 8.4+ and Composer 2
 - [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
-  1.8.0, checked against its published SHA-256; pcov or Xdebug for mutation
+  1.9.0, checked against its published SHA-256; pcov or Xdebug for mutation
   testing
 
 There is no QA tool in `require-dev`, no Docker and no Makefile: kcode
@@ -55,7 +55,7 @@ in the QD-V433 record. The `fail-closed` group
    (public readonly properties instead), no Manager/Helper/Util names, no
    duck typing (`method_exists()` and its kin) and nothing looked up by
    class name (`class_exists()` and its kin), no `object` parameters.
-4. No shared mutable state (Spec V4.3.3 §12): the only mutable state is
+4. No shared mutable state (Specification 4.8.1 §12): the only mutable state is
    the registration window's flag, and the conformance suite lists it.
 5. The kernel depends on kariricode/contract, kariricode/exception and
    PSR-7/PSR-15 only. It declares no contract for components (ADR-003,
@@ -66,13 +66,13 @@ in the QD-V433 record. The `fail-closed` group
    SPL exception, and messages never contain rejected values, paths or
    nested messages.
 7. Patterns anchor with `\A` and `\z`; comparisons are strict.
-8. Calls with three or more arguments name them (Spec V4.3.3 §30);
+8. Calls with three or more arguments name them (Specification 4.8.1 §30);
    methods take at most four parameters.
 
 ### Documentation
 
 - Every type has a docblock with its role, preconditions, thread safety,
-  side effects, an example and references (Spec V4.3.3 §17).
+  side effects, an example and references (Specification 4.8.1 §17).
 - No tautological docs ("Gets the…", "Represents a…") and no
   `{@inheritDoc}`.
 

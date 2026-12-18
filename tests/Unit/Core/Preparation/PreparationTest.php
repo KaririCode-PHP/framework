@@ -8,11 +8,11 @@ use KaririCode\Contract\Result\SanitizationResult;
 use KaririCode\Contract\Result\TransformationResult;
 use KaririCode\Contract\Result\ValidationError;
 use KaririCode\Contract\Result\ValidationResult;
-use KaririCode\Framework\Exception\FlowException;
-use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Core\Preparation\Preparation;
 use KaririCode\Framework\Core\Preparation\PreparationError;
 use KaririCode\Framework\Core\Preparation\PreparationResult;
+use KaririCode\Framework\Exception\FrameworkCode;
+use KaririCode\Framework\Exception\NotAPreparationErrorException;
 use KaririCode\Framework\Tests\Support\SignUp;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -102,19 +102,22 @@ final class PreparationTest extends TestCase
         try {
             $preparation->prepare([]);
             self::fail('The validation result was accepted.');
-        } catch (FlowException $error) {
+        } catch (NotAPreparationErrorException $error) {
             self::assertSame(FrameworkCode::NotAPreparationError, $error->errorCode);
-            self::assertSame('[FW_9350] The validation phase returns a list of KaririCode\Framework\Core\Preparation\PreparationError or a KaririCode\Contract\Result\ValidationResult, not ' . $message . '.', $error->getMessage());
+            self::assertSame($message, $error->getMessage());
         }
     }
 
     /** @return iterable<string, array{\Closure(mixed): mixed, string}> */
     public static function validationsOfTheWrongKind(): iterable
     {
-        yield 'a boolean' => [static fn(mixed $clean): bool => true, 'bool'];
-        yield 'null' => [static fn(mixed $clean): mixed => null, 'null'];
-        yield 'a message' => [static fn(mixed $clean): array => [new PreparationError(field: 'a', code: 'b', message: 'c'), 'email is invalid'], 'a list holding string at #2'];
-        yield 'a message under a field' => [static fn(mixed $clean): array => ['email' => 'is invalid'], 'a list holding string at #1'];
+        $returns = '[FW_9350] The validation phase returns a list of KaririCode\Framework\Core\Preparation\PreparationError or a KaririCode\Contract\Result\ValidationResult, not ';
+        $holds = static fn(int $position): string => '[FW_9350] The validation phase returned a list holding string at #' . $position . '; each entry is a KaririCode\Framework\Core\Preparation\PreparationError.';
+
+        yield 'a boolean' => [static fn(mixed $clean): bool => true, $returns . 'bool.'];
+        yield 'null' => [static fn(mixed $clean): mixed => null, $returns . 'null.'];
+        yield 'a message' => [static fn(mixed $clean): array => [new PreparationError(field: 'a', code: 'b', message: 'c'), 'email is invalid'], $holds(2)];
+        yield 'a message under a field' => [static fn(mixed $clean): array => ['email' => 'is invalid'], $holds(1)];
     }
 
     // ── Results ──────────────────────────────────────────────────────────
@@ -199,9 +202,9 @@ final class PreparationTest extends TestCase
         try {
             $preparation->prepare([]);
             self::fail('An invalid result without errors was accepted.');
-        } catch (FlowException $error) {
+        } catch (NotAPreparationErrorException $error) {
             self::assertSame(FrameworkCode::NotAPreparationError, $error->errorCode);
-            self::assertStringEndsWith('not a ValidationResult that is invalid and lists no error.', $error->getMessage());
+            self::assertSame('[FW_9350] The validation phase returned a ValidationResult that is invalid and lists no error.', $error->getMessage());
         }
     }
 

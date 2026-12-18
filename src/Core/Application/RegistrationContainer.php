@@ -6,6 +6,7 @@ namespace KaririCode\Framework\Core\Application;
 
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\ResolvedWhileRegisteringException;
 
 // ── Application: RegistrationContainer ───────────────────────────────
 // The container as providers see it while they register.
@@ -50,7 +51,7 @@ final class RegistrationContainer implements BindableContainer
     public function get(string $id): mixed
     {
         if ($this->open) {
-            throw ConfigurationException::resolvedWhileRegistering($id);
+            throw ResolvedWhileRegisteringException::service($id);
         }
 
         return $this->container->get($id);

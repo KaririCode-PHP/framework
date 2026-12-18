@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Core\Pipeline;
 
 use Closure;
-use KaririCode\Framework\Exception\FlowConfigurationException;
 use KaririCode\Framework\Core\State\PayloadState;
+use KaririCode\Framework\Exception\FlowConfigurationException;
+use KaririCode\Framework\Exception\InvalidStageNameException;
 
 // ── Pipeline: Stage ──────────────────────────────────────────────────
 // One named processor of a pipeline: a function from state to state.
@@ -73,6 +74,6 @@ final readonly class Stage
     /** @throws FlowConfigurationException 9340 */
     private static function name(string $name): string
     {
-        return preg_match(self::NAME, $name) === 1 ? $name : throw FlowConfigurationException::invalidStageName();
+        return preg_match(self::NAME, $name) === 1 ? $name : throw InvalidStageNameException::malformed();
     }
 }

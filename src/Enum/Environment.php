@@ -6,6 +6,7 @@ namespace KaririCode\Framework\Enum;
 
 use KaririCode\Contract\Environment\EnvironmentResolver;
 use KaririCode\Framework\Exception\ConfigurationException;
+use KaririCode\Framework\Exception\InvalidEnvironmentException;
 
 // ── Enum: Environment ────────────────────────────────────────────────
 // Where the application runs, read from APP_ENV and never guessed.
@@ -55,7 +56,7 @@ enum Environment: string
             return self::Production;
         }
 
-        return self::tryFrom(strtolower(trim($value))) ?? throw ConfigurationException::invalidEnvironment($variable);
+        return self::tryFrom(strtolower(trim($value))) ?? throw InvalidEnvironmentException::fromVariable($variable);
     }
 
     /** Local and testing show errors in detail; staging and production never do. */

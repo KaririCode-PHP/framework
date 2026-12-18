@@ -9,8 +9,6 @@ use KaririCode\Framework\Core\Adaptive\AdaptationKind;
 use KaririCode\Framework\Core\Adaptive\AdaptiveControl;
 use KaririCode\Framework\Core\Adaptive\Comparison;
 use KaririCode\Framework\Core\Adaptive\ThresholdRule;
-use KaririCode\Framework\Exception\FlowConfigurationException;
-use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Core\Pipeline\PipelineRun;
 use KaririCode\Framework\Core\Pipeline\Stage;
 use KaririCode\Framework\Core\Pipeline\StageOutcome;
@@ -18,6 +16,9 @@ use KaririCode\Framework\Core\Pipeline\StageRun;
 use KaririCode\Framework\Core\Pipeline\StatePipeline;
 use KaririCode\Framework\Core\State\PayloadState;
 use KaririCode\Framework\Core\State\ProcessingError;
+use KaririCode\Framework\Exception\FlowConfigurationException;
+use KaririCode\Framework\Exception\FrameworkCode;
+use KaririCode\Framework\Exception\InvalidRuleException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -129,9 +130,12 @@ final class AdaptiveControlTest extends TestCase
         try {
             new ThresholdRule(metric: $metric, comparison: Comparison::Above, threshold: $threshold, action: AdaptationAction::alert('x'));
             self::fail('The rule was accepted.');
-        } catch (FlowConfigurationException $error) {
+        } catch (InvalidRuleException $error) {
             self::assertSame(FrameworkCode::InvalidRule, $error->errorCode);
-            self::assertSame('[FW_9360] A threshold rule names a metric of ARFA 1.3 §9.2 that a pipeline run reports, and a finite threshold.', $error->getMessage());
+            self::assertSame(
+                is_finite($threshold) ? '[FW_9360] A threshold rule names a metric of ARFA 1.3 §9.2 that a pipeline run reports.' : '[FW_9360] A threshold rule has a finite threshold.',
+                $error->getMessage(),
+            );
         }
     }
 

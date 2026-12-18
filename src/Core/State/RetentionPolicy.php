@@ -6,6 +6,7 @@ namespace KaririCode\Framework\Core\State;
 
 use Closure;
 use KaririCode\Framework\Exception\FlowConfigurationException;
+use KaririCode\Framework\Exception\InvalidRetentionException;
 
 // ── State: RetentionPolicy ───────────────────────────────────────────
 // How much history a state keeps, so its memory cost is chosen, not
@@ -64,7 +65,7 @@ final readonly class RetentionPolicy
     /** @throws FlowConfigurationException 9331 when $last is below 1 */
     public static function bounded(int $last): self
     {
-        return $last >= 1 ? new self(mode: RetentionMode::Bounded, limit: $last, keep: null) : throw FlowConfigurationException::invalidRetention();
+        return $last >= 1 ? new self(mode: RetentionMode::Bounded, limit: $last, keep: null) : throw InvalidRetentionException::belowOne();
     }
 
     /** @param Closure(TransitionMeta): bool $keep receives the metadata of each new transition; true keeps it */

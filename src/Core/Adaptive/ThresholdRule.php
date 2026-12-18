@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Core\Adaptive;
 
-use KaririCode\Framework\Exception\FlowConfigurationException;
+use KaririCode\Framework\Exception\InvalidRuleException;
 use KaririCode\Framework\Core\Pipeline\PipelineRun;
 
 // ── Adaptive: ThresholdRule ──────────────────────────────────────────
@@ -46,15 +46,19 @@ final readonly class ThresholdRule
 {
     private const string METRIC = '/\A(?:pipeline\.(?:duration|state\.version|errors\.count)|processor\.[a-z0-9][a-z0-9._-]{0,63}\.(?:duration|success|failure))\z/';
 
-    /** @throws FlowConfigurationException 9360 for a metric no run reports or a threshold that is not finite */
+    /** @throws InvalidRuleException 9360 for a metric no run reports or a threshold that is not finite */
     public function __construct(
         public string $metric,
         public Comparison $comparison,
         public float $threshold,
         public AdaptationAction $action,
     ) {
-        if (preg_match(self::METRIC, $metric) !== 1 || !is_finite($threshold)) {
-            throw FlowConfigurationException::invalidRule();
+        if (preg_match(self::METRIC, $metric) !== 1) {
+            throw InvalidRuleException::unknownMetric();
+        }
+
+        if (!is_finite($threshold)) {
+            throw InvalidRuleException::notFinite();
         }
     }
 

@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Tests\Unit\Core\State;
 
 use DateTimeImmutable;
-use KaririCode\Framework\Exception\FlowConfigurationException;
-use KaririCode\Framework\Exception\FlowException;
-use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Core\State\HistoryProtection;
 use KaririCode\Framework\Core\State\PayloadState;
 use KaririCode\Framework\Core\State\ProcessingError;
@@ -16,6 +13,10 @@ use KaririCode\Framework\Core\State\RetentionPolicy;
 use KaririCode\Framework\Core\State\StateTransition;
 use KaririCode\Framework\Core\State\SystemClock;
 use KaririCode\Framework\Core\State\TransitionMeta;
+use KaririCode\Framework\Exception\FlowConfigurationException;
+use KaririCode\Framework\Exception\FlowException;
+use KaririCode\Framework\Exception\FrameworkCode;
+use KaririCode\Framework\Exception\UnhashableDataException;
 use KaririCode\Framework\Tests\Support\FrozenClock;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -81,9 +82,8 @@ final class PayloadStateTest extends TestCase
         try {
             PayloadState::create(data: ['callback' => static fn(): int => 1]);
             self::fail('A closure was hashed.');
-        } catch (FlowException $error) {
+        } catch (UnhashableDataException $error) {
             self::assertSame(FrameworkCode::UnhashableData, $error->errorCode);
-            self::assertNull($error->state);
             self::assertInstanceOf(\Exception::class, $error->getPrevious());
         }
     }

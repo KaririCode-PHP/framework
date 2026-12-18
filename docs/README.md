@@ -25,8 +25,9 @@ as written, except those marked `// illustrative`, which say what they need.
 ## Specification and quality
 
 - [SPEC-001: kariricode/framework](spec/SPEC-001-framework.md)
-- [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md): the quality gates and
-  their latest results; [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md),
+- [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md): the quality gates and
+  their latest results; [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md),
+  the record of 5.0.0, and [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md),
   the record of 4.1.0
 
 ## Architecture decision records
@@ -51,3 +52,5 @@ as written, except those marked `// illustrative`, which say what they need.
 | [ADR-016](adr/ADR-016-flows-on-every-protocol.md) | Flows on every protocol, and the export of each run |
 | [ADR-017](adr/ADR-017-the-reactive-and-full-levels.md) | The Reactive and Full levels of ARFA 1.3 (steps 1 and 2 done; 3 and 4 proposed) |
 | [ADR-018](adr/ADR-018-the-asynchronous-pipeline.md) | The asynchronous pipeline, on kariricode/contract's promise port |
+| [ADR-019](adr/ADR-019-one-class-per-failure.md) | One final class per failure |
+| [ADR-020](adr/ADR-020-the-kernel-lane.md) | An instruction lane for the HTTP kernel |

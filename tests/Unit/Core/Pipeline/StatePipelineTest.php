@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Tests\Unit\Core\Pipeline;
 
-use KaririCode\Framework\Exception\FlowConfigurationException;
-use KaririCode\Framework\Exception\FlowException;
-use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Core\Pipeline\ErrorAction;
 use KaririCode\Framework\Core\Pipeline\ErrorStrategy;
 use KaririCode\Framework\Core\Pipeline\PipelineRun;
@@ -16,6 +13,10 @@ use KaririCode\Framework\Core\Pipeline\StageRun;
 use KaririCode\Framework\Core\Pipeline\StatePipeline;
 use KaririCode\Framework\Core\State\PayloadState;
 use KaririCode\Framework\Core\State\ProcessingError;
+use KaririCode\Framework\Exception\FlowConfigurationException;
+use KaririCode\Framework\Exception\FlowException;
+use KaririCode\Framework\Exception\FrameworkCode;
+use KaririCode\Framework\Exception\StageFailedException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -110,7 +111,7 @@ final class StatePipelineTest extends TestCase
         try {
             $pipeline->run(PayloadState::create(data: 1));
             self::fail('The pipeline did not halt.');
-        } catch (FlowException $error) {
+        } catch (StageFailedException $error) {
             self::assertSame(FrameworkCode::StageFailed, $error->errorCode);
             self::assertSame('[FW_9343] The stage "payment" failed and the pipeline halted; the error is the last one of the state.', $error->getMessage());
             self::assertSame($cause, $error->getPrevious());
@@ -192,7 +193,7 @@ final class StatePipelineTest extends TestCase
         try {
             $pipeline->run(PayloadState::create(data: 1));
             self::fail('The pipeline did not halt.');
-        } catch (FlowException $error) {
+        } catch (StageFailedException $error) {
             self::assertSame(FrameworkCode::StageFailed, $error->errorCode);
             self::assertSame('flaky', $error->state?->errors[0]->message);
         }

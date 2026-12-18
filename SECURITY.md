@@ -2,7 +2,7 @@
 
 Part of the KaririCode Framework. Security baseline: OWASP ASVS 5.0, target
 level 2 (`extra.kariricode.asvs` in `composer.json`), KaririCode
-Specification V4.3.3 §8.3, §12, §18, §20–§24 and §32.
+Specification 4.8.1 §8.3, §12, §18, §20–§24 and §32.
 
 ## Reporting a vulnerability
 
@@ -14,8 +14,8 @@ vulnerabilities. The fix timeline is agreed per report.
 
 | Version | Status |
 |---|---|
-| 5.x | Supported |
-| < 5.0 | Not supported |
+| 6.x | Supported |
+| < 6.0 | Not supported |
 | The 4.0.1 tarball | Not supported; it ran without cache, logs or events when the class names it guessed did not match, turned an unknown APP_ENV into a debug environment and dropped misspelt providers silently (see CHANGELOG, Fixed) |
 
 ## Threat Model
@@ -85,11 +85,11 @@ Level 2 is the target. The controls above map to these tests:
   and scans the tree for secrets (`kcode secret:scan`).
 - `composer sbom` writes a CycloneDX 1.5 document (`kcode sbom`); CI
   keeps it as a build artifact.
-- The toolchain is pinned in `devkit.php`; CI installs kcode 1.8.0 for
+- The toolchain is pinned in `devkit.php`; CI installs kcode 1.9.0 for
   the gates and the documentation examples, with a verified SHA-256,
   pins every action by its full commit SHA and runs the dependency
   review on pull requests.
-- Release tags are created by the maintainer (Spec V4.3.3 §32).
+- Release tags are created by the maintainer (Specification 4.8.1 §32).
 
 ## Hardening checklist for applications
 
