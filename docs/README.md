@@ -15,7 +15,7 @@ as written, except those marked `// illustrative`, which say what they need.
 | How-to | [Test an application](how-to/test-an-application.md) | A fresh boot per test, test doubles, requests in memory |
 | How-to | [Serve the application with kariricode/runtime](how-to/serve-with-kariricode-runtime.md) | The production composition root and worker rules |
 | How-to | [Run input through the ARFA flow](how-to/run-input-through-the-arfa-flow.md) | State and retention, error strategies, the DPO gateway, adaptive rules |
-| How-to | [Serve a flow on any protocol](how-to/serve-a-flow-on-any-protocol.md) | `FlowEdge` for the command line, gRPC and GraphQL; exporting each run; the same edge on an event loop |
+| How-to | [Serve a flow on any protocol](how-to/serve-a-flow-on-any-protocol.md) | `FlowEdge` for the command line, gRPC and GraphQL; the console and queue adapters; exporting each run, by hand or with `FlowTelemetry`; the same edge on an event loop |
 | Explanation | [Why the boot has two phases](explanation/two-phase-boot.md) | Order independence, the enforced rule, failed boots |
 | Explanation | [Why mistakes stop the boot](explanation/fail-at-boot.md) | Failing closed, and messages safe to show |
 | Explanation | [What the kernel leaves to the components](explanation/what-the-kernel-leaves-out.md) | Providers in the components, no global state |
@@ -56,3 +56,4 @@ as written, except those marked `// illustrative`, which say what they need.
 | [ADR-019](adr/ADR-019-one-class-per-failure.md) | One final class per failure |
 | [ADR-020](adr/ADR-020-the-kernel-lane.md) | An instruction lane for the HTTP kernel |
 | [ADR-021](adr/ADR-021-the-ecosystem-integration.md) | The ecosystem integration: discovery, slots and ports |
+| [ADR-022](adr/ADR-022-the-integration-adapters.md) | The Integration adapters: console, queue and observability |

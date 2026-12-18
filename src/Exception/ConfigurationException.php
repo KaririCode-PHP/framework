@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Exception;
 
 // ── Exception: ConfigurationException ────────────────────────────────
-// The application or its kernel set up wrong (codes 9300–9307, 9310, 9311, 9320–9323).
+// The application or its kernel set up wrong (codes 9300–9307, 9310, 9311, 9320–9323, 9370).
 // ─────────────────────────────────────────────────────────────────────
 
 /**
@@ -20,9 +20,9 @@ namespace KaririCode\Framework\Exception;
  * (FW_9302), InvalidBasePathException (FW_9300),
  * InvalidEnvironmentException (FW_9303), InvalidPathException (FW_9304),
  * ManifestUnreadableException (FW_9305), ManifestUnwritableException
- * (FW_9307), NotAMiddlewareException (FW_9321), NotAProviderException
- * (FW_9301), NotARequestHandlerException (FW_9320),
- * ResolvedWhileRegisteringException (FW_9311),
+ * (FW_9307), NotAMiddlewareException (FW_9321), NotAnExitCodeException
+ * (FW_9370), NotAProviderException (FW_9301), NotARequestHandlerException
+ * (FW_9320), ResolvedWhileRegisteringException (FW_9311),
  * ServiceUnresolvableException (FW_9322), UndiscoverableProviderException
  * (FW_9306). Since 6.0.0 it is an interface: each failure is its own final
  * class (ADR-019), and a catch of this name keeps working.

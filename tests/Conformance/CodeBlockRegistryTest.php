@@ -78,6 +78,7 @@ final class CodeBlockRegistryTest extends TestCase
             'the pipeline' => [9340, 9349],
             'the preparation' => [9350, 9359],
             'the adaptive control' => [9360, 9369],
+            'the adapters of the Integration namespace' => [9370, 9379],
         ];
 
         foreach (FrameworkCode::cases() as $case) {

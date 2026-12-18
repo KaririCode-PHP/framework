@@ -6,6 +6,59 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.2.0] - 2026-12-18
+
+The first adapters of the `Integration` namespace that ADR-021 announced
+(ADR-022): a flow becomes a kariricode/console command, the handler of a
+kariricode/queue job, or runs and boots exported through
+kariricode/observability. Nothing breaks at run time.
+
+### Added
+
+- `Integration\Console\FlowCommand` and `ConsoleCall`: a kariricode/console
+  6 `Command` whose edge receives the input and the output of each
+  execution; an optional closure declares its arguments and options.
+  `FlowCommand::report()` exits with `ExitCode::Success`, or prints each
+  error of a rejected input on a line of its own, escaped with
+  `AnsiFormatter::escape()`, and exits with `ExitCode::DataError` (65).
+- `NotAnExitCodeException` (9370, Configuration): the encoder of a
+  `FlowCommand` answered something other than an `ExitCode`; `$type` names
+  what it answered.
+- `Integration\Queue\FlowJobHandler` and `QueueDelivery`: a kariricode/queue
+  6 `JobHandler` whose edge receives the job and its envelope.
+  `FlowJobHandler::settle()` throws, for a rejected input, the queue's
+  `PermanentFailureException` caused by `JobRejectedException` (9371,
+  Validation, with `$jobId` and `$errors`), so the job goes to the
+  dead-letter queue at once instead of spending its retries.
+- `Integration\Observability\FlowTelemetry`: an observer for `FlowEdge` and
+  `FlowHandler` recording `flow.runs`, `flow.preparation.errors` by code,
+  `flow.duration_ms` and `flow.stage.duration_ms` through the
+  `Observability` facade; `BootTelemetry` records
+  `framework.boot.duration_ms` and `framework.boot.providers` of a
+  `BootReport`. No label holds the input or an error's field or text.
+- composer.json: kariricode/console, queue and observability in `suggest`,
+  in `require-dev` (`^6.0`) and in `conflict` (`<6.0 || >=7.0`).
+- An instruction lane, `framework-integration` (§13.4, E-078): 100 jobs and
+  100 commands per pass through the adapters, each run exported by a
+  `FlowTelemetry`.
+- ADR-022; the guide "Serve a flow on any protocol" runs a command and a
+  queued job through the adapters and exports runs with `FlowTelemetry`.
+
+### Changed
+
+- `FlowEdge` is generic over the native request (`@template TRequest`):
+  decode, encode, metadata and observe are checked against the request
+  `handle()` receives, so a decoder typed on its request, as the class's
+  own example writes one, passes PHPStan and Psalm. No change at run time.
+- The instruction baseline is measured again in one environment for all
+  eight lanes. The three packages the suites now install move the other
+  lanes by up to 0.11% (arfa-core, against 6.1.0's tree with and without
+  them); `framework-boot` measures 23,396,921 instructions under the JIT on
+  6.1.0's own tree, not the 21,969,194 its record gave, and this release
+  is within 0.02% of that.
+- The documentation of the ecosystem map, SPEC-001 (§7.9, the codes
+  9370–9371, L-16, L-17) and `FrameworkException`'s families.
+
 ## [6.1.0] - 2026-12-18
 
 The kernel meets the ecosystem without naming it (ADR-021): it boots the

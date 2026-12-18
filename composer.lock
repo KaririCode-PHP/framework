@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9a205bc02c071d42439a0c7c2589940b",
+    "content-hash": "9258084cd42d682bcc029e25d7e0c952",
     "packages": [
         {
             "name": "kariricode/contract",
@@ -360,6 +360,156 @@
     ],
     "packages-dev": [
         {
+            "name": "kariricode/async-primitives",
+            "version": "v5.1.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/async-primitives.git",
+                "reference": "14091b67217b072bcfd58c3079f4117494b8c509"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/async-primitives/zipball/14091b67217b072bcfd58c3079f4117494b8c509",
+                "reference": "14091b67217b072bcfd58c3079f4117494b8c509",
+                "shasum": ""
+            },
+            "require": {
+                "kariricode/contract": "^2.14.1",
+                "kariricode/exception": "^2.1",
+                "php": "^8.4",
+                "psr/clock": "^1.0"
+            },
+            "suggest": {
+                "ext-pcntl": "Signal handling in Core\\Process\\WorkerRunner and interruption in Core\\Timeout\\TimeoutExecutor"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 1,
+                        "version": "5.0"
+                    },
+                    "spec": "4.8.1",
+                    "error-code-range": "AP 1000–1499"
+                },
+                "branch-alias": {
+                    "dev-main": "5.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\AsyncPrimitives\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org",
+                    "homepage": "https://kariricode.org",
+                    "role": "Lead Architect"
+                }
+            ],
+            "description": "Async building blocks for PHP 8.4 below the event loop: retries with backoff, resource pools, time limits, in-process metrics, runtime detection and graceful worker shutdown.",
+            "homepage": "https://github.com/KaririCode-PHP/async-primitives",
+            "keywords": [
+                "KaririCode",
+                "async",
+                "backoff",
+                "pool",
+                "retry",
+                "timeout",
+                "worker"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/async-primitives/issues",
+                "security": "https://github.com/KaririCode-PHP/async-primitives/security/policy",
+                "source": "https://github.com/KaririCode-PHP/async-primitives"
+            },
+            "time": "2026-12-17T21:04:51+00:00"
+        },
+        {
+            "name": "kariricode/console",
+            "version": "v6.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/console.git",
+                "reference": "15ff30e93a49258c7d2427ae65c5c4b086ffff40"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/console/zipball/15ff30e93a49258c7d2427ae65c5c4b086ffff40",
+                "reference": "15ff30e93a49258c7d2427ae65c5c4b086ffff40",
+                "shasum": ""
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "kariricode/contract": "^2.14.1",
+                "kariricode/exception": "^2.1",
+                "kariricode/router": "^6.0",
+                "php": "^8.4",
+                "psr/event-dispatcher": "^1.0",
+                "psr/log": "^3.0"
+            },
+            "suggest": {
+                "ext-pcntl": "Delivers SIGINT/SIGTERM/SIGHUP to Signalable commands (SignalMiddleware)",
+                "ext-posix": "Re-raises declined signals so the process ends by that signal",
+                "ext-tokenizer": "Required by AttributeCommandLoader to discover #[AsCommand] classes"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 1,
+                        "version": "5.0"
+                    },
+                    "spec": "4.8.1",
+                    "providers": [
+                        "KaririCode\\Console\\Provider\\ConsoleServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\Console\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org"
+                }
+            ],
+            "description": "KaririCode Console — terminal command framework (ARFA 1.3 L1, Specification 4.8.1)",
+            "keywords": [
+                "KaririCode",
+                "arfa",
+                "cli",
+                "command",
+                "console"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/console/issues",
+                "source": "https://github.com/KaririCode-PHP/console/tree/v6.1.0"
+            },
+            "time": "2026-12-18T10:05:19+00:00"
+        },
+        {
             "name": "kariricode/dependency-injection",
             "version": "v5.1.0",
             "source": {
@@ -524,6 +674,200 @@
                 "source": "https://github.com/KaririCode-PHP/http"
             },
             "time": "2026-12-18T07:12:29+00:00"
+        },
+        {
+            "name": "kariricode/observability",
+            "version": "v6.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/observability.git",
+                "reference": "fc7bfdcfa44ad9c05e09c9c3281505a347ceafd1"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/observability/zipball/fc7bfdcfa44ad9c05e09c9c3281505a347ceafd1",
+                "reference": "fc7bfdcfa44ad9c05e09c9c3281505a347ceafd1",
+                "shasum": ""
+            },
+            "require": {
+                "kariricode/contract": "^2.11",
+                "kariricode/exception": "^2.0.2",
+                "php": ">=8.4",
+                "psr/clock": "^1.0",
+                "psr/http-message": "^2.0",
+                "psr/http-server-middleware": "^1.0",
+                "psr/log": "^3.0"
+            },
+            "require-dev": {
+                "nyholm/psr7": "^1.8.2",
+                "psr/http-client": "^1.0",
+                "psr/http-factory": "^1.1"
+            },
+            "suggest": {
+                "ext-apcu": "Shared-memory metric storage for PHP-FPM workers",
+                "kariricode/cache": "Cache hit/miss observability via CacheBridge",
+                "kariricode/circuit-breaker": "Circuit-break export backends to prevent cascade failures",
+                "kariricode/class-discovery": "Auto-discover annotated classes for zero-config instrumentation",
+                "kariricode/configurator": "Config-driven observability setup via ConfiguratorBridge",
+                "kariricode/dependency-injection": "ServiceProvider auto-registration with DI container",
+                "kariricode/event-dispatcher": "Publish SpanStarted/SpanEnded/MetricRecorded events to ecosystem listeners",
+                "kariricode/logging": "ApplicationLogHandler and CurrentTraceparent: this package logs through kariricode/logging channels, and the application logs carry the active trace",
+                "kariricode/processor-pipeline": "Pipeline-level tracing/metrics via TracingProcessor and MetricsProcessor",
+                "kariricode/property-inspector": "Auto-instrumentation via #[Traced]/#[Metered] attribute scanning",
+                "kariricode/queue": "Non-blocking telemetry export via background queue workers",
+                "kariricode/rate-limiter": "Hard rate-limit log throughput under burst traffic",
+                "psr/http-client": "HttpClientTransport: send OTLP through the application's PSR-18 client (needs psr/http-factory)"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 2,
+                        "version": "5.0"
+                    },
+                    "spec": "4.8.1",
+                    "providers": [
+                        "KaririCode\\Observability\\Provider\\ObservabilityServiceProvider"
+                    ],
+                    "error-code-range": "OB 8200–8249"
+                },
+                "branch-alias": {
+                    "dev-main": "6.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\Observability\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org",
+                    "homepage": "https://kariricode.org",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Three-pillar observability (logs, metrics, traces) for the KaririCode Framework — ARFA 1.3 compliant",
+            "homepage": "https://kariricode.org",
+            "keywords": [
+                "KaririCode",
+                "Metrics",
+                "arfa",
+                "distributed-tracing",
+                "logging",
+                "observability",
+                "opentelemetry",
+                "php84",
+                "prometheus",
+                "tracing",
+                "w3c-trace-context"
+            ],
+            "support": {
+                "docs": "https://kariricode.org/docs/observability",
+                "issues": "https://github.com/KaririCode-PHP/observability/issues",
+                "source": "https://github.com/KaririCode-PHP/observability"
+            },
+            "time": "2026-12-18T10:05:52+00:00"
+        },
+        {
+            "name": "kariricode/queue",
+            "version": "v6.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/queue.git",
+                "reference": "4e03f78b1675189daebd35ab836a823bfcd3fd00"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/queue/zipball/4e03f78b1675189daebd35ab836a823bfcd3fd00",
+                "reference": "4e03f78b1675189daebd35ab836a823bfcd3fd00",
+                "shasum": ""
+            },
+            "require": {
+                "kariricode/async-primitives": "^5.0",
+                "kariricode/contract": "^2.14.1",
+                "kariricode/exception": "^2.1",
+                "php": "^8.4",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "kariricode/async": "^6.0",
+                "kariricode/eventloop": "^6.0",
+                "psr/event-dispatcher": "^1.0"
+            },
+            "suggest": {
+                "ext-redis": "Core\\Driver\\RedisDriver",
+                "kariricode/async": "Integration\\PromiseDispatcher",
+                "kariricode/eventloop": "Integration\\EventLoopWorker and Integration\\CancellationBridge",
+                "kariricode/rate-limiter": "A RateLimiter for Integration\\RateLimitedDriver",
+                "psr/event-dispatcher": "Integration\\EventDispatchBridge (PSR-14)"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 1,
+                        "version": "5.0"
+                    },
+                    "spec": "4.8.1",
+                    "providers": [
+                        "KaririCode\\Queue\\Provider\\QueueServiceProvider"
+                    ],
+                    "error-code-range": "QU 4000–4099"
+                },
+                "branch-alias": {
+                    "dev-main": "5.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\Queue\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org",
+                    "homepage": "https://kariricode.org",
+                    "role": "Lead Architect"
+                }
+            ],
+            "description": "Job queue for PHP 8.4: drivers for memory and Redis, a middleware pipeline, fiber workers, batches and dead letters.",
+            "homepage": "https://github.com/KaririCode-PHP/queue",
+            "keywords": [
+                "KaririCode",
+                "batch",
+                "dead-letter",
+                "fiber",
+                "job",
+                "middleware",
+                "queue",
+                "redis",
+                "worker"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/queue/issues",
+                "security": "https://github.com/KaririCode-PHP/queue/security/policy",
+                "source": "https://github.com/KaririCode-PHP/queue"
+            },
+            "time": "2026-12-18T11:52:46+00:00"
         },
         {
             "name": "kariricode/router",
@@ -754,6 +1098,56 @@
                 "source": "https://github.com/php-fig/http-factory"
             },
             "time": "2024-04-15T12:06:14+00:00"
+        },
+        {
+            "name": "psr/log",
+            "version": "3.0.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/log.git",
+                "reference": "f16e1d5863e37f8d8c2a01719f5b34baa2b714d3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/log/zipball/f16e1d5863e37f8d8c2a01719f5b34baa2b714d3",
+                "reference": "f16e1d5863e37f8d8c2a01719f5b34baa2b714d3",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.0.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "3.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Psr\\Log\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "PHP-FIG",
+                    "homepage": "https://www.php-fig.org/"
+                }
+            ],
+            "description": "Common interface for logging libraries",
+            "homepage": "https://github.com/php-fig/log",
+            "keywords": [
+                "log",
+                "psr",
+                "psr-3"
+            ],
+            "support": {
+                "source": "https://github.com/php-fig/log/tree/3.0.2"
+            },
+            "time": "2024-09-11T13:17:53+00:00"
         }
     ],
     "aliases": [],

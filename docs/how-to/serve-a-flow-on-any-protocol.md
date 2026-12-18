@@ -58,15 +58,9 @@ The edge is called with the request the protocol hands you; the routing of
 that request is kariricode/router's, through the normalizer of each protocol
 package (kariricode/http, grpc, graphql, websocket, sse and, from
 kariricode/console 4.8, `ConsoleNormalizer`, which routes a command run as
-`RUN /<command name>`).
-
-```php
-// illustrative — a kariricode/console command whose encoder writes to the output it is given
-public function execute(Input $input, Output $output): ExitCode
-{
-    return $this->order->handle([$input, $output]);
-}
-```
+`RUN /<command name>`). For a console command and a queued job, the
+adapters of the `Integration` namespace write the glue for you
+([below](#use-the-adapters-for-the-console-and-the-queue)).
 
 ```php
 // illustrative — the method of a gRPC service, with its own message types
@@ -80,6 +74,101 @@ public function PlaceOrder(OrderRequest $request): OrderReply
 // illustrative — a GraphQL resolver receives the arguments of the mutation
 $resolvers = ['placeOrder' => static fn(mixed $root, array $arguments): mixed => $order->handle($arguments)];
 ```
+
+## Use the adapters for the console and the queue
+
+`FlowCommand` serves an edge as a kariricode/console command and
+`FlowJobHandler` as the handler of a kariricode/queue job
+([ADR-022](../adr/ADR-022-the-integration-adapters.md)). Each hands your
+decoder a typed request, `ConsoleCall` or `QueueDelivery`, and each comes
+with the encoder its protocol needs: `FlowCommand::report()` exits 0, or
+prints each error of a rejected input on a line of its own, escaped, and
+exits 65 (`EX_DATAERR`); `FlowJobHandler::settle()` sends a job whose input
+the flow rejects to the dead-letter queue at once, since a retry cannot
+change its input. Both need their package installed, at `^6.0`:
+
+```php
+use KaririCode\Console\Contract\InputDefinition;
+use KaririCode\Console\Core\Input\ArrayInput;
+use KaririCode\Console\Core\Output\BufferedOutput;
+use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Provider\ConsoleServiceProvider;
+use KaririCode\Console\ValueObject\ArgumentDescriptor;
+use KaririCode\Framework\Core\Flow\Flow;
+use KaririCode\Framework\Core\Flow\FlowEdge;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\Preparation\PreparationError;
+use KaririCode\Framework\Core\State\RetentionPolicy;
+use KaririCode\Framework\Integration\Console\ConsoleCall;
+use KaririCode\Framework\Integration\Console\FlowCommand;
+use KaririCode\Framework\Integration\Queue\FlowJobHandler;
+use KaririCode\Framework\Integration\Queue\QueueDelivery;
+use KaririCode\Queue\Contract\Job;
+use KaririCode\Queue\Core\Driver\MemoryDriver;
+use KaririCode\Queue\Core\JobQueue;
+use KaririCode\Queue\ValueObject\DispatchOptions;
+
+final readonly class PlaceOrder implements Job
+{
+    public function __construct(public string $quantity) {}
+}
+
+$order = new Flow(
+    preparation: new Preparation(
+        sanitize: static fn(mixed $raw): mixed => is_array($raw) ? array_map(static fn(mixed $value): mixed => is_string($value) ? trim($value) : $value, $raw) : $raw,
+        validate: static fn(mixed $clean): array => is_array($clean) && is_numeric($clean['quantity'] ?? null)
+            ? []
+            : [new PreparationError(field: 'quantity', code: 'numeric', message: 'The quantity must be a <number>.')],
+        transform: static fn(mixed $clean): mixed => is_array($clean) && is_numeric($clean['quantity'] ?? null) ? (int) $clean['quantity'] : 0,
+        construct: static fn(mixed $ready): mixed => $ready,
+    ),
+    pipeline: new StatePipeline(stages: [Stage::data('double', static fn(int $quantity): int => $quantity * 2)]),
+    retention: RetentionPolicy::disabled(),
+);
+
+// a console command: the definition closure declares its argument
+$console = ConsoleServiceProvider::buildApplication('shop', '1.0.0')->add(new FlowCommand(
+    name: 'orders:place',
+    description: 'Places an order.',
+    edge: new FlowEdge(
+        flow: $order,
+        decode: static fn(ConsoleCall $call): array => ['quantity' => $call->input->getArgument('quantity')],
+        encode: FlowCommand::report(...),
+    ),
+    configure: static function (InputDefinition $definition): void {
+        $definition->addArgument(new ArgumentDescriptor(name: 'quantity', description: 'How many.'));
+    },
+));
+
+assert($console->run('orders:place', new ArrayInput(['quantity' => ' 21 ']), new BufferedOutput())->exitCode === ExitCode::Success);
+$refused = $console->run('orders:place', new ArrayInput(['quantity' => 'many']), $output = new BufferedOutput());
+assert($refused->exitCode === ExitCode::DataError);
+assert(str_contains($output->fetch(), 'quantity: The quantity must be a <number>.')); // escaped: no style opened
+
+// the handler of a queued job
+$queue = new JobQueue(new MemoryDriver());
+$queue->registerHandler(PlaceOrder::class, new FlowJobHandler(new FlowEdge(
+    flow: $order,
+    decode: static fn(QueueDelivery $delivery): array => ['quantity' => $delivery->job instanceof PlaceOrder ? $delivery->job->quantity : ''],
+    encode: FlowJobHandler::settle(...),
+)));
+
+$queue->dispatch(new PlaceOrder(' 21 '));
+assert($queue->processNext()?->success === true);
+
+$queue->dispatch(new PlaceOrder('many'), new DispatchOptions(maxRetries: 5));
+assert($queue->processNext()?->success === false);
+assert($queue->processNext() === null);       // no retry was scheduled
+assert($queue->status()->failed === 1);       // the job is in the dead-letter queue
+```
+
+A stage that throws is not the adapters' to judge: the exception reaches the
+console's `Application`, whose `ExitCodePolicy` gives the exit code, or the
+queue, whose retry policy decides. An encoder of your own that answers
+something other than an `ExitCode` stops the command with
+`NotAnExitCodeException` (9370).
 
 ## Export each run
 
@@ -126,6 +215,60 @@ assert(count($durations) === 2);
 A rejected input is observed too, with no run. The export runs inside the
 request, so a slow sink slows the answer; on an event loop, `handleAsync()`
 runs `observe` once the result settles, still before the encoder.
+
+With kariricode/observability installed, `FlowTelemetry` is that observer
+for you. It records each run under the name you give the flow: `flow.runs`
+by outcome, `flow.preparation.errors` by the code of each error of a
+rejected input, and the durations of a completed run and of each of its
+stages. Its labels never hold the input or an error's field, which could
+be unbounded:
+
+```php
+use KaririCode\Framework\Core\Flow\Flow;
+use KaririCode\Framework\Core\Flow\FlowEdge;
+use KaririCode\Framework\Core\Flow\FlowResult;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\Preparation\PreparationError;
+use KaririCode\Framework\Core\State\RetentionPolicy;
+use KaririCode\Framework\Integration\Observability\FlowTelemetry;
+use KaririCode\Observability\Core\Logging\StructuredLogger;
+use KaririCode\Observability\Core\Metrics\MetricRegistry;
+use KaririCode\Observability\Core\ObservabilityFacade;
+use KaririCode\Observability\Core\Tracing\Tracer;
+
+$double = new Flow(
+    preparation: new Preparation(
+        sanitize: static fn(mixed $raw): mixed => $raw,
+        validate: static fn(mixed $clean): array => is_int($clean) ? [] : [new PreparationError(field: 'quantity', code: 'integer', message: 'The quantity must be an integer.')],
+        transform: static fn(mixed $clean): mixed => $clean,
+        construct: static fn(mixed $ready): mixed => $ready,
+    ),
+    pipeline: new StatePipeline(stages: [Stage::data('double', static fn(int $quantity): int => $quantity * 2)]),
+    retention: RetentionPolicy::disabled(),
+);
+$metrics = new MetricRegistry();
+$observed = new FlowEdge(
+    flow: $double,
+    decode: static fn(mixed $input): mixed => $input,
+    encode: static fn(FlowResult $result): bool => !$result->isRejected(),
+    observe: (new FlowTelemetry(new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer()), 'orders.double'))(...),
+);
+
+$observed->handle(3);
+$observed->handle('x');
+$counters = $metrics->collect()->counters;
+
+assert($counters['flow.runs{flow=orders.double,outcome=completed}']->value() === 1.0);
+assert($counters['flow.preparation.errors{code=integer,flow=orders.double}']->value() === 1.0);
+assert(isset($metrics->collect()->histograms['flow.stage.duration_ms{flow=orders.double,outcome=succeeded,stage=double}']));
+```
+
+`BootTelemetry` does the same for a `BootReport`:
+`(new BootTelemetry($observability))($application->boot())` records the
+duration of the boot and the number of providers, labelled with the
+environment.
 
 ## Serve it on an event loop
 
@@ -176,3 +319,6 @@ cannot detect it yet (ADR-017, step 3).
 - [ADR-018](../adr/ADR-018-the-asynchronous-pipeline.md): the pipeline on
   kariricode/contract's promise port, and what it measures.
 - kariricode/console's ADR-018: the console normalizer.
+- [ADR-022](../adr/ADR-022-the-integration-adapters.md): the adapters for
+  the console, the queue and observability, and why a rejected job is
+  never retried.

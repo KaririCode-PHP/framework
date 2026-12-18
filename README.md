@@ -44,6 +44,7 @@ clock, and finds nothing by class name (ADR-003).
 - [Environment](#environment)
 - [HTTP kernel](#http-kernel)
 - [ARFA core](#arfa-core)
+- [Integration](#integration)
 - [Paths](#paths)
 - [Limits](#limits)
 - [Errors](#errors)
@@ -82,6 +83,13 @@ clock, and finds nothing by class name (ADR-003).
   a gRPC call or a GraphQL operation, routed by the normalizers of
   kariricode/grpc, graphql, websocket, sse and console; both export each run
   through `observe` (ADR-016).
+- **The console, the queue and observability, adapted** (ADR-022):
+  `FlowCommand` serves a flow as a kariricode/console command,
+  `FlowJobHandler` as the handler of a kariricode/queue job, which goes to
+  the dead-letter queue at once when the flow rejects its input, and
+  `FlowTelemetry` and `BootTelemetry` export runs and boots through
+  kariricode/observability; each loads only where its package is
+  installed.
 - **Two-phase boot, enforced**: `register()` on every provider, then
   `boot()`; `get()` is refused while providers register, so the order of
   the list cannot matter (ADR-001).
@@ -131,7 +139,9 @@ Then a container and the components you use, for example
 `kariricode/dependency-injection`, `kariricode/runtime`,
 `kariricode/http`, `kariricode/configurator` (for an
 `EnvironmentResolver`) and `kariricode/error-handling` (the process-level
-net the runtime installs). PHP 8.4 or later.
+net the runtime installs), and `kariricode/console`, `kariricode/queue` or
+`kariricode/observability` 6 for the adapters of [Integration](#integration).
+PHP 8.4 or later.
 
 ## Usage
 
@@ -472,6 +482,88 @@ $loop->run();
 ARFA level 1: level 2 also needs non-blocking drivers for the stages and
 a way to detect a blocking call ([ADR-017](docs/adr/ADR-017-the-reactive-and-full-levels.md)).
 
+## Integration
+
+The `Integration` namespace serves flows to the components that run them
+([ADR-022](docs/adr/ADR-022-the-integration-adapters.md)). Each adapter is
+typed against the released package, loads only where that package is
+installed, and comes with the encoder its protocol needs:
+
+| Adapter | Package | What it does |
+|---|---|---|
+| `Integration\Console\FlowCommand`, `ConsoleCall` | kariricode/console 6 | a command whose edge receives the input and the output; `FlowCommand::report()` exits 0, or prints each error of a rejected input, escaped, and exits 65 (`EX_DATAERR`) |
+| `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue 6 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371) |
+| `Integration\Observability\FlowTelemetry` | kariricode/observability 6 | the `observe` closure of a `FlowEdge` or a `FlowHandler`: `flow.runs`, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
+| `Integration\Observability\BootTelemetry` | kariricode/observability 6 | `framework.boot.duration_ms` and `framework.boot.providers` of a `BootReport` |
+
+A flow becomes a console command in one expression:
+
+```php
+use KaririCode\Console\Contract\InputDefinition;
+use KaririCode\Console\Core\Input\ArrayInput;
+use KaririCode\Console\Core\Output\BufferedOutput;
+use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Provider\ConsoleServiceProvider;
+use KaririCode\Console\ValueObject\ArgumentDescriptor;
+use KaririCode\Framework\Core\Flow\Flow;
+use KaririCode\Framework\Core\Flow\FlowEdge;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\Preparation\PreparationError;
+use KaririCode\Framework\Core\State\RetentionPolicy;
+use KaririCode\Framework\Integration\Console\ConsoleCall;
+use KaririCode\Framework\Integration\Console\FlowCommand;
+use KaririCode\Framework\Integration\Observability\FlowTelemetry;
+use KaririCode\Observability\Core\Logging\StructuredLogger;
+use KaririCode\Observability\Core\Metrics\MetricRegistry;
+use KaririCode\Observability\Core\ObservabilityFacade;
+use KaririCode\Observability\Core\Tracing\Tracer;
+
+$flow = new Flow(
+    preparation: new Preparation(
+        sanitize: static fn(mixed $raw): array => array_map(static fn(mixed $value): string => trim((string) $value), (array) $raw),
+        validate: static fn(mixed $clean): array => ctype_digit($clean['quantity'] ?? '')
+            ? []
+            : [new PreparationError(field: 'quantity', code: 'integer', message: 'The quantity must be a whole number.')],
+        transform: static fn(mixed $clean): array => ['quantity' => (int) $clean['quantity']],
+        construct: static fn(mixed $ready): array => $ready,
+    ),
+    pipeline: new StatePipeline([
+        Stage::data('price', static fn(array $order): array => [...$order, 'total' => $order['quantity'] * 25]),
+    ]),
+    retention: RetentionPolicy::full(),
+);
+$metrics = new MetricRegistry();
+
+$console = ConsoleServiceProvider::buildApplication('shop', '1.0.0')->add(new FlowCommand(
+    name: 'orders:place',
+    description: 'Places an order.',
+    edge: new FlowEdge(
+        flow: $flow,
+        decode: static fn(ConsoleCall $call): array => ['quantity' => $call->input->getArgument('quantity')],
+        encode: FlowCommand::report(...),
+        observe: (new FlowTelemetry(new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer()), 'orders.place'))(...),
+    ),
+    configure: static function (InputDefinition $definition): void {
+        $definition->addArgument(new ArgumentDescriptor(name: 'quantity', description: 'How many.'));
+    },
+));
+
+assert($console->run('orders:place', new ArrayInput(['quantity' => ' 4 ']), new BufferedOutput())->exitCode === ExitCode::Success);
+$refused = $console->run('orders:place', new ArrayInput(['quantity' => 'four']), $output = new BufferedOutput());
+assert($refused->exitCode === ExitCode::DataError && str_contains($output->fetch(), 'quantity: The quantity must be a whole number.'));
+assert($metrics->collect()->counters['flow.runs{flow=orders.place,outcome=rejected}']->value() === 1.0);
+```
+
+[Serve a flow on any protocol](docs/how-to/serve-a-flow-on-any-protocol.md)
+also runs a flow as a queued job and exports its runs. A stage that throws
+reaches the console's `Application` or the queue unchanged, and their own
+policies decide the exit code or the retry. `FlowEdge` is generic over the
+native request since 6.2.0, so PHPStan and Psalm check a decoder typed on
+`ConsoleCall` or `QueueDelivery`. composer.json keeps the majors the
+adapters were not tested on out with `conflict` (`<6.0 || >=7.0`).
+
 ## Paths
 
 ```php
@@ -550,12 +642,14 @@ and `FlowException` take the failures of their codes.
 | 9350 | `NotAPreparationErrorException` | `FlowException` | Configuration | `returned()`, `listHolding()`, `invalidWithoutErrors()` | the validation phase returned something other than a list of PreparationError or a consistent kariricode/contract ValidationResult |
 | 9360 | `InvalidRuleException` | `FlowConfigurationException` | Configuration | `unknownMetric()`, `notFinite()`, `notAThresholdRule()` | a malformed threshold rule, or an entry that is no rule |
 | 9361 | `TooManyRulesException` | `FlowConfigurationException` | Configuration | `above()` | more than 32 rules |
+| 9370 | `NotAnExitCodeException` | `ConfigurationException` | Configuration | `fromEncoder()` | the encoder of a `FlowCommand` answered something other than an `ExitCode` |
+| 9371 | `JobRejectedException` | — | Validation | `byFlow()` | the flow rejected the input of a queued job; `FlowJobHandler::settle()` throws it as the cause of the queue's `PermanentFailureException` |
 
 Every exception implements `FrameworkException` and carries a
 `FrameworkCode` in `$errorCode`; messages name variables, classes, stages and
 service ids, never rejected values, paths or nested messages. What a failure
 names is typed data: `$provider`, `$package`, `$composerFile`, `$cacheFile`,
-`$id`, `$type`, `$stage`, `$state`, `$limit`.
+`$id`, `$type`, `$stage`, `$state`, `$limit`, `$jobId`, `$errors`.
 
 ## Conformance
 
@@ -570,9 +664,18 @@ This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 69 public types tagged `@api` are covered, the kernel's and the exceptions' 40 and the ARFA core's 29 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 77 public types tagged `@api` are covered, the kernel's and the exceptions' 42, the ARFA core's 29 and the Integration adapters' 6 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
+
+### From 6.1
+
+6.2.0 adds the `Integration` namespace and breaks nothing at run time.
+`FlowEdge` is generic over the native request (`@template TRequest`): a
+variable or a return type that names a `FlowEdge` may need its request
+type, `FlowEdge<ConsoleCall>`, for PHPStan's and Psalm's generics checks.
+composer.json now conflicts with kariricode/console, queue and
+observability below 6.0 and from 7.0 on.
 
 ### From 6.0
 
