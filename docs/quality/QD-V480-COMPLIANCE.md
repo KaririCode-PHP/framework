@@ -1,11 +1,11 @@
 # QD-V480-COMPLIANCE: kariricode/framework
 
 Quality record against KaririCode Specification 4.8.1 (§29.4), written from
-measured runs: a local run of the pull request at `3ff15d8c5b427312e6cf8d762667f033bbcbcd37`
-(2026-12-18), on PHP 8.4.28 with KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
+measured runs: the CI run of `main` at `422f86ffd9747c827b7368345eb2bc0d546e9eb5`
+(2026-12-18), [run 50260562190](https://github.com/KaririCode-PHP/framework/actions/runs/50260562190), on PHP 8.4.29 with
+KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
 `a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b`) and the
-tools locked in `devkit.lock`; the CI run of `main` replaces it before
-the release.
+tools locked in `devkit.lock`. The component version is 6.0.0, released from this revision.
 
 **Status: PENDING CI** — every §29.1 check that applies ran and passed, but one example that needs ext-sodium, which CI runs.
 
@@ -19,9 +19,9 @@ the release.
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
 | Complexity | `composer complexity` | §13 budgets | 177 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 65 file(s) in 76 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 65 file(s) in 48 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | arfa-core 54,369,438 (opcache) and 56,611,414 (jit) instructions per steady pass, the workload of [the cost of the ARFA core](../explanation/the-cost-of-the-arfa-core.md); framework-kernel 7,100,400 (opcache) and 5,582,310 (jit), 100 prebuilt requests through an `HttpKernel` with five middleware and a JSON response; PHP 8.4.28, with `opcache.file_update_protection=0` (local run; ADR-020) | pass |
-| Unit tests | `composer test` | every suite passes; failOn* set | 276 tests, 6972 assertions | pass |
+| Unit tests | `composer test` | every suite passes; failOn* set | 552 tests, 13944 assertions | pass |
 | Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 99%, mutation code coverage 100%, 2 escaped | pass |
 | Security | `composer security` | no advisory; secret scan clean | no advisory, secret-scan: 0 finding(s) | pass |
 | Specification | `kcode spec:check` | 0 failed | passed (7 passed, 1 warning(s), 0 failed, 0 incomplete) | pass |
@@ -38,7 +38,7 @@ string PHP multiplies to the same integer.
 
 ## Reproduction
 
-CI repeats every row above on each push to `main` and on each pull request (the local run), except the instruction counts, which need Valgrind and the PHP build of the baseline: `composer perf-cachegrind` repeats them locally (ADR-020).
+CI repeats every row above on each push to `main` and on each pull request ([run 50260562190](https://github.com/KaririCode-PHP/framework/actions/runs/50260562190)), except the instruction counts, which need Valgrind and the PHP build of the baseline: `composer perf-cachegrind` repeats them locally (ADR-020).
 
 ## Not automated
 
