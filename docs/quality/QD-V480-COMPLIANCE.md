@@ -1,13 +1,13 @@
 # QD-V480-COMPLIANCE: kariricode/framework
 
 Quality record against KaririCode Specification 4.8.1 (§29.4), written from
-measured runs: a local run of the pull request at `5ffb1ebe900e02bba8f9f273f3809e98894635d2`
-(2026-12-18), on PHP 8.4.28 with KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
+measured runs: the CI run of `main` at `35dd5447fe569e783b130dcf9bb9e3b946758d10`
+(2026-12-18), [run 50309824629](https://github.com/KaririCode-PHP/framework/actions/runs/50309824629), on PHP 8.4.29 with
+KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
 `a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b`) and the
-tools locked in `devkit.lock`; the CI run of `main` replaces it before
-the release.
+tools locked in `devkit.lock`. The component version is 6.3.0, released from this revision.
 
-**Status: PENDING** — every §29.1 check passed locally except the example that needs ext-sodium; the CI run of `main` decides it.
+**Status: PASS** — every §29.1 check that applies ran and passed.
 
 **Standards:** Specification 4.8.1; ARFA 1.3 level 1; ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`).
 
@@ -19,18 +19,20 @@ the release.
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
 | Complexity | `composer complexity` | §13 budgets | 263 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 87 file(s) in 79 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 87 file(s) in 62 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | arfa-core 54,442,100 (opcache) and 56,690,662 (jit) instructions per steady pass, the workload of [the cost of the ARFA core](../explanation/the-cost-of-the-arfa-core.md); framework-kernel 7,100,427 (opcache) and 5,582,328 (jit), 100 prebuilt requests through an `HttpKernel` with five middleware and a JSON response; framework-boot 18,301,035 (opcache) and 23,400,071 (jit), 100 boots from the cached package manifest with eight providers on a kariricode/dependency-injection Container; framework-integration 31,565,269 (opcache) and 28,452,555 (jit), 100 jobs through a `FlowJobHandler`, 100 commands through a `FlowCommand`, 100 gRPC calls through a `FlowService` and 100 WebSocket messages through a `FlowMessageHandler` over a one-stage flow, each run exported by a `FlowTelemetry`; PHP 8.4.28, with `opcache.file_update_protection=0` (local run, every lane measured again in one environment, below; ADR-020, ADR-021, ADR-022, ADR-023) | pass |
-| Unit tests | `composer test` | every suite passes; failOn* set | 346 tests, 9873 assertions, 1 skipped (the sealed history of the ARFA core, which needs ext-sodium, absent from the local PHP) | pass |
-| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 99%, mutation code coverage 100%, 959 mutants, 4 escaped (equivalent, below) | pass |
+| Unit tests | `composer test` | every suite passes; failOn* set | 346 tests, 9876 assertions; `tools/test-http.sh` runs them again on the kariricode/http 6.0.1 commit it pins | pass |
+| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 99%, mutation code coverage 100%, 960 mutants, 4 escaped (equivalent, below) | pass |
 | Security | `composer security` | no advisory; secret scan clean | no advisory, secret-scan: 0 finding(s) | pass |
 | Specification | `kcode spec:check` | 0 failed | passed (7 passed, 1 warning(s), 0 failed, 0 incomplete) | pass |
-| Examples (§17.3) | `kcode docs:examples:run` | 0 failed | 52 examples: 34 passed, 1 failed, 17 illustrative not run; the failure is the sealed history of the ARFA guide, which needs ext-sodium, absent from the local PHP; CI's Documentation examples job runs it | pending CI |
+| Examples (§17.3) | `kcode docs:examples:run` | 0 failed | 52 examples: 35 passed, 0 failed, 17 illustrative not run (the Documentation examples job of the same run) | pass |
 
 PHPStan and Psalm run without a baseline, and the `perf:audit` baseline is empty. `psalm.xml` suppresses `NoInterfaceProperties` (see the file).
 
-CI's Tests job repeats the suites on PHP 8.5.14 with the lowest
-dependencies the constraints allow.
+The same 346 tests pass on PHP 8.5.14 with the lowest dependencies the
+constraints allow (9856 assertions; the Tests job of the same run), among
+them kariricode/exception 2.1.0, contract 2.16.0, console 6.0.1,
+observability 6.0.0, grpc 6.0.0, graphql 6.0.1 and websocket 6.0.0.
 The four escaped mutants change nothing a caller can observe: `false`
 instead of `true` as the marker of a stage name already seen, which
 `isset()` reads the same; the `(int)` cast removed from the wall clock's
@@ -48,7 +50,7 @@ WebSocket messages added.
 
 ## Reproduction
 
-CI repeats every row above on each push to `main` and on each pull request (the local run), except the instruction counts, which need Valgrind and the PHP build of the baseline: `composer perf-cachegrind` repeats them locally (ADR-020, ADR-021, ADR-022).
+CI repeats every row above on each push to `main` and on each pull request ([run 50309824629](https://github.com/KaririCode-PHP/framework/actions/runs/50309824629)), except the instruction counts, which need Valgrind and the PHP build of the baseline: `composer perf-cachegrind` repeats them locally (ADR-020, ADR-021, ADR-022, ADR-023).
 
 ## Not automated
 
