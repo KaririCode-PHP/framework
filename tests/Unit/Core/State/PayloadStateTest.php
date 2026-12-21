@@ -159,6 +159,28 @@ final class PayloadStateTest extends TestCase
     }
 
     #[Test]
+    public function aNestedReferenceCannotHideDriftBeforeTheFirstTransition(): void
+    {
+        $total = 10;
+        $state = PayloadState::create(data: ['order' => ['total' => &$total]]);
+        self::assertTrue($state->hasIntactHistory());
+        $total = 42;
+        self::assertFalse($state->hasIntactHistory());
+    }
+
+    #[Test]
+    public function aMutableResultIsCheckedEvenWhenRetentionIsDisabled(): void
+    {
+        $order = new \stdClass();
+        $order->total = 10;
+        $state = PayloadState::create(data: 1, retention: RetentionPolicy::disabled())
+            ->transform(static fn(int $value): \stdClass => $order);
+        self::assertTrue($state->hasIntactHistory());
+        $order->total = 42;
+        self::assertFalse($state->hasIntactHistory());
+    }
+
+    #[Test]
     public function anObjectChangedInPlaceShowsAsABrokenChain(): void
     {
         $order = new \stdClass();
