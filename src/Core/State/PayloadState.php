@@ -176,14 +176,14 @@ final readonly class PayloadState
     }
 
     /**
-     * Whether every snapshot still hashes to its transition, each
+     * Whether the current data still matches its hash, every snapshot still hashes to its transition, each
      * transition that follows the one before it starts from that one's
      * hash, and the newest one, when it made this version, ends at this
      * hash. Under full retention that is the whole chain of Theorem
      * 4.4.5; the other policies leave gaps it does not cross. Sealed
      * snapshots are opened before they are hashed.
      *
-     * @throws FlowException 9332 when a snapshot no longer serializes
+     * @throws FlowException 9332 when current data or a snapshot no longer serializes
      */
     public function hasIntactHistory(): bool
     {
@@ -201,7 +201,11 @@ final readonly class PayloadState
             $previous = $transition;
         }
 
-        return $previous === null || $previous->version !== $this->version || $previous->outputHash === $this->hash;
+        if ($previous !== null && $previous->version === $this->version && $previous->outputHash !== $this->hash) {
+            return false;
+        }
+
+        return self::hashOf($this->data) === $this->hash;
     }
 
     // ── Hashing and time ─────────────────────────────────────────────────

@@ -6,6 +6,10 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `PayloadState::hasIntactHistory()` now checks the live payload against its recorded hash even when no transitions are retained. This detects external drift; it does not prevent mutation or guarantee deep immutability. A successful history check now also serializes the live payload; serialization failures are reported as `FlowException` 9332.
+
 ## [6.3.0] - 2026-12-18
 
 The protocol edges that ADR-021 announced (ADR-023): a flow serves the
