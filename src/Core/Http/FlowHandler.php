@@ -12,6 +12,7 @@ use KaririCode\Framework\Core\Flow\FlowResult;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Throwable;
 
 // ── Http: FlowHandler ────────────────────────────────────────────────
 // An ARFA flow behind PSR-15: decode the request, run the flow, encode
@@ -27,9 +28,11 @@ use Psr\Http\Server\RequestHandlerInterface;
  * a 422 with the errors of a rejected one (step 13). The metadata closure,
  * when given, takes correlation ids from the request into the state, and
  * the observe closure exports what the run measured, once per request,
- * before the encoder (ADR-016). The closures carry the protocol, so the
- * flow stays the same one a CLI or a queue worker runs through FlowEdge
- * (P4), and the kernel needs no PSR-17 factory: the encoder brings its own.
+ * before the encoder (ADR-016); the observeFailure closure exports a run
+ * that threw, whose exception still reaches the caller (ADR-024). The
+ * closures carry the protocol, so the flow stays the same one a CLI or a
+ * queue worker runs through FlowEdge (P4), and the kernel needs no PSR-17
+ * factory: the encoder brings its own.
  * Every request runs the flow the handler was built with. FlowResult::$next
  * reaches the encoder and dies with the request, because carrying an
  * adaptation into the next request is cross-request adaptation, which ARFA
@@ -56,7 +59,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  *     );
  *     $kernel = new HttpKernel($handler, [$errorMiddleware]);
  *
- * References: ADR-015; ARFA 1.3 §3.3, §6.4 and P4; PHP-FIG PSR-15,
+ * References: ADR-015, ADR-024; ARFA 1.3 §3.3, §6.4 and P4; PHP-FIG PSR-15,
  * "HTTP Server Request Handlers"; RFC 9110 §15.5.21 (422).
  *
  * @api
@@ -64,10 +67,11 @@ use Psr\Http\Server\RequestHandlerInterface;
 final readonly class FlowHandler implements RequestHandlerInterface
 {
     /**
-     * @param Closure(ServerRequestInterface): mixed                         $decode   the input of the flow, from the request
-     * @param Closure(FlowResult, ServerRequestInterface): ResponseInterface  $encode   the response for what the flow made of it
-     * @param (Closure(ServerRequestInterface): array<array-key, mixed>)|null $metadata correlation ids for the state
-     * @param (Closure(FlowResult, ServerRequestInterface): mixed)|null       $observe  exports the run, once per request
+     * @param Closure(ServerRequestInterface): mixed                          $decode         the input of the flow, from the request
+     * @param Closure(FlowResult, ServerRequestInterface): ResponseInterface  $encode         the response for what the flow made of it
+     * @param (Closure(ServerRequestInterface): array<array-key, mixed>)|null $metadata       correlation ids for the state
+     * @param (Closure(FlowResult, ServerRequestInterface): mixed)|null       $observe        exports a run that returned, once per request
+     * @param (Closure(Throwable, ServerRequestInterface): mixed)|null        $observeFailure exports a run that threw, once per request; what it throws is dropped for the failure of the run
      */
     public function __construct(
         public Flow $flow,
@@ -75,6 +79,7 @@ final readonly class FlowHandler implements RequestHandlerInterface
         public Closure $encode,
         public ?Closure $metadata = null,
         public ?Closure $observe = null,
+        public ?Closure $observeFailure = null,
     ) {}
 
     /**
@@ -85,12 +90,37 @@ final readonly class FlowHandler implements RequestHandlerInterface
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $metadata = $this->metadata === null ? [] : ($this->metadata)($request);
-        $result = $this->flow->run(input: ($this->decode)($request), metadata: $metadata);
+        $result = $this->run(input: ($this->decode)($request), metadata: $metadata, request: $request);
 
         if ($this->observe !== null) {
             ($this->observe)($result, $request);
         }
 
         return ($this->encode)($result, $request);
+    }
+
+    // ── Run ──────────────────────────────────────────────────────────────
+
+    /** @param array<array-key, mixed> $metadata */
+    private function run(mixed $input, array $metadata, ServerRequestInterface $request): FlowResult
+    {
+        try {
+            return $this->flow->run(input: $input, metadata: $metadata);
+        } catch (Throwable $error) {
+            $this->reportFailure($error, $request);
+
+            throw $error;
+        }
+    }
+
+    private function reportFailure(Throwable $error, ServerRequestInterface $request): void
+    {
+        if ($this->observeFailure !== null) {
+            try {
+                ($this->observeFailure)($error, $request);
+            } catch (Throwable) {
+                // The caller must receive the failure of the run, never the telemetry's.
+            }
+        }
     }
 }
