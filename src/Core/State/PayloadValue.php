@@ -55,8 +55,10 @@ final class PayloadValue
         foreach ($value as $key => $item) {
             if (\is_array($item)) {
                 $child = self::branch(value: $item, depth: $depth + 1, fixed: $fixed, remaining: $remaining);
-                if ($child !== null || ReflectionReference::fromArrayElement($value, $key) !== null) {
-                    $patch[$key] = $child ?? $item;
+                if ($child !== null) {
+                    $patch[$key] = $child;
+                } elseif (ReflectionReference::fromArrayElement($value, $key) !== null) {
+                    $patch[$key] = $item;
                 }
                 continue;
             }
