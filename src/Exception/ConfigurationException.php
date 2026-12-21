@@ -19,10 +19,10 @@ namespace KaririCode\Framework\Exception;
  * DuplicateMiddlewareException (FW_9323), DuplicateProviderException
  * (FW_9302), InvalidBasePathException (FW_9300),
  * InvalidEnvironmentException (FW_9303), InvalidPathException (FW_9304),
- * ManifestUnreadableException (FW_9305), ManifestUnwritableException
- * (FW_9307), NotAGrpcResponseException (FW_9372), NotAMiddlewareException
- * (FW_9321), NotAnExitCodeException (FW_9370), NotAProviderException
- * (FW_9301), NotARequestHandlerException (FW_9320),
+ * JobNotSettledException (FW_9374), ManifestUnreadableException (FW_9305),
+ * ManifestUnwritableException (FW_9307), NotAGrpcResponseException (FW_9372),
+ * NotAMiddlewareException (FW_9321), NotAnExitCodeException (FW_9370),
+ * NotAProviderException (FW_9301), NotARequestHandlerException (FW_9320),
  * ResolvedWhileRegisteringException (FW_9311),
  * ServiceUnresolvableException (FW_9322), UndiscoverableProviderException
  * (FW_9306). Since 6.0.0 it is an interface: each failure is its own final

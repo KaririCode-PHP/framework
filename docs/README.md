@@ -59,3 +59,4 @@ as written, except those marked `// illustrative`, which say what they need.
 | [ADR-022](adr/ADR-022-the-integration-adapters.md) | The Integration adapters: console, queue and observability |
 | [ADR-023](adr/ADR-023-the-protocol-edges.md) | The protocol edges: gRPC, GraphQL and WebSocket, and a rejection as the ecosystem's Failure |
 | [ADR-024](adr/ADR-024-a-run-that-throws-is-observed.md) | A run that throws reaches the telemetry, and the caller |
+| [ADR-025](adr/ADR-025-a-job-the-encoder-does-not-settle.md) | A job the encoder does not settle fails, permanently |

@@ -14,9 +14,19 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `FlowTelemetry::failed()`, the closure to pass there: it counts the run in
   `flow.runs` with `outcome` = `failed` and `error.type`, the class of the
   exception.
+- `FlowJobHandler::forFlow(flow, decode)`: the handler of a flow, whose edge
+  already encodes with `settle()` (ADR-025).
+- `JobNotSettledException` (9374, Configuration).
 
 ### Fixed
 
+- `FlowJobHandler` recorded a job the flow had rejected as completed when
+  the encoder returned the rejection instead of throwing it. An answer other
+  than `null` now fails the job, with 9374 as the cause of the queue's
+  `PermanentFailureException`: it goes to the dead-letter queue at once and
+  the flow does not run again (ADR-025). **Check your own encoders**: one
+  that returns a value for a completed run, which was ignored, now fails the
+  job after its flow ran; return `null`, or use `FlowJobHandler::settle()`.
 - A flow that throws, such as a stage that fails under FailFast (9343), left
   no metric, because `observe` runs only after a run that returned.
   `FlowEdge::handle()`, `FlowEdge::handleAsync()` and `FlowHandler::handle()`

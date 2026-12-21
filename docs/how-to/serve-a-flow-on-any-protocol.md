@@ -85,7 +85,8 @@ with the encoder its protocol needs: `FlowCommand::report()` exits 0, or
 prints each error of a rejected input on a line of its own, escaped, and
 exits 65 (`EX_DATAERR`); `FlowJobHandler::settle()` sends a job whose input
 the flow rejects to the dead-letter queue at once, since a retry cannot
-change its input. Both need their package installed, at `^6.0`:
+change its input, and `FlowJobHandler::forFlow()` builds the handler with
+it. Both need their package installed, at `^6.0`:
 
 ```php
 use KaririCode\Console\Contract\InputDefinition;
@@ -149,11 +150,10 @@ assert(str_contains($output->fetch(), 'quantity: The quantity must be a <number>
 
 // the handler of a queued job
 $queue = new JobQueue(new MemoryDriver());
-$queue->registerHandler(PlaceOrder::class, new FlowJobHandler(new FlowEdge(
+$queue->registerHandler(PlaceOrder::class, FlowJobHandler::forFlow(
     flow: $order,
     decode: static fn(QueueDelivery $delivery): array => ['quantity' => $delivery->job instanceof PlaceOrder ? $delivery->job->quantity : ''],
-    encode: FlowJobHandler::settle(...),
-)));
+));
 
 $queue->dispatch(new PlaceOrder(' 21 '));
 assert($queue->processNext()?->success === true);
@@ -168,7 +168,10 @@ A stage that throws is not the adapters' to judge: the exception reaches the
 console's `Application`, whose `ExitCodePolicy` gives the exit code, or the
 queue, whose retry policy decides. An encoder of your own that answers
 something other than an `ExitCode` stops the command with
-`NotAnExitCodeException` (9370).
+`NotAnExitCodeException` (9370); one that answers a job with anything but
+`null` sends it to the dead-letter queue with `JobNotSettledException`
+(9374), because the answer may be a rejection the queue would take for a
+success ([ADR-025](../adr/ADR-025-a-job-the-encoder-does-not-settle.md)).
 
 ## Use the adapters for gRPC, GraphQL and WebSocket
 
