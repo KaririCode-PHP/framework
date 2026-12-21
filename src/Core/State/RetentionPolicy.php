@@ -105,7 +105,7 @@ final readonly class RetentionPolicy
     /** The data a kept snapshot holds: the snapshot itself, or the snapshot opened when this policy seals. */
     public function open(mixed $snapshot): mixed
     {
-        return $this->protection === null ? $snapshot : ($this->protection->unseal)($snapshot);
+        return $this->protection === null ? $snapshot : PayloadValue::capture(($this->protection->unseal)($snapshot));
     }
 
     // ── Retention ────────────────────────────────────────────────────────
@@ -135,7 +135,7 @@ final readonly class RetentionPolicy
             timestamp: $transition->timestamp,
             inputHash: $transition->inputHash,
             outputHash: $transition->outputHash,
-            snapshot: ($this->protection->seal)($transition->snapshot),
+            snapshot: PayloadValue::capture(($this->protection->seal)($transition->snapshot)),
             targetVersion: $transition->targetVersion,
         );
     }
