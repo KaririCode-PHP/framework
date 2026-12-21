@@ -500,7 +500,7 @@ installed, and comes with the encoder its protocol needs:
 | Adapter | Package | What it does |
 |---|---|---|
 | `Integration\Console\FlowCommand`, `ConsoleCall` | kariricode/console 6 | a command whose edge receives the input and the output; `FlowCommand::report()` exits 0, or prints each error of a rejected input, escaped, and exits 65 (`EX_DATAERR`) |
-| `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue 6 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371) |
+| `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue 6 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371), `FlowJobHandler::forFlow()` builds the handler with it, and an encoder that answers anything but `null` fails the job (9374) |
 | `Integration\Observability\FlowTelemetry` | kariricode/observability 6 | the `observe` closure of a `FlowEdge` or a `FlowHandler`, and `failed()` its `observeFailure`: `flow.runs` by outcome, with `error.type` for a run that threw, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
 | `Integration\Observability\BootTelemetry` | kariricode/observability 6 | `framework.boot.duration_ms` and `framework.boot.providers` of a `BootReport` |
 | `Integration\Grpc\FlowService` | kariricode/grpc 6 | a service whose methods are edges of `GrpcRequest`; `FlowService::reply()` answers OK with your message, or INVALID_ARGUMENT with a FieldViolation per error; a method without an edge is UNIMPLEMENTED |
@@ -666,6 +666,7 @@ and `FlowException` take the failures of their codes.
 | 9371 | `JobRejectedException` | — | Validation | `byFlow()` | the flow rejected the input of a queued job; `FlowJobHandler::settle()` throws it as the cause of the queue's `PermanentFailureException` |
 | 9372 | `NotAGrpcResponseException` | `ConfigurationException` | Configuration | `fromEncoder()` | the encoder of a method of a `FlowService` answered something other than a `GrpcResponse` |
 | 9373 | `InputRejectedException` | — | Validation | `byFlow()` | the flow rejected the arguments of a GraphQL field; kariricode/graphql's `ClientSafe`, so the response shows its errors |
+| 9374 | `JobNotSettledException` | `ConfigurationException` | Configuration | `fromEncoder()` | the encoder of a `FlowJobHandler` answered something other than `null`; the cause of the queue's `PermanentFailureException` |
 
 Every exception implements `FrameworkException` and carries a
 `FrameworkCode` in `$errorCode`; messages name variables, classes, stages and

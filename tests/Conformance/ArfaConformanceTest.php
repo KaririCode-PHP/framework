@@ -56,6 +56,7 @@ final class ArfaConformanceTest extends TestCase
         'InvalidRuleException',
         'InputRejectedException',
         'InvalidStageNameException',
+        'JobNotSettledException',
         'JobRejectedException',
         'ManifestUnreadableException',
         'ManifestUnwritableException',
@@ -476,7 +477,7 @@ final class ArfaConformanceTest extends TestCase
             $codes[$case->value] = $case->name;
         }
 
-        self::assertCount(32, $codes);
+        self::assertCount(33, $codes);
         self::assertSame('FW', FrameworkCode::prefix());
         self::assertSame([self::ERROR_CODE_MIN, self::ERROR_CODE_MAX], [FrameworkCode::block()->first, FrameworkCode::block()->last]);
     }
@@ -753,7 +754,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(24, $adrs);
+        self::assertCount(25, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

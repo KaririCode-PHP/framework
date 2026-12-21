@@ -9,6 +9,7 @@ use KaririCode\Framework\Core\Flow\FlowEdge;
 use KaririCode\Framework\Core\Flow\FlowResult;
 use KaririCode\Framework\Core\Preparation\PreparationError;
 use KaririCode\Framework\Exception\FrameworkCode;
+use KaririCode\Framework\Exception\JobNotSettledException;
 use KaririCode\Framework\Exception\JobRejectedException;
 use KaririCode\Framework\Integration\Queue\FlowJobHandler;
 use KaririCode\Framework\Integration\Queue\QueueDelivery;
@@ -23,6 +24,7 @@ use KaririCode\Queue\Core\Middleware\RetryMiddleware;
 use KaririCode\Queue\Exception\PermanentFailureException;
 use KaririCode\Queue\ValueObject\DispatchOptions;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -33,6 +35,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(FlowJobHandler::class)]
 #[CoversClass(QueueDelivery::class)]
 #[CoversClass(JobRejectedException::class)]
+#[CoversClass(JobNotSettledException::class)]
 final class FlowJobHandlerTest extends TestCase
 {
     #[Test]
@@ -82,7 +85,7 @@ final class FlowJobHandlerTest extends TestCase
     #[Test]
     public function aRejectionCarriesTheJobAndTheErrorsAsData(): void
     {
-        $envelope = new JobEnvelope(job: new SendWelcome(email: 'nope', name: ''), id: JobIdentifier::at(new DateTimeImmutable('2026-12-18T12:00:00+00:00')), createdAt: new DateTimeImmutable('2026-12-18T12:00:00+00:00'));
+        $envelope = self::envelope(new SendWelcome(email: 'nope', name: ''));
 
         try {
             self::handler()->handle($envelope->job, $envelope);
@@ -96,6 +99,57 @@ final class FlowJobHandlerTest extends TestCase
             self::assertSame(['email', 'name'], array_map(static fn(PreparationError $error): string => $error->field, $cause->errors));
             self::assertStringNotContainsString($envelope->id->value, $cause->getMessage());
         }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function anEncoderThatReturnsTheRejectionFailsTheJobOnceAndForAll(): void
+    {
+        $queue = new JobQueue(new MemoryDriver());
+        $queue->registerHandler(SendWelcome::class, self::returning([]));
+        $queue->dispatch(new SendWelcome(email: 'nope', name: ''), new DispatchOptions(maxRetries: 3));
+
+        $result = $queue->processNext();
+
+        self::assertFalse($result?->success);
+        self::assertInstanceOf(PermanentFailureException::class, $result->exception);
+        $cause = $result->exception->getPrevious();
+        self::assertInstanceOf(JobNotSettledException::class, $cause);
+        self::assertSame(FrameworkCode::JobNotSettled, $cause->errorCode);
+        self::assertSame('array', $cause->type);
+        self::assertNull($queue->processNext(), 'the flow does not run again');
+        self::assertSame('[FW_9374] The encoder of a queue edge settles the job with null or throws, and never answers with array.', self::driver($queue)->failed('default')[0]->failReason);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function anAnswerForACompletedRunFailsTheJobToo(): void
+    {
+        $envelope = self::envelope(new SendWelcome(email: 'ana@example.com', name: 'ana'));
+
+        try {
+            self::returning(false)->handle($envelope->job, $envelope);
+            self::fail('Expected PermanentFailureException');
+        } catch (PermanentFailureException $e) {
+            self::assertSame($envelope->id->value, $e->jobId);
+            self::assertInstanceOf(JobNotSettledException::class, $e->getPrevious());
+            self::assertSame('bool', $e->getPrevious()->type);
+        }
+    }
+
+    #[Test]
+    public function aHandlerBuiltForAFlowSettlesItsJobs(): void
+    {
+        $queue = new JobQueue(new MemoryDriver());
+        $queue->registerHandler(SendWelcome::class, FlowJobHandler::forFlow(flow: SignUpFlow::build(), decode: self::decode(...)));
+        $queue->dispatch(new SendWelcome(email: 'ana@example.com', name: 'ana'));
+        $queue->dispatch(new SendWelcome(email: 'nope', name: 'ana'), new DispatchOptions(maxRetries: 3));
+
+        self::assertTrue($queue->processNext()?->success);
+        $rejected = $queue->processNext();
+        self::assertInstanceOf(PermanentFailureException::class, $rejected->exception);
+        self::assertInstanceOf(JobRejectedException::class, $rejected->exception->getPrevious());
+        self::assertNull($queue->processNext());
     }
 
     private static function queue(?\Closure $observe = null): JobQueue
@@ -118,9 +172,32 @@ final class FlowJobHandlerTest extends TestCase
     {
         return new FlowJobHandler(new FlowEdge(
             flow: SignUpFlow::build(),
-            decode: static fn(QueueDelivery $delivery): array => $delivery->job instanceof SendWelcome ? ['email' => $delivery->job->email, 'name' => $delivery->job->name] : [],
+            decode: self::decode(...),
             encode: FlowJobHandler::settle(...),
             observe: $observe,
         ));
+    }
+
+    /** A handler whose encoder returns `$answer` for every run, as one written for another protocol does. */
+    private static function returning(mixed $answer): FlowJobHandler
+    {
+        return new FlowJobHandler(new FlowEdge(
+            flow: SignUpFlow::build(),
+            decode: self::decode(...),
+            encode: static fn(): mixed => $answer,
+        ));
+    }
+
+    /** @return array<string, string> */
+    private static function decode(QueueDelivery $delivery): array
+    {
+        return $delivery->job instanceof SendWelcome ? ['email' => $delivery->job->email, 'name' => $delivery->job->name] : [];
+    }
+
+    private static function envelope(SendWelcome $job): JobEnvelope
+    {
+        $at = new DateTimeImmutable('2026-12-18T12:00:00+00:00');
+
+        return new JobEnvelope(job: $job, id: JobIdentifier::at($at), createdAt: $at);
     }
 }

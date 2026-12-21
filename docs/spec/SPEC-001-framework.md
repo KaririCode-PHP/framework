@@ -171,7 +171,8 @@ An id the stack holds already, in any slot, is 9323.
 | 9371 | JobRejected | JobRejectedException (Validation), carries the job's identifier and the errors; the cause of the queue's PermanentFailureException |
 | 9372 | NotAGrpcResponse | NotAGrpcResponseException, ConfigurationException (Configuration) |
 | 9373 | InputRejected | InputRejectedException (Validation), carries the errors; kariricode/graphql's ClientSafe |
-| 9374–9399 | not used | — |
+| 9374 | JobNotSettled | JobNotSettledException, ConfigurationException (Configuration), carries the type the encoder answered; the cause of the queue's PermanentFailureException |
+| 9375–9399 | not used | — |
 
 Each code has its own final class, built only by its named constructors,
 one per rule, that take no text from their callers (ADR-019); the interfaces
@@ -397,7 +398,8 @@ and loads only where that package is installed (ADR-022).
 |---|---|---|
 | `FlowCommand(name, description, edge, configure = null)` | kariricode/console 6 | a `Command`: `configure()` runs the closure on the definition; `execute()` hands the edge a `ConsoleCall(input, output)` and returns the `ExitCode` its encoder answers, or throws 9370 for anything else |
 | `FlowCommand::report(result, call)` | kariricode/console 6 | the encoder of a command: `Success`; for a rejected run each error as `✗ field: message`, escaped by `AnsiFormatter::escape()`, in an `<error>` style, and `DataError` (65) |
-| `FlowJobHandler(edge)` | kariricode/queue 6 | a `JobHandler`: `handle()` hands the edge a `QueueDelivery(job, envelope)` and drops the encoder's answer |
+| `FlowJobHandler(edge)` | kariricode/queue 6 | a `JobHandler`: `handle()` hands the edge a `QueueDelivery(job, envelope)`, and throws the queue's `PermanentFailureException` with 9374 as its cause when the encoder answers anything but `null` (ADR-025) |
+| `FlowJobHandler::forFlow(flow, decode)` | kariricode/queue 6 | the handler of a flow, whose edge encodes with `settle()` |
 | `FlowJobHandler::settle(result, delivery)` | kariricode/queue 6 | the encoder of a job: `null`; for a rejected run, throws the queue's `PermanentFailureException` with 9371 as its cause, so the job goes to the dead-letter queue at once |
 | `FlowTelemetry(observability, flow)` | kariricode/observability 6 | an observer: `flow.runs` {flow, outcome}; for a rejected run `flow.preparation.errors` {flow, code}, once per error; for a completed one `flow.duration_ms` {flow} and `flow.stage.duration_ms` {flow, stage, outcome} |
 | `FlowTelemetry::failed(error, request)` | kariricode/observability 6 | an `observeFailure`: `flow.runs` {flow, outcome = `failed`, error.type}, the class of the exception (ADR-024) |
@@ -467,6 +469,7 @@ an error's field or text (E-047). composer.json lists the six packages in
 | A sealed snapshot that does not open to its data | `hasIntactHistory()` is false |
 | An encoder of a `FlowCommand` that answers no `ExitCode` | 9370 at the execution, with the type it answered |
 | A queued job whose input the flow rejects | the queue's `PermanentFailureException`, caused by 9371: dead-lettered at once, never retried |
+| An encoder of a `FlowJobHandler` that answers anything but `null` | the queue's `PermanentFailureException`, caused by 9374: dead-lettered at once, so a rejection it returned is never a completed job |
 | An encoder of a `FlowService` method that answers no `GrpcResponse` | 9372 at the call, with the type it answered |
 | A gRPC method without an edge | UNIMPLEMENTED, never a call of another method |
 | A GraphQL field whose arguments the flow rejects | 9373: the field is null, its error shows the fixed message and the violations, never the input |
