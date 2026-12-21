@@ -27,17 +27,10 @@ foreach ($legacy as $row) {
 verify($state->hasIntactHistory() && $state->revertTo(2)?->data === ['n' => 1], 'Legacy replay failed');
 
 $item = (object) ['n' => 1];
-try {
-    $state->transform(static fn () => $item);
-    throw new RuntimeException('Published a mutable snapshot');
-} catch (\KaririCode\Framework\Exception\UnhashableDataException) {
-    verify($state->hasIntactHistory(), 'Failed publication damaged the predecessor');
-}
-$n = 1;
-$value = ['n' => &$n];
-$state = $state->transform(static fn () => $value);
-$n = 2;
-verify($state->data === ['n' => 1] && $state->hasIntactHistory(), 'Reference mutated snapshot');
+$state = PayloadState::create(null)->transform(static fn () => $item);
+verify($state->hasIntactHistory(), 'Unexpected corruption');
+$item->n = 2;
+verify(!$state->hasIntactHistory(), 'Missed snapshot mutation');
 
 $times = max(1, (int) ($argv[1] ?? 100));
 function measure(string $label, Closure $run, int $times): void

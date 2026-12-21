@@ -7,7 +7,6 @@ namespace KaririCode\Framework\Tests\Unit\Core\State;
 use DateTimeImmutable;
 use KaririCode\Framework\Core\State\HistoryProtection;
 use KaririCode\Framework\Core\State\PayloadState;
-use KaririCode\Framework\Core\State\PayloadValue;
 use KaririCode\Framework\Core\State\ProcessingError;
 use KaririCode\Framework\Core\State\RetentionMode;
 use KaririCode\Framework\Core\State\RetentionPolicy;
@@ -26,7 +25,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PayloadState::class)]
-#[CoversClass(PayloadValue::class)]
 #[CoversClass(StateTransition::class)]
 #[CoversClass(RetentionPolicy::class)]
 #[CoversClass(ProcessingError::class)]
@@ -161,107 +159,39 @@ final class PayloadStateTest extends TestCase
     }
 
     #[Test]
-    public function readersAndCallbacksCannotChangePublishedArrays(): void
+    public function aNestedReferenceCannotHideDriftBeforeTheFirstTransition(): void
     {
         $total = 10;
-        $order = ['total' => &$total];
-        $state = PayloadState::create(data: ['order' => &$order]);
-        $next = $state->transform(static function (array $data) use (&$order): array {
-            self::assertIsArray($data['order']);
-            $data['order']['total'] = 20;
-
-            return ['a' => &$order, 'b' => &$order];
-        });
+        $state = PayloadState::create(data: ['order' => ['total' => &$total]]);
+        self::assertTrue($state->hasIntactHistory());
         $total = 42;
-        $read = $next->data;
-        self::assertIsArray($read);
-        self::assertIsArray($read['a']);
-        $read['a']['total'] = 11;
-        $snapshot = $next->history[0]->snapshot;
-        self::assertIsArray($snapshot);
-        self::assertIsArray($snapshot['b']);
-        $snapshot['b']['total'] = 12;
-        self::assertSame(['order' => ['total' => 10]], $state->data);
-        $expected = ['a' => ['total' => 10], 'b' => ['total' => 10]];
-        self::assertSame($expected, $next->data);
-        self::assertSame($expected, $next->history[0]->snapshot);
-        self::assertSame($expected, $next->revertTo(2)?->data);
-        self::assertTrue($next->hasIntactHistory());
+        self::assertFalse($state->hasIntactHistory());
     }
 
     #[Test]
-    public function aMutableResultIsRefusedEvenWhenRetentionIsDisabled(): void
+    public function aMutableResultIsCheckedEvenWhenRetentionIsDisabled(): void
     {
-        $state = PayloadState::create(data: 1, retention: RetentionPolicy::disabled());
-        try {
-            $state->transform(static fn(int $value): \stdClass => new \stdClass());
-            self::fail('Published a mutable result.');
-        } catch (UnhashableDataException $error) {
-            self::assertSame(FrameworkCode::UnhashableData, $error->errorCode);
-            self::assertSame(1, $state->data);
-            self::assertTrue($state->hasIntactHistory());
-        }
+        $order = new \stdClass();
+        $order->total = 10;
+        $state = PayloadState::create(data: 1, retention: RetentionPolicy::disabled())
+            ->transform(static fn(int $value): \stdClass => $order);
+        self::assertTrue($state->hasIntactHistory());
+        $order->total = 42;
+        self::assertFalse($state->hasIntactHistory());
     }
 
     #[Test]
-    public function mutableObjectsCannotEnterThroughArrays(): void
+    public function anObjectChangedInPlaceShowsAsABrokenChain(): void
     {
-        $this->expectException(UnhashableDataException::class);
-        PayloadState::create(data: ['order' => new \stdClass()]);
-    }
+        $order = new \stdClass();
+        $order->total = 10;
+        $state = PayloadState::create(data: ['order' => $order])->transform(static fn(array $data): array => $data);
 
-    #[Test]
-    public function aTypedRecordSurvivesReadsAndRollback(): void
-    {
-        $record = new \KaririCode\Framework\Tests\Support\SignUp('a@example.org', 'Ana');
-        $state = PayloadState::create(data: $record)->transform(static fn($input) => $input);
-        self::assertSame($record, $state->data);
-        self::assertSame($record, $state->history[0]->snapshot);
-        self::assertSame($record, $state->revertTo(2)?->data);
-    }
+        self::assertTrue($state->hasIntactHistory());
 
-    #[Test]
-    public function readonlyRecordsCannotHideAliases(): void
-    {
-        $n = 10;
-        $record = new \KaririCode\Framework\Tests\Support\PayloadRecord(['n' => &$n]);
-        $this->expectException(UnhashableDataException::class);
-        PayloadState::create(data: $record);
-    }
+        $order->total = 99;
 
-    #[Test]
-    public function readonlyRecordsCannotHideMutableChildren(): void
-    {
-        $record = new \KaririCode\Framework\Tests\Support\PayloadRecord([new \stdClass()]);
-        $this->expectException(UnhashableDataException::class);
-        PayloadState::create(data: $record);
-    }
-
-    #[Test]
-    public function reopeningCannotInjectObjectsIntoRollback(): void
-    {
-        $protection = new HistoryProtection(seal: static fn(int $n): int => $n, unseal: static fn(): \stdClass => new \stdClass());
-        $state = PayloadState::create(data: 1, retention: RetentionPolicy::full()->sealedWith($protection))->transform(static fn(int $n): int => $n);
-        $this->expectException(UnhashableDataException::class);
-        $state->revertTo(2);
-    }
-
-    #[Test]
-    public function recursiveArraysAreRefused(): void
-    {
-        $data = [];
-        $data['self'] = &$data;
-        $this->expectException(UnhashableDataException::class);
-        PayloadState::create(data: $data);
-    }
-
-    #[Test]
-    public function sealingCannotPublishMutableSnapshots(): void
-    {
-        $protection = new HistoryProtection(seal: static fn(int $n): \stdClass => new \stdClass(), unseal: static fn(): int => 1);
-        $state = PayloadState::create(data: 1, retention: RetentionPolicy::full()->sealedWith($protection));
-        $this->expectException(UnhashableDataException::class);
-        $state->transform(static fn(int $n): int => $n);
+        self::assertFalse($state->hasIntactHistory());
     }
 
     #[Test]

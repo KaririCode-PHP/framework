@@ -29,21 +29,22 @@ use Psr\Clock\ClockInterface;
  * checks the chain those hashes form (Theorem 4.4.5). Every instance
  * holds invariants I1 to I4: immutable, versions that only grow, a
  * history no longer than the versions before it, and the hash of the
- * data it carries. PayloadValue detaches array references and accepts
- * only scalars, null, arrays and deeply checked final readonly records
- * with no methods beyond construction. Time comes from the PSR-20 clock
+ * data it carries. The data should be arrays, scalars or readonly
+ * objects such as a DPO: an object changed in place breaks the chain,
+ * which is how that change shows. Time comes from the PSR-20 clock
  * given to create(), the system clock by default, and every successor
  * reads the same clock. When the retention policy seals snapshots
  * (ARFA 1.3 §12.5), revertTo() and hasIntactHistory() open them first.
  *
- * Preconditions: at most 64 container levels and 1,000,000 cells; metadata has non-empty string
+ * Preconditions: the data serializes; metadata has non-empty string
  * keys and scalar or null values.
  *
  * Thread-safety: immutable; any number of readers may share a state
  * (ARFA 1.3 Theorem 4.4.1). `$timestamp` is nanoseconds since the Unix
  * epoch, at the microsecond precision PHP reads the wall clock with.
  *
- * Side effects: reads the clock and invokes configured retention callbacks.
+ * Side effects: reads the clock; serialize() runs __serialize() on
+ * objects in the data.
  *
  * Example:
  *
@@ -86,7 +87,6 @@ final readonly class PayloadState
      */
     public static function create(mixed $data, ?RetentionPolicy $retention = null, array $metadata = [], ?ClockInterface $clock = null): self
     {
-        $data = PayloadValue::capture($data);
         $clock ??= new SystemClock();
 
         return new self(
@@ -219,7 +219,6 @@ final readonly class PayloadState
      */
     private function successor(mixed $data, ?int $targetVersion): self
     {
-        $data = PayloadValue::capture($data);
         $hash = self::hashOf($data);
         $now = self::nanoseconds($this->clock);
         $transition = new StateTransition(
