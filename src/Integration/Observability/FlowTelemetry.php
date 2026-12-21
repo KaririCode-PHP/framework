@@ -6,20 +6,23 @@ namespace KaririCode\Framework\Integration\Observability;
 
 use KaririCode\Framework\Core\Flow\FlowResult;
 use KaririCode\Observability\Contract\Observability;
+use Throwable;
 
 // ── Integration: FlowTelemetry ───────────────────────────────────────
-// The observe closure of a flow's edge, exporting each run to
+// The observe closures of a flow's edge, exporting each run to
 // kariricode/observability.
 // ─────────────────────────────────────────────────────────────────────
 
 /**
  * Exports what each run of a flow measured to kariricode/observability 6
- * (ADR-022): pass it as the observe closure of a FlowEdge or a FlowHandler
- * and it records, once per call, the run under the flow's name:
+ * (ADR-022): pass it as the observe closure of a FlowEdge or a FlowHandler,
+ * and failed() as its observeFailure, and it records, once per call, the
+ * run under the flow's name:
  *
  * - `flow.runs`, a counter with the labels `flow` and `outcome`
  *   (`completed` when the pipeline ran, `rejected` when the preparation
- *   refused the input);
+ *   refused the input, `failed` when the run threw); a failed run also has
+ *   `error.type`, the class of what it threw, as OpenTelemetry names it;
  * - `flow.preparation.errors`, for a rejected run, a counter of its
  *   errors with the labels `flow` and `code`, the stable code of each
  *   (`email`, `required`), so a dashboard shows which rules turn input
@@ -33,8 +36,9 @@ use KaririCode\Observability\Contract\Observability;
  * hold names the application and its rules give, never the input, the
  * errors' fields or their text: a field can be an indexed path such as
  * `items.3.sku`, which would make the labels unbounded, and a label cannot
- * carry a client's value (E-047). A run that throws is not exported here:
- * the exception reaches the protocol, which reports it.
+ * carry a client's value (E-047). A run that throws has no measurements,
+ * so only its outcome is exported (ADR-024); without failed() wired, it is
+ * not exported at all.
  *
  * Preconditions: the flow's name is a fixed name of the application, such
  * as `orders.import`; it labels every metric.
@@ -45,16 +49,20 @@ use KaririCode\Observability\Contract\Observability;
  *
  * Example:
  *
+ *     $telemetry = new FlowTelemetry($observability, 'orders.import');
  *     $edge = new FlowEdge(
  *         flow: $importFlow,
  *         decode: $decode,
  *         encode: FlowCommand::report(...),
- *         observe: (new FlowTelemetry($observability, 'orders.import'))(...),
+ *         observe: $telemetry(...),
+ *         observeFailure: $telemetry->failed(...),
  *     );
  *
- * References: ADR-016, ADR-022; ARFA 1.3 §10.
+ * References: ADR-016, ADR-022, ADR-024; ARFA 1.3 §10; OpenTelemetry
+ * semantic conventions, "Recording errors".
  *
  * @see https://github.com/KaririCode-PHP/observability
+ * @see https://opentelemetry.io/docs/specs/semconv/general/recording-errors/
  *
  * @api
  */
@@ -87,5 +95,11 @@ final readonly class FlowTelemetry
                 labels: ['flow' => $this->flow, 'stage' => $stage->stage, 'outcome' => strtolower($stage->outcome->name)],
             );
         }
+    }
+
+    /** Counts a run that threw: the observeFailure closure of the edge. */
+    public function failed(Throwable $error, mixed $request): void
+    {
+        $this->observability->increment(metric: 'flow.runs', labels: ['flow' => $this->flow, 'outcome' => 'failed', 'error.type' => get_debug_type($error)]);
     }
 }

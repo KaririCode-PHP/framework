@@ -303,37 +303,45 @@ requests is level 3 (ARFA 1.3 §6.4).
 
 ### 7.6 FlowHandler (4.2.0; @api since 4.4.0)
 
-`new FlowHandler(flow, decode, encode, metadata = null, observe = null)` is a PSR-15
-`RequestHandlerInterface`. `handle(request)` calls `decode(request)` for
-the flow's input and, when given, `metadata(request)` for the state's
-metadata, runs `flow->run(input, metadata)` and returns
-`encode(result, request)`. The closures carry the protocol (steps 1, 11
-and 13 of ARFA 1.3 §3.3), so the kernel needs no PSR-17 factory. Every request
-runs the flow the handler was built with; `FlowResult::$next` reaches the
-encoder and is dropped with the request. An encoder that returns no
-`ResponseInterface` is a `TypeError` at the return of `handle()`; the
-flow's own errors (9330, 9332, 9343, 9344, 9350) reach the caller
-unchanged, so the kernel's error middleware maps them.
-`observe(result, request)`, when given, runs once per request, after the
-flow and before the encoder: the synchronous export of ARFA 1.3 §10
-(ADR-016).
+`new FlowHandler(flow, decode, encode, metadata = null, observe = null,
+observeFailure = null)` is a PSR-15 `RequestHandlerInterface`.
+`handle(request)` calls `decode(request)` for the flow's input and, when
+given, `metadata(request)` for the state's metadata, runs
+`flow->run(input, metadata)` and returns `encode(result, request)`. The
+closures carry the protocol (steps 1, 11 and 13 of ARFA 1.3 §3.3), so
+the kernel needs no PSR-17 factory. Every request runs the flow the
+handler was built with; `FlowResult::$next` reaches the encoder and is
+dropped with the request. An encoder that returns no `ResponseInterface`
+is a `TypeError` at the return of `handle()`; the flow's own errors
+(9330, 9332, 9343, 9344, 9350) reach the caller unchanged, so the
+kernel's error middleware maps them. `observe(result, request)`, when
+given, runs once per request, after the flow and before the encoder: the
+synchronous export of ARFA 1.3 §10 (ADR-016). `observeFailure` hears of
+a run that throws, as on `FlowEdge` (§7.7).
 
 ### 7.7 FlowEdge (4.4.0)
 
-`new FlowEdge(flow, decode, encode, metadata = null, observe = null)` serves
-a flow on any protocol. `handle(request): mixed` calls `decode(request)` and,
-when given, `metadata(request)`, runs `flow->run(input, metadata)`, calls
-`observe(result, request)` when given, and returns `encode(result,
-request)`, unchecked. A gRPC service method, a GraphQL resolver or a
-console command calls it with its native request; kariricode/router's
-normalizers route those requests, the console's since kariricode/console
-4.8 (ADR-016). The suites check a round trip for a command line, a unary
-gRPC call and a GraphQL mutation (ARFA 1.3 Appendix D).
+`new FlowEdge(flow, decode, encode, metadata = null, observe = null,
+observeFailure = null)` serves a flow on any protocol. `handle(request):
+mixed` calls `decode(request)` and, when given, `metadata(request)`,
+runs `flow->run(input, metadata)`, calls `observe(result, request)` when
+given, and returns `encode(result, request)`, unchecked. A gRPC service
+method, a GraphQL resolver or a console command calls it with its native
+request; kariricode/router's normalizers route those requests, the
+console's since kariricode/console 4.8 (ADR-016). The suites check a
+round trip for a command line, a unary gRPC call and a GraphQL mutation
+(ARFA 1.3 Appendix D).
 
 Since 6.2.0 the edge is generic over the native request (`@template
 TRequest`): decode, encode, metadata and observe take the request `handle()`
 receives, so a closure typed on its request passes PHPStan and Psalm. The
 type is checked statically only (ADR-022).
+
+When `flow->run()` throws, `observeFailure(error, request)`, when given, runs
+once and the caller receives the same exception, unchanged, even when
+`observeFailure` throws; `observe` and `encode` do not run. A decoder, a
+metadata closure or an encoder that throws is not reported there: no run
+failed (ADR-024).
 
 ### 7.8 AsyncPipeline, Flow::runAsync() and FlowEdge::handleAsync() (5.0.0)
 
@@ -373,7 +381,9 @@ input fulfills with its errors without running a stage. It never throws:
 settles calls `observe(result, request)`, then `encode(result,
 request)`, whose promise, when it returns one, is adopted. It never
 throws: what a closure throws rejects the promise, and an observer that
-throws keeps the encoder from running, as in `handle()`.
+throws keeps the encoder from running, as in `handle()`. When the promise
+of `runAsync()` rejects, `observeFailure(error, request)` runs, and the
+promise rejects with the same exception.
 
 Psalm 6.19 cannot infer what `then()` returns when a handler returns a
 promise (L-13); PHPStan checks those calls.
@@ -390,6 +400,7 @@ and loads only where that package is installed (ADR-022).
 | `FlowJobHandler(edge)` | kariricode/queue 6 | a `JobHandler`: `handle()` hands the edge a `QueueDelivery(job, envelope)` and drops the encoder's answer |
 | `FlowJobHandler::settle(result, delivery)` | kariricode/queue 6 | the encoder of a job: `null`; for a rejected run, throws the queue's `PermanentFailureException` with 9371 as its cause, so the job goes to the dead-letter queue at once |
 | `FlowTelemetry(observability, flow)` | kariricode/observability 6 | an observer: `flow.runs` {flow, outcome}; for a rejected run `flow.preparation.errors` {flow, code}, once per error; for a completed one `flow.duration_ms` {flow} and `flow.stage.duration_ms` {flow, stage, outcome} |
+| `FlowTelemetry::failed(error, request)` | kariricode/observability 6 | an `observeFailure`: `flow.runs` {flow, outcome = `failed`, error.type}, the class of the exception (ADR-024) |
 | `BootTelemetry(observability)` | kariricode/observability 6 | invoked with a `BootReport`: `framework.boot.duration_ms` and the gauge `framework.boot.providers`, both {environment} |
 | `FlowService(name, methods)` | kariricode/grpc 6 | a `ServiceHandler`: `handle(method, request)` hands the `GrpcRequest` to the method's edge and returns the `GrpcResponse` its encoder answers, or throws 9372; a method without an edge answers UNIMPLEMENTED |
 | `FlowService::reply(message)` | kariricode/grpc 6 | the encoder of a method: OK with the message the closure encodes; for a rejected run `Status::of(Failure::invalid(result))`, INVALID_ARGUMENT with a FieldViolation per error |
@@ -449,6 +460,7 @@ an error's field or text (E-047). composer.json lists the six packages in
 | A stage that throws, under the default strategy | 9343, the run stops with the error in the state |
 | The same on promises | the promise rejects with 9343; later stages do not run |
 | A failure before the asynchronous pipeline starts | the promise of `runAsync()` or `handleAsync()` rejects with it; neither method throws |
+| A run that throws, and an `observeFailure` that throws too | the caller receives what the run threw |
 | A stage that returns no state | 9344 under every strategy |
 | Data that does not serialize | 9332, no state without its hash |
 | A rule skipping a stage the pipeline lacks | 9345 when the flow is built |
@@ -512,7 +524,7 @@ one of 4.1.0.
 | L-15 | Under PHP-FPM each request boots: the manifest stats two Composer files and reads the application's composer.json and its cache (the `framework-boot` lane) | — (a long-running runtime boots once) |
 | L-16 | composer.json keeps kariricode/console, queue, observability, grpc, graphql and websocket 7 out (`conflict`), even for an application that uses no adapter | a framework release whose suites pass on the new major (ADR-022, ADR-023) |
 | L-18 | `InputRejectedException` (9373) is kariricode/graphql's `ClientSafe`, so it loads only where kariricode/graphql is installed; SSE has no adapter, since kariricode/sse has no handler contract | — (ADR-023) |
-| L-17 | `FlowTelemetry` counts the errors of a rejected run by code, not by field, and exports no run that throws: the protocol reports that failure | — (by design, ADR-022) |
+| L-17 | `FlowTelemetry` counts the errors of a rejected run by code, not by field, and exports the outcome of a run that throws, not its durations, and only where `failed()` is wired as `observeFailure` | — (by design, ADR-022, ADR-024) |
 
 ## 12. Errata
 

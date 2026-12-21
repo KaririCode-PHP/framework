@@ -6,6 +6,26 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `observeFailure`, the last, optional argument of `FlowEdge` and
+  `FlowHandler`: a closure that receives the exception and the request of a
+  run that threw (ADR-024).
+- `FlowTelemetry::failed()`, the closure to pass there: it counts the run in
+  `flow.runs` with `outcome` = `failed` and `error.type`, the class of the
+  exception.
+
+### Fixed
+
+- A flow that throws, such as a stage that fails under FailFast (9343), left
+  no metric, because `observe` runs only after a run that returned.
+  `FlowEdge::handle()`, `FlowEdge::handleAsync()` and `FlowHandler::handle()`
+  now call `observeFailure` and rethrow the exception unchanged. **To export
+  failed runs, wire both closures** of one `FlowTelemetry`:
+  `observe: $telemetry(...)` and `observeFailure: $telemetry->failed(...)`.
+  An edge without `observeFailure` works as before; with it, a dashboard
+  that sums every `outcome` of `flow.runs` counts the failed runs too.
+
 ## [6.3.2] - 2026-12-21
 
 ### Fixed

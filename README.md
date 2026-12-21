@@ -82,7 +82,8 @@ clock, and finds nothing by class name (ADR-003).
   over HTTP and `FlowEdge` behind any other native request, a command line,
   a gRPC call or a GraphQL operation, routed by the normalizers of
   kariricode/grpc, graphql, websocket, sse and console; both export each run
-  through `observe` (ADR-016).
+  through `observe` (ADR-016), and the runs that throw through
+  `observeFailure` (ADR-024).
 - **The console, the queue, observability and the protocols, adapted**
   (ADR-022, ADR-023): `FlowCommand` serves a flow as a kariricode/console
   command, `FlowJobHandler` as the handler of a kariricode/queue job, which
@@ -500,7 +501,7 @@ installed, and comes with the encoder its protocol needs:
 |---|---|---|
 | `Integration\Console\FlowCommand`, `ConsoleCall` | kariricode/console 6 | a command whose edge receives the input and the output; `FlowCommand::report()` exits 0, or prints each error of a rejected input, escaped, and exits 65 (`EX_DATAERR`) |
 | `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue 6 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371) |
-| `Integration\Observability\FlowTelemetry` | kariricode/observability 6 | the `observe` closure of a `FlowEdge` or a `FlowHandler`: `flow.runs`, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
+| `Integration\Observability\FlowTelemetry` | kariricode/observability 6 | the `observe` closure of a `FlowEdge` or a `FlowHandler`, and `failed()` its `observeFailure`: `flow.runs` by outcome, with `error.type` for a run that threw, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
 | `Integration\Observability\BootTelemetry` | kariricode/observability 6 | `framework.boot.duration_ms` and `framework.boot.providers` of a `BootReport` |
 | `Integration\Grpc\FlowService` | kariricode/grpc 6 | a service whose methods are edges of `GrpcRequest`; `FlowService::reply()` answers OK with your message, or INVALID_ARGUMENT with a FieldViolation per error; a method without an edge is UNIMPLEMENTED |
 | `Integration\GraphQL\FlowResolver`, `GraphQLCall` | kariricode/graphql 6 | a field's resolver; `FlowResolver::data()` returns your value, or reports a rejection as the field's error with every violation in its extensions (9373) |
@@ -545,6 +546,7 @@ $flow = new Flow(
     retention: RetentionPolicy::full(),
 );
 $metrics = new MetricRegistry();
+$telemetry = new FlowTelemetry(new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer()), 'orders.place');
 
 $console = ConsoleServiceProvider::buildApplication('shop', '1.0.0')->add(new FlowCommand(
     name: 'orders:place',
@@ -553,7 +555,8 @@ $console = ConsoleServiceProvider::buildApplication('shop', '1.0.0')->add(new Fl
         flow: $flow,
         decode: static fn(ConsoleCall $call): array => ['quantity' => $call->input->getArgument('quantity')],
         encode: FlowCommand::report(...),
-        observe: (new FlowTelemetry(new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer()), 'orders.place'))(...),
+        observe: $telemetry(...),
+        observeFailure: $telemetry->failed(...),
     ),
     configure: static function (InputDefinition $definition): void {
         $definition->addArgument(new ArgumentDescriptor(name: 'quantity', description: 'How many.'));

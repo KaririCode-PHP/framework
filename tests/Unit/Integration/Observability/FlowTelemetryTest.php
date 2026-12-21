@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Tests\Unit\Integration\Observability;
 
+use KaririCode\Framework\Core\Flow\Flow;
 use KaririCode\Framework\Core\Flow\FlowEdge;
 use KaririCode\Framework\Core\Flow\FlowResult;
+use KaririCode\Framework\Exception\StageFailedException;
 use KaririCode\Framework\Integration\Observability\FlowTelemetry;
+use KaririCode\Framework\Tests\Support\FailingFlow;
 use KaririCode\Framework\Tests\Support\RecordingObservability;
 use KaririCode\Framework\Tests\Support\SignUpFlow;
 use KaririCode\Observability\Contract\Observability;
@@ -15,10 +18,12 @@ use KaririCode\Observability\Core\Metrics\MetricRegistry;
 use KaririCode\Observability\Core\ObservabilityFacade;
 use KaririCode\Observability\Core\Tracing\Tracer;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
-/** Each run of a flow exported through kariricode/observability's facade (ADR-022). */
+/** Each run of a flow, failed ones included, exported through kariricode/observability's facade (ADR-022, ADR-024). */
 #[CoversClass(FlowTelemetry::class)]
 final class FlowTelemetryTest extends TestCase
 {
@@ -50,18 +55,47 @@ final class FlowTelemetryTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
+    public function aRunThatThrowsCountsAsFailedAndReachesTheCaller(): void
+    {
+        $observability = new RecordingObservability();
+        $edge = self::edge($observability, FailingFlow::throwing(new RuntimeException('card 4111 declined')));
+
+        try {
+            $edge->handle(['card' => '4111']);
+            self::fail('Expected StageFailedException 9343');
+        } catch (StageFailedException) {
+            self::assertSame([
+                ['increment', 'flow.runs', 1.0, ['flow' => 'users.sign-up', 'outcome' => 'failed', 'error.type' => StageFailedException::class]],
+            ], $observability->metrics);
+        }
+    }
+
+    #[Test]
+    public function anAnonymousFailureIsLabelledWithoutItsPath(): void
+    {
+        $observability = new RecordingObservability();
+        (new FlowTelemetry($observability, 'users.sign-up'))->failed(new class extends RuntimeException {}, null);
+
+        self::assertSame('RuntimeException@anonymous', $observability->metrics[0][3]['error.type']);
+    }
+
+    #[Test]
     public function theReleasedRegistryKeepsEveryMetricOfARun(): void
     {
         $registry = new MetricRegistry();
-        $edge = self::edge(new ObservabilityFacade(new StructuredLogger(), $registry, new Tracer()));
+        $observability = new ObservabilityFacade(new StructuredLogger(), $registry, new Tracer());
+        $edge = self::edge($observability);
 
         $edge->handle(['email' => 'ana@example.com', 'name' => 'ana']);
         $edge->handle(['email' => 'nope', 'name' => '']);
+        (new FlowTelemetry($observability, 'users.sign-up'))->failed(new RuntimeException(), null);
         $snapshot = $registry->collect();
 
         self::assertSame([
             'flow.preparation.errors{code=email,flow=users.sign-up}',
             'flow.preparation.errors{code=required,flow=users.sign-up}',
+            'flow.runs{error.type=RuntimeException,flow=users.sign-up,outcome=failed}',
             'flow.runs{flow=users.sign-up,outcome=completed}',
             'flow.runs{flow=users.sign-up,outcome=rejected}',
         ], self::sorted(array_keys($snapshot->counters)), 'the facade drops a metric the registry refuses, so the names must pass it');
@@ -84,13 +118,16 @@ final class FlowTelemetryTest extends TestCase
     }
 
     /** @return FlowEdge<mixed> */
-    private static function edge(Observability $observability): FlowEdge
+    private static function edge(Observability $observability, ?Flow $flow = null): FlowEdge
     {
+        $telemetry = new FlowTelemetry($observability, 'users.sign-up');
+
         return new FlowEdge(
-            flow: SignUpFlow::build(),
+            flow: $flow ?? SignUpFlow::build(),
             decode: static fn(mixed $request): mixed => $request,
             encode: static fn(FlowResult $result): bool => $result->isRejected(),
-            observe: (new FlowTelemetry($observability, 'users.sign-up'))(...),
+            observe: $telemetry(...),
+            observeFailure: $telemetry->failed(...),
         );
     }
 }

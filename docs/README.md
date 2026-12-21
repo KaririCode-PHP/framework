@@ -58,3 +58,4 @@ as written, except those marked `// illustrative`, which say what they need.
 | [ADR-021](adr/ADR-021-the-ecosystem-integration.md) | The ecosystem integration: discovery, slots and ports |
 | [ADR-022](adr/ADR-022-the-integration-adapters.md) | The Integration adapters: console, queue and observability |
 | [ADR-023](adr/ADR-023-the-protocol-edges.md) | The protocol edges: gRPC, GraphQL and WebSocket, and a rejection as the ecosystem's Failure |
+| [ADR-024](adr/ADR-024-a-run-that-throws-is-observed.md) | A run that throws reaches the telemetry, and the caller |

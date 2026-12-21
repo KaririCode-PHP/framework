@@ -307,11 +307,17 @@ A rejected input is observed too, with no run. The export runs inside the
 request, so a slow sink slows the answer; on an event loop, `handleAsync()`
 runs `observe` once the result settles, still before the encoder.
 
+A flow that throws has no `FlowResult`, so `observe` does not run. Pass
+`observeFailure` to hear of it: it receives the exception and the request,
+and the edge then rethrows the exception unchanged
+([ADR-024](../adr/ADR-024-a-run-that-throws-is-observed.md)).
+
 With kariricode/observability installed, `FlowTelemetry` is that observer
 for you. It records each run under the name you give the flow: `flow.runs`
 by outcome, `flow.preparation.errors` by the code of each error of a
 rejected input, and the durations of a completed run and of each of its
-stages. Its labels never hold the input or an error's field, which could
+stages. Its `failed()` is the `observeFailure`: it counts a run that threw,
+with the class of the exception. Its labels never hold the input or an error's field, which could
 be unbounded:
 
 ```php
@@ -340,11 +346,13 @@ $double = new Flow(
     retention: RetentionPolicy::disabled(),
 );
 $metrics = new MetricRegistry();
+$telemetry = new FlowTelemetry(new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer()), 'orders.double');
 $observed = new FlowEdge(
     flow: $double,
     decode: static fn(mixed $input): mixed => $input,
     encode: static fn(FlowResult $result): bool => !$result->isRejected(),
-    observe: (new FlowTelemetry(new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer()), 'orders.double'))(...),
+    observe: $telemetry(...),
+    observeFailure: $telemetry->failed(...),
 );
 
 $observed->handle(3);
