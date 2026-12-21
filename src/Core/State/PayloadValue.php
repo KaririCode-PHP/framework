@@ -28,7 +28,7 @@ final class PayloadValue
     {
         $remaining = 1_000_000;
 
-        return is_scalar($value) || $value === null ? $value : self::branch(value: $value, depth: 0, fixed: false, remaining: $remaining);
+        return \is_scalar($value) || $value === null ? $value : self::branch(value: $value, depth: 0, fixed: false, remaining: $remaining);
     }
 
     /** @return array<array-key, mixed>|object */
@@ -37,10 +37,30 @@ final class PayloadValue
         if ($depth >= 64) {
             throw UnhashableDataException::unsafeValue();
         }
-        if (is_array($value)) {
-            return self::cells(values: $value, depth: $depth, fixed: $fixed, remaining: $remaining);
+        if (!\is_array($value)) {
+            return self::record(value: $value, depth: $depth, remaining: $remaining);
         }
-        if (!is_object($value)) {
+
+        $remaining -= \count($value);
+        if ($remaining < 0) {
+            throw UnhashableDataException::unsafeValue();
+        }
+
+        $result = [];
+        /** @var mixed $item Values are untrusted until inspected. */
+        foreach ($value as $key => $item) {
+            if ($fixed && ReflectionReference::fromArrayElement($value, $key) !== null) {
+                throw UnhashableDataException::unsafeValue();
+            }
+            $result[$key] = \is_scalar($item) || $item === null ? $item : self::branch(value: $item, depth: $depth + 1, fixed: $fixed, remaining: $remaining);
+        }
+
+        return $result;
+    }
+
+    private static function record(mixed $value, int $depth, int &$remaining): object
+    {
+        if (!\is_object($value)) {
             throw UnhashableDataException::unsafeValue();
         }
 
@@ -49,37 +69,13 @@ final class PayloadValue
             throw UnhashableDataException::unsafeValue();
         }
         self::checkRecord($type);
-        $fields = get_mangled_object_vars($value);
-        if (count($fields) !== count($type->getProperties())) {
+        $fields = \get_mangled_object_vars($value);
+        if (\count($fields) !== \count($type->getProperties())) {
             throw UnhashableDataException::unsafeValue();
         }
-        self::cells(values: $fields, depth: $depth, fixed: true, remaining: $remaining);
+        self::branch(value: $fields, depth: $depth, fixed: true, remaining: $remaining);
 
         return $value;
-    }
-
-    /**
-     * @param array<array-key, mixed> $values
-     *
-     * @return array<array-key, mixed>
-     */
-    private static function cells(array $values, int $depth, bool $fixed, int &$remaining): array
-    {
-        $remaining -= count($values);
-        if ($remaining < 0) {
-            throw UnhashableDataException::unsafeValue();
-        }
-
-        $result = [];
-        /** @var mixed $item Values are untrusted until inspected. */
-        foreach ($values as $key => $item) {
-            if ($fixed && ReflectionReference::fromArrayElement($values, $key) !== null) {
-                throw UnhashableDataException::unsafeValue();
-            }
-            $result[$key] = is_scalar($item) || $item === null ? $item : self::branch(value: $item, depth: $depth + 1, fixed: $fixed, remaining: $remaining);
-        }
-
-        return $result;
     }
 
     /** @param ReflectionClass<object> $type */
