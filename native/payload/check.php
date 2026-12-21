@@ -25,6 +25,7 @@ check([$closed], false);
 $cycle = [];
 $cycle['self'] = &$cycle;
 check($cycle, false);
+unset($cycle['self'], $cycle);
 $tree = [];
 for ($depth = 1; $depth <= 65; ++$depth) {
     check($tree, $depth <= 64);

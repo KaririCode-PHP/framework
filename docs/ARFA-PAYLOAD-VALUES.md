@@ -96,3 +96,14 @@ uses equality to infer ownership. The extension becomes part of the trusted
 validation boundary when enabled. Only load a matching, reviewed build.
 The PHP signature file is for static analyzers only and must never be loaded
 as a runtime substitute.
+
+Local experiment on PHP 8.4.28, OPcache CLI enabled, JIT and PCOV off.
+Twelve balanced process triplets compared b3b1899, the optional dispatch
+without the module, and the loaded module. Each process used generic mode,
+two warmups and five measured rounds. Median paired time changes against
+b3b1899 with the module loaded were -55.5% flat / -76.4% nested for creation
+and identity, and -44.1% / -68.4% for five updates including creation.
+A second in-process check alternating order over 24 pairs found faster
+creation plus identity in 22/24 flat and 24/24 nested pairs. These are
+plain-array results. The unloaded path showed mixed results, and no speedup
+is claimed for scalars, fallback inputs, rollback or end-to-end applications.
