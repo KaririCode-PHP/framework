@@ -438,7 +438,7 @@ an error's field or text (E-047). composer.json lists the six packages in
 | kariricode/dotenv, kariricode/configurator | suggested: `EnvironmentResolver` implementations |
 | kariricode/console | suggested: `FlowCommand` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
 | kariricode/queue | suggested: `FlowJobHandler` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
-| kariricode/observability | suggested: the middleware of the Correlation, Tracing and Metrics slots, `FlowTelemetry` and `BootTelemetry` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
+| kariricode/observability | suggested: the middleware of the Correlation, Tracing and Metrics slots, `FlowTelemetry` and `BootTelemetry` (§7.9); `^6.0 \|\| ^7.0` in `require-dev`, `<6.0 \|\| >=8.0` in `conflict` |
 | kariricode/grpc | suggested: `FlowService` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
 | kariricode/graphql | suggested: `FlowResolver` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
 | kariricode/websocket | suggested: `FlowMessageHandler` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
@@ -525,7 +525,7 @@ one of 4.1.0.
 | L-13 | Psalm 6.19 binds `TNext` of `then()` both to `T` and to `Promise<T>` when a handler returns a promise; `psalm.xml` suppresses `InvalidArgument` for the arguments of `Promise::then`, and PHPStan checks them | a Psalm release that infers `T` from `T\|Promise<T>` |
 | L-14 | A discovered provider is built with no argument; one that needs its configuration is passed in by the application | — (by design, ADR-021) |
 | L-15 | Under PHP-FPM each request boots: the manifest stats two Composer files and reads the application's composer.json and its cache (the `framework-boot` lane) | — (a long-running runtime boots once) |
-| L-16 | composer.json keeps kariricode/console, queue, observability, grpc, graphql and websocket 7 out (`conflict`), even for an application that uses no adapter | a framework release whose suites pass on the new major (ADR-022, ADR-023) |
+| L-16 | composer.json keeps kariricode/console, queue, grpc, graphql and websocket 7, and observability 8, out (`conflict`), even for an application that uses no adapter | a framework release whose suites pass on the new major (ADR-022, ADR-023) |
 | L-18 | `InputRejectedException` (9373) is kariricode/graphql's `ClientSafe`, so it loads only where kariricode/graphql is installed; SSE has no adapter, since kariricode/sse has no handler contract | — (ADR-023) |
 | L-17 | `FlowTelemetry` counts the errors of a rejected run by code, not by field, and exports the outcome of a run that throws, not its durations, and only where `failed()` is wired as `observeFailure` | — (by design, ADR-022, ADR-024) |
 
