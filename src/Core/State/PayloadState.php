@@ -114,7 +114,45 @@ final readonly class PayloadState
      */
     public function transform(Closure $transformer): self
     {
-        return $this->successor($transformer($this->data), null);
+        return $this->successor(PayloadValue::capture($transformer($this->data)), null);
+    }
+
+    /** Record an identity transition without walking the published tree again. */
+    public function advance(): self
+    {
+        return $this->successor(data: $this->data, targetVersion: null, knownHash: $this->hash);
+    }
+
+    /**
+     * Replace top-level fields as array_replace() would. Existing keys
+     * receiving scalars cannot increase depth or the publication budget.
+     * New keys and composite values require full validation.
+     *
+     * @param array<array-key, mixed> $changes
+     *
+     * @throws FlowException 9332 when the payload is not an array or the result is unsafe
+     */
+    public function replaceFields(array $changes): self
+    {
+        if (!\is_array($this->data)) {
+            throw UnhashableDataException::unsafeValue();
+        }
+        if ($changes === []) {
+            return $this->advance();
+        }
+
+        $values = [];
+        /** @var mixed $value Each change is untrusted until checked. */
+        foreach ($changes as $key => $value) {
+            if (!\array_key_exists($key, $this->data) || !(\is_scalar($value) || $value === null)) {
+                return $this->successor(PayloadValue::capture(\array_replace($this->data, $changes)), null);
+            }
+
+            // Read by value to sever aliases even on the incremental path.
+            $values[$key] = $value;
+        }
+
+        return $this->successor(\array_replace($this->data, $values), null);
     }
 
     /** The same data, version and hash with one more error. */
@@ -146,7 +184,17 @@ final readonly class PayloadState
         /** @var StateTransition|null $target Psalm 6.19 types array_find() as mixed, not as a value of the array or null (E-077). */
         $target = array_find($this->history, static fn(StateTransition $transition): bool => $transition->version === $version);
 
-        return $target === null ? null : $this->successor($this->retention->open($target->snapshot), $version);
+        if ($target === null) {
+            return null;
+        }
+
+        // An unsealed snapshot was captured at publication. open() validates
+        // every unseal callback result, whose hash must be computed afresh.
+        return $this->successor(
+            data: $this->retention->open($target->snapshot),
+            targetVersion: $version,
+            knownHash: $this->retention->protection === null ? $target->outputHash : null,
+        );
     }
 
     /**
@@ -217,10 +265,9 @@ final readonly class PayloadState
      *
      * @throws FlowException 9332
      */
-    private function successor(mixed $data, ?int $targetVersion): self
+    private function successor(mixed $data, ?int $targetVersion, ?string $knownHash = null): self
     {
-        $data = PayloadValue::capture($data);
-        $hash = self::hashOf($data);
+        $hash = $knownHash ?? self::hashOf($data);
         $now = self::nanoseconds($this->clock);
         $transition = new StateTransition(
             version: $this->version + 1,

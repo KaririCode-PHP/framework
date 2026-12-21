@@ -45,49 +45,48 @@ final class PayloadValue
      */
     private static function branch(array $value, int $depth, bool $fixed, int &$remaining): ?array
     {
-        if ($depth >= 64) {
-            throw UnhashableDataException::unsafeValue();
-        }
         $remaining -= \count($value);
-        if ($remaining < 0) {
+        if ($remaining < 0 || $depth >= 64) {
             throw UnhashableDataException::unsafeValue();
         }
 
-        $patch = self::replacements(value: $value, depth: $depth, fixed: $fixed, remaining: $remaining);
-        if ($fixed && $patch !== []) {
-            throw UnhashableDataException::unsafeValue();
-        }
-
-        // Replacing cells preserves key order and the next automatic index.
-        // Writing through a copied reference would also mutate the caller.
-        return $patch === [] ? null : \array_replace($value, $patch);
-    }
-
-    /**
-     * @param array<array-key, mixed> $value
-     *
-     * @return array<array-key, mixed>
-     */
-    private static function replacements(array $value, int $depth, bool $fixed, int &$remaining): array
-    {
         $patch = [];
         /** @var mixed $item Values are untrusted until inspected. */
         foreach ($value as $key => $item) {
-            $alias = ReflectionReference::fromArrayElement($value, $key) !== null;
             if (\is_array($item)) {
                 $child = self::branch(value: $item, depth: $depth + 1, fixed: $fixed, remaining: $remaining);
-                if ($alias || $child !== null) {
+                if ($child !== null || ReflectionReference::fromArrayElement($value, $key) !== null) {
                     $patch[$key] = $child ?? $item;
                 }
                 continue;
             }
+
             $leaf = \is_scalar($item) || $item === null ? $item : self::record(value: $item, depth: $depth + 1, remaining: $remaining);
-            if ($alias) {
+            if (ReflectionReference::fromArrayElement($value, $key) !== null) {
                 $patch[$key] = $leaf;
             }
         }
 
-        return $patch;
+        return self::replace(value: $value, patch: $patch, fixed: $fixed);
+    }
+
+    /**
+     * @param array<array-key, mixed> $value
+     * @param array<array-key, mixed> $patch
+     *
+     * @return array<array-key, mixed>|null
+     */
+    private static function replace(array $value, array $patch, bool $fixed): ?array
+    {
+        if ($patch === []) {
+            return null;
+        }
+        if ($fixed) {
+            throw UnhashableDataException::unsafeValue();
+        }
+
+        // Preserve iteration order and the next append key without writing through aliases.
+        return \array_replace($value, $patch);
     }
 
     private static function record(mixed $value, int $depth, int &$remaining): object

@@ -50,3 +50,29 @@ an identity transform with retention disabled. Relative to 97a100b the
 paired median time increased 14% for 128 integers and 20% for 16 orders
 of 16 two-field items each. Sharing unchanged branches preserves semantics
 but did not improve elapsed time in these cases. Keep this experimental.
+
+## Incremental transitions
+
+Use $state->advance() for an explicit identity transition. It increments the
+version and runs normal history policy handling with the published data and
+hash. No arbitrary callback is inferred to be an identity transformation.
+
+Use $state->replaceFields(['n' => 2]) on an array payload to replace existing
+top-level fields with scalars or null. This validates and detaches just the
+incoming cells and hashes the full result. New keys and composite inputs fall
+back to validating the complete result. PHP still copies the top-level array
+on write. Use transform() for arbitrary changes. Keep PHP serialization
+settings stable over the lifetime of a state.
+
+Rollback reuses the retained hash for ordinary snapshots. The result of an
+unseal callback always goes through validation and hashing. Snapshot sealing,
+sampling, timestamps and error propagation still run on the successor.
+
+Run php benchmarks/arfa-incremental.php generic and repeat with incremental.
+The CSV columns are shape, operation, round and microseconds per operation.
+The five-update case includes creation and full history, identity includes
+creation with retention disabled, rollback starts with a prepared history.
+For a baseline run the same generic script against 9a502fe. Compare results
+under the same PHP settings and alternate order. The design follows the
+Parser experiments on [fused traversal](https://github.com/KaririCode-PHP/parser/blob/main/docs/quality/perf-j84-fused.md)
+and [snapshot reuse](https://github.com/KaririCode-PHP/parser/blob/main/docs/quality/perf-g3-snapshot-record.md).

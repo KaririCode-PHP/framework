@@ -161,6 +161,82 @@ final class PayloadStateTest extends TestCase
     }
 
     #[Test]
+    public function fieldChangesMatchFullPublicationAndDetachScalarAliases(): void
+    {
+        $n = 20;
+        $data = ['n' => null, 'items' => [['qty' => 1]], 9 => 0];
+        unset($data[9]);
+        $clock = new FrozenClock(new DateTimeImmutable('@1000000000'));
+        $state = PayloadState::create(data: $data, clock: $clock);
+        $next = $state->replaceFields(['n' => &$n]);
+        $n = 42;
+        self::assertEquals($state->transform(static fn(array $row): array => array_replace($row, ['n' => 20])), $next);
+        self::assertEquals($next->advance(), $next->replaceFields([]));
+        $copy = $next->data;
+        self::assertIsArray($copy);
+        $copy[] = 3;
+        self::assertSame(10, array_key_last($copy));
+        $nested = $next->replaceFields(['new' => 1, 'items' => [['qty' => &$n]]]);
+        $n = 99;
+        self::assertSame(['n' => 20, 'items' => [['qty' => 42]], 'new' => 1], $nested->data);
+        self::assertSame($next->data, $nested->revertTo(2)?->data);
+        self::assertTrue($nested->hasIntactHistory());
+        self::assertSame($data, $state->data);
+    }
+
+    #[Test]
+    public function replacingAFieldCannotSmuggleMutableObjects(): void
+    {
+        $state = PayloadState::create(data: ['n' => 10, 'item' => null]);
+        $this->expectException(UnhashableDataException::class);
+        $state->replaceFields(['n' => 20, 'item' => new \stdClass()]);
+    }
+
+    #[Test]
+    public function replacingFieldsRequiresAnArray(): void
+    {
+        $this->expectException(UnhashableDataException::class);
+        PayloadState::create(data: 10)->replaceFields([]);
+    }
+
+    #[Test]
+    public function advanceRecordsTheSameTransitionAsAnIdentityTransform(): void
+    {
+        $n = 10;
+        $clock = new FrozenClock(new DateTimeImmutable('@1000000000'));
+        $state = PayloadState::create(data: ['n' => &$n], metadata: ['id' => 3], clock: $clock);
+        $n = 42;
+        $next = $state->advance();
+        self::assertEquals($state->transform(static fn(array $data): array => $data), $next);
+        self::assertSame(2, $next->version);
+        self::assertSame($state->hash, $next->hash);
+        self::assertSame(['n' => 10], $next->history[0]->snapshot);
+        self::assertSame(['n' => 10], $next->advance()->revertTo(2)?->data);
+        self::assertTrue($next->hasIntactHistory());
+        self::assertSame([], PayloadState::create(data: 1, retention: RetentionPolicy::disabled())->advance()->history);
+    }
+
+    #[Test]
+    public function sealedRollbackHashesTheActualOpenedValue(): void
+    {
+        $n = 42;
+        $protection = new HistoryProtection(
+            seal: static fn(array $input): string => 'sealed',
+            unseal: static function (string $sealed) use (&$n): array {
+                return ['n' => &$n];
+            },
+        );
+        $state = PayloadState::create(data: ['n' => 10], retention: RetentionPolicy::full()->sealedWith($protection))->advance();
+        self::assertSame('sealed', $state->history[0]->snapshot);
+        $restored = $state->revertTo(2);
+        self::assertNotNull($restored);
+        $n = 77;
+        self::assertSame(['n' => 42], $restored->data);
+        self::assertSame(hash('sha256', serialize(['n' => 42])), $restored->hash);
+        self::assertFalse($state->hasIntactHistory());
+    }
+
+    #[Test]
     public function capturePreservesAppendKeysEvenWhenAliasesRequireReplacement(): void
     {
         $plain = [0 => 10, 9 => 20];
