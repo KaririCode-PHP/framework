@@ -14,6 +14,9 @@
         <directory name="src"/>
     </projectFiles>
 
+    <stubs>
+        <file name="native/payload/scanner.stub.php"/>
+    </stubs>
     <issueHandlers>
         <!--
             Tool limitation (Psalm 6.19): PHP 8.4 interface properties

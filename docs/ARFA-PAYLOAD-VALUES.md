@@ -76,3 +76,23 @@ For a baseline run the same generic script against 9a502fe. Compare results
 under the same PHP settings and alternate order. The design follows the
 Parser experiments on [fused traversal](https://github.com/KaririCode-PHP/parser/blob/main/docs/quality/perf-j84-fused.md)
 and [snapshot reuse](https://github.com/KaririCode-PHP/parser/blob/main/docs/quality/perf-g3-snapshot-record.md).
+
+## Optional native scan for generic callbacks
+
+The experimental kariricode_payload extension is opt-in. PHP remains the
+default. On Linux with the matching PHP development tools, run
+`bash native/payload/test.sh` from an initialized checkout. To benchmark,
+build in a temporary copy of native/payload with phpize, then run
+`./configure --enable-kariricode-payload && make`. Supply the absolute
+path to modules/kariricode_payload.so via PHP's -d extension option for
+each native run of benchmarks/arfa-incremental.php generic.
+
+The internal scanner reads raw Zend cells without dereferencing them.
+It can prove only that the tree contains plain arrays, scalars and null
+within the limits. A reference, record, resource or over-budget scan
+falls back to the full PHP validator. The physical scan counts holes as
+work, while PHP still applies the logical entry limit. Neither code path
+uses equality to infer ownership. The extension becomes part of the trusted
+validation boundary when enabled. Only load a matching, reviewed build.
+The PHP signature file is for static analyzers only and must never be loaded
+as a runtime substitute.

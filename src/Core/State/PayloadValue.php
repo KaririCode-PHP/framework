@@ -35,6 +35,10 @@ final class PayloadValue
             return self::record(value: $value, depth: 0, remaining: $remaining);
         }
 
+        if (\extension_loaded('kariricode_payload') && \KaririCode\Native\PayloadScannerV1::accepts($value)) {
+            return $value;
+        }
+
         return self::branch(value: $value, depth: 0, fixed: false, remaining: $remaining) ?? $value;
     }
 
