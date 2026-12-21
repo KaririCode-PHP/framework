@@ -6,6 +6,14 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- kariricode/observability 7.0 installs next to the framework: `conflict`
+  allows `^6.0 || ^7.0`. `FlowTelemetry` and `BootTelemetry` use the
+  `Observability` contract, which 7.0 does not change; the suites pass on both.
+  Without this, an application that uses both could not take 7.0, nor with it
+  the provider defaults that kariricode/configurator 7.0 reads.
+
 ### Added
 
 - `observeFailure`, the last, optional argument of `FlowEdge` and
