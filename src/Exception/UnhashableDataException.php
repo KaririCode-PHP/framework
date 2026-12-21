@@ -48,6 +48,11 @@ final class UnhashableDataException extends ConfigurationBase implements FlowExc
         parent::__construct(errorCode: FrameworkCode::UnhashableData, message: $message, previous: $previous);
     }
 
+    public static function unsafeValue(): self
+    {
+        return new self('State requires a bounded tree of scalars, null, arrays or immutable records (ARFA I1).', new \InvalidArgumentException('Unsupported payload shape.'));
+    }
+
     public static function forState(Throwable $previous): self
     {
         return new self('The data of a state must serialize for its SHA-256 hash (ARFA 1.3 invariant I4); keep closures and resources out of it.', $previous);
