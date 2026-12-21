@@ -6,9 +6,18 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.3.2] - 2026-12-21
+
 ### Fixed
 
 - `PayloadState::hasIntactHistory()` now checks the live payload against its recorded hash even when no transitions are retained. This detects external drift; it does not prevent mutation or guarantee deep immutability. A successful history check now also serializes the live payload; serialization failures are reported as `FlowException` 9332.
+
+## [6.3.1] - 2026-12-20
+
+### Changed
+
+- Clarified the security policy's scope, private reporting instructions, and
+  responsibilities for downstream integrations. No runtime code changed.
 
 ## [6.3.0] - 2026-12-18
 
