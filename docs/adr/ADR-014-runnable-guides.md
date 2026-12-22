@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — Unreleased (amends the `require-dev` bullet of ADR-011)
+Accepted — 4.2.0 (amends the `require-dev` bullet of ADR-011)
 
 ## Date
 

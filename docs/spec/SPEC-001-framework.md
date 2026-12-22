@@ -396,14 +396,14 @@ and loads only where that package is installed (ADR-022).
 
 | Adapter | Package | Behaviour |
 |---|---|---|
-| `FlowCommand(name, description, edge, configure = null)` | kariricode/console 6 | a `Command`: `configure()` runs the closure on the definition; `execute()` hands the edge a `ConsoleCall(input, output)` and returns the `ExitCode` its encoder answers, or throws 9370 for anything else |
-| `FlowCommand::report(result, call)` | kariricode/console 6 | the encoder of a command: `Success`; for a rejected run each error as `✗ field: message`, escaped by `AnsiFormatter::escape()`, in an `<error>` style, and `DataError` (65) |
+| `FlowCommand(name, description, edge, configure = null)` | kariricode/console 6 or 7 | a `Command`: `configure()` runs the closure on the definition; `execute()` hands the edge a `ConsoleCall(input, output)` and returns the `ExitCode` its encoder answers, or throws 9370 for anything else |
+| `FlowCommand::report(result, call)` | kariricode/console 6 or 7 | the encoder of a command: `Success`; for a rejected run each error as `✗ field: message`, escaped by `AnsiFormatter::escape()`, in an `<error>` style, and `DataError` (65) |
 | `FlowJobHandler(edge)` | kariricode/queue 6 | a `JobHandler`: `handle()` hands the edge a `QueueDelivery(job, envelope)`, and throws the queue's `PermanentFailureException` with 9374 as its cause when the encoder answers anything but `null` (ADR-025) |
 | `FlowJobHandler::forFlow(flow, decode)` | kariricode/queue 6 | the handler of a flow, whose edge encodes with `settle()` |
 | `FlowJobHandler::settle(result, delivery)` | kariricode/queue 6 | the encoder of a job: `null`; for a rejected run, throws the queue's `PermanentFailureException` with 9371 as its cause, so the job goes to the dead-letter queue at once |
-| `FlowTelemetry(observability, flow)` | kariricode/observability 6 | an observer: `flow.runs` {flow, outcome}; for a rejected run `flow.preparation.errors` {flow, code}, once per error; for a completed one `flow.duration_ms` {flow} and `flow.stage.duration_ms` {flow, stage, outcome} |
-| `FlowTelemetry::failed(error, request)` | kariricode/observability 6 | an `observeFailure`: `flow.runs` {flow, outcome = `failed`, error.type}, the class of the exception (ADR-024) |
-| `BootTelemetry(observability)` | kariricode/observability 6 | invoked with a `BootReport`: `framework.boot.duration_ms` and the gauge `framework.boot.providers`, both {environment} |
+| `FlowTelemetry(observability, flow)` | kariricode/observability 6 or 7 | an observer: `flow.runs` {flow, outcome}; for a rejected run `flow.preparation.errors` {flow, code}, once per error; for a completed one `flow.duration_ms` {flow} and `flow.stage.duration_ms` {flow, stage, outcome} |
+| `FlowTelemetry::failed(error, request)` | kariricode/observability 6 or 7 | an `observeFailure`: `flow.runs` {flow, outcome = `failed`, error.type}, the class of the exception (ADR-024) |
+| `BootTelemetry(observability)` | kariricode/observability 6 or 7 | invoked with a `BootReport`: `framework.boot.duration_ms` and the gauge `framework.boot.providers`, both {environment} |
 | `FlowService(name, methods)` | kariricode/grpc 6 | a `ServiceHandler`: `handle(method, request)` hands the `GrpcRequest` to the method's edge and returns the `GrpcResponse` its encoder answers, or throws 9372; a method without an edge answers UNIMPLEMENTED |
 | `FlowService::reply(message)` | kariricode/grpc 6 | the encoder of a method: OK with the message the closure encodes; for a rejected run `Status::of(Failure::invalid(result))`, INVALID_ARGUMENT with a FieldViolation per error |
 | `FlowResolver(edge)` | kariricode/graphql 6 | a `Resolver`: `resolve()` hands a `GraphQLCall(source, arguments, context, info)` to the edge |
@@ -436,7 +436,7 @@ an error's field or text (E-047). composer.json lists the six packages in
 | kariricode/async | suggested: promises on an event loop for §7.8; its provider binds the port (^6.0) |
 | kariricode/http | suggested: `RouterRequestHandler`, middleware |
 | kariricode/dotenv, kariricode/configurator | suggested: `EnvironmentResolver` implementations |
-| kariricode/console | suggested: `FlowCommand` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
+| kariricode/console | suggested: `FlowCommand` (§7.9); `^6.0 \|\| ^7.0` in `require-dev`, `<6.0 \|\| >=8.0` in `conflict` |
 | kariricode/queue | suggested: `FlowJobHandler` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
 | kariricode/observability | suggested: the middleware of the Correlation, Tracing and Metrics slots, `FlowTelemetry` and `BootTelemetry` (§7.9); `^6.0 \|\| ^7.0` in `require-dev`, `<6.0 \|\| >=8.0` in `conflict` |
 | kariricode/grpc | suggested: `FlowService` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
@@ -525,7 +525,7 @@ one of 4.1.0.
 | L-13 | Psalm 6.19 binds `TNext` of `then()` both to `T` and to `Promise<T>` when a handler returns a promise; `psalm.xml` suppresses `InvalidArgument` for the arguments of `Promise::then`, and PHPStan checks them | a Psalm release that infers `T` from `T\|Promise<T>` |
 | L-14 | A discovered provider is built with no argument; one that needs its configuration is passed in by the application | — (by design, ADR-021) |
 | L-15 | Under PHP-FPM each request boots: the manifest stats two Composer files and reads the application's composer.json and its cache (the `framework-boot` lane) | — (a long-running runtime boots once) |
-| L-16 | composer.json keeps kariricode/console, queue, grpc, graphql and websocket 7, and observability 8, out (`conflict`), even for an application that uses no adapter | a framework release whose suites pass on the new major (ADR-022, ADR-023) |
+| L-16 | composer.json keeps kariricode/queue, grpc, graphql and websocket 7, and console and observability 8, out (`conflict`), even for an application that uses no adapter | a framework release whose suites pass on the new major (ADR-022, ADR-023) |
 | L-18 | `InputRejectedException` (9373) is kariricode/graphql's `ClientSafe`, so it loads only where kariricode/graphql is installed; SSE has no adapter, since kariricode/sse has no handler contract | — (ADR-023) |
 | L-17 | `FlowTelemetry` counts the errors of a rejected run by code, not by field, and exports the outcome of a run that throws, not its durations, and only where `failed()` is wired as `observeFailure` | — (by design, ADR-022, ADR-024) |
 

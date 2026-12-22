@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — Unreleased (amends the Queue bullet of ADR-022)
+Accepted — 6.4.0 (amends the Queue bullet of ADR-022)
 
 ## Date
 

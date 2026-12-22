@@ -6,8 +6,13 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.4.0] - 2026-12-22
+
 ### Changed
 
+- kariricode/console 7.0 installs next to the framework: `conflict` allows
+  `^6.0 || ^7.0`. `FlowCommand` uses the `Command`, `Input` and `Output`
+  contracts, which 7.0 does not change; the suites pass on both.
 - kariricode/observability 7.0 installs next to the framework: `conflict`
   allows `^6.0 || ^7.0`. `FlowTelemetry` and `BootTelemetry` use the
   `Observability` contract, which 7.0 does not change; the suites pass on both.

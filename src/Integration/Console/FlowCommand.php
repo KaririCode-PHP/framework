@@ -21,7 +21,7 @@ use Override;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Serves a FlowEdge as a command of kariricode/console 6 (ADR-022): the
+ * Serves a FlowEdge as a command of kariricode/console 6 or 7 (ADR-022): the
  * console application parses the input against the definition the
  * configure closure declares, execute() hands a ConsoleCall to the edge,
  * and the edge's encoder answers with the ExitCode. report() is the
