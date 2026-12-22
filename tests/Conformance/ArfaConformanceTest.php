@@ -566,7 +566,7 @@ final class ArfaConformanceTest extends TestCase
         // toolchain comes from devkit.php (ADR-011).
         self::assertSame(
             [
-                'kariricode/console' => '^6.0',
+                'kariricode/console' => '^6.0 || ^7.0',
                 'kariricode/dependency-injection' => '^5.0',
                 'kariricode/graphql' => '^6.0',
                 'kariricode/grpc' => '^6.0',
@@ -581,7 +581,7 @@ final class ArfaConformanceTest extends TestCase
         // of the majors they were not tested on (ADR-021, ADR-022).
         self::assertSame(
             [
-                'kariricode/console' => '<6.0 || >=7.0',
+                'kariricode/console' => '<6.0 || >=8.0',
                 'kariricode/graphql' => '<6.0 || >=7.0',
                 'kariricode/grpc' => '<6.0 || >=7.0',
                 'kariricode/observability' => '<6.0 || >=8.0',

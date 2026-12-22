@@ -499,10 +499,10 @@ installed, and comes with the encoder its protocol needs:
 
 | Adapter | Package | What it does |
 |---|---|---|
-| `Integration\Console\FlowCommand`, `ConsoleCall` | kariricode/console 6 | a command whose edge receives the input and the output; `FlowCommand::report()` exits 0, or prints each error of a rejected input, escaped, and exits 65 (`EX_DATAERR`) |
+| `Integration\Console\FlowCommand`, `ConsoleCall` | kariricode/console 6 or 7 | a command whose edge receives the input and the output; `FlowCommand::report()` exits 0, or prints each error of a rejected input, escaped, and exits 65 (`EX_DATAERR`) |
 | `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue 6 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371), `FlowJobHandler::forFlow()` builds the handler with it, and an encoder that answers anything but `null` fails the job (9374) |
-| `Integration\Observability\FlowTelemetry` | kariricode/observability 6 | the `observe` closure of a `FlowEdge` or a `FlowHandler`, and `failed()` its `observeFailure`: `flow.runs` by outcome, with `error.type` for a run that threw, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
-| `Integration\Observability\BootTelemetry` | kariricode/observability 6 | `framework.boot.duration_ms` and `framework.boot.providers` of a `BootReport` |
+| `Integration\Observability\FlowTelemetry` | kariricode/observability 6 or 7 | the `observe` closure of a `FlowEdge` or a `FlowHandler`, and `failed()` its `observeFailure`: `flow.runs` by outcome, with `error.type` for a run that threw, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
+| `Integration\Observability\BootTelemetry` | kariricode/observability 6 or 7 | `framework.boot.duration_ms` and `framework.boot.providers` of a `BootReport` |
 | `Integration\Grpc\FlowService` | kariricode/grpc 6 | a service whose methods are edges of `GrpcRequest`; `FlowService::reply()` answers OK with your message, or INVALID_ARGUMENT with a FieldViolation per error; a method without an edge is UNIMPLEMENTED |
 | `Integration\GraphQL\FlowResolver`, `GraphQLCall` | kariricode/graphql 6 | a field's resolver; `FlowResolver::data()` returns your value, or reports a rejection as the field's error with every violation in its extensions (9373) |
 | `Integration\WebSocket\FlowMessageHandler`, `WebSocketCall` | kariricode/websocket 6 | each whole message through the edge; `FlowMessageHandler::reply()` sends your answer, or the failure message with every error |
@@ -582,7 +582,7 @@ reaches the console's `Application`, the queue or the server unchanged,
 and their own policies decide the exit code, the retry or the status. `FlowEdge` is generic over the
 native request since 6.2.0, so PHPStan and Psalm check a decoder typed on
 its request, such as `ConsoleCall` or `GrpcRequest`. composer.json keeps the majors the
-adapters were not tested on out with `conflict` (`<6.0 || >=7.0`).
+adapters were not tested on out with `conflict`.
 
 ## Paths
 
@@ -687,9 +687,19 @@ This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 84 public types tagged `@api` are covered, the kernel's and the exceptions' 44, the ARFA core's 29 and the Integration adapters' 11 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 85 public types tagged `@api` are covered, the kernel's and the exceptions' 45, the ARFA core's 29 and the Integration adapters' 11 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
+
+### From 6.3
+
+6.4.0 changes no signature. **Check the encoder of each `FlowJobHandler`**:
+it must return `null` for a job that is done. An encoder that returned the
+rejection, or anything else, had its job recorded as completed; the job now
+goes to the dead-letter queue (9374). `FlowJobHandler::forFlow()` builds the
+handler with the right encoder. To export the runs that throw, pass
+`FlowTelemetry::failed()` as `observeFailure`. kariricode/console 7 and
+kariricode/observability 7 install next to the framework.
 
 ### From 6.2
 

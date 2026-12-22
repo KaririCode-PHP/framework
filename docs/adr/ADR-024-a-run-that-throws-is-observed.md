@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — Unreleased (amends ADR-016 and the Observability bullet of
+Accepted — 6.4.0 (amends ADR-016 and the Observability bullet of
 ADR-022)
 
 ## Date
