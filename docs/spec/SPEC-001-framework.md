@@ -249,7 +249,8 @@ one `StageRun` per stage, duration in nanoseconds):
 | A stage… | FailFast | Accumulate | Custom |
 |---|---|---|---|
 | returns a state | next stage | next stage | next stage |
-| throws an `Exception` | 9343, carrying the state with the error | error added, next stage | the handler's `ErrorAction`: Continue (error added), Skip (error dropped), Halt (9343) |
+| throws a refusal: an `Exception` whose family is the caller's fault | the refusal, as it was thrown (ADR-026) | error added, next stage | the handler's `ErrorAction`: Continue (error added), Skip (error dropped), Halt (the refusal) |
+| throws any other `Exception` | 9343, carrying the state with the error | error added, next stage | the handler's `ErrorAction`: Continue (error added), Skip (error dropped), Halt (9343) |
 | throws an `Error` | reaches the caller | reaches the caller | reaches the caller |
 | returns anything else | 9344 | 9344 | 9344 |
 | is skipped | `StageOutcome::Skipped`, 0 ns | the same | the same |
@@ -314,8 +315,8 @@ the kernel needs no PSR-17 factory. Every request runs the flow the
 handler was built with; `FlowResult::$next` reaches the encoder and is
 dropped with the request. An encoder that returns no `ResponseInterface`
 is a `TypeError` at the return of `handle()`; the flow's own errors
-(9330, 9332, 9343, 9344, 9350) reach the caller unchanged, so the
-kernel's error middleware maps them. `observe(result, request)`, when
+(9330, 9332, 9343, 9344, 9350) and what a stage refused reach the caller
+unchanged, so the kernel's error middleware maps them. `observe(result, request)`, when
 given, runs once per request, after the flow and before the encoder: the
 synchronous export of ARFA 1.3 §10 (ADR-016). `observeFailure` hears of
 a run that throws, as on `FlowEdge` (§7.7).
@@ -358,7 +359,7 @@ it, which the chain adopts.
 | A stage… | FailFast | Accumulate | Custom |
 |---|---|---|---|
 | settles with a state | next stage | next stage | next stage |
-| throws an `Exception`, or its promise rejects with one | rejects with 9343, carrying the state with the error | error added, next stage | the handler's `ErrorAction`, through `StatePipeline::recover()` |
+| throws an `Exception`, or its promise rejects with one | rejects with the refusal, or with 9343 carrying the state with the error | error added, next stage | the handler's `ErrorAction`, through `StatePipeline::recover()` |
 | throws an `Error`, or its promise rejects with one | rejects with it, unchanged | the same | the same |
 | settles with anything else | rejects with 9344 | the same | the same |
 | is skipped | `StageOutcome::Skipped`, 0 ns | the same | the same |
@@ -459,8 +460,9 @@ an error's field or text (E-047). composer.json lists the six packages in
 | Path with `..`, absolute, or with a NUL byte | 9304 |
 | Exception in the pipeline | reaches the caller unchanged, family intact |
 | Input that fails validation | rejected before transform, construct and state; no state is created (7.3, 7.5) |
-| A stage that throws, under the default strategy | 9343, the run stops with the error in the state |
-| The same on promises | the promise rejects with 9343; later stages do not run |
+| A stage that fails, under the default strategy | 9343, the run stops with the error in the state |
+| A stage that refuses, under the default strategy | the refusal reaches the caller as it was thrown, family intact |
+| The same on promises | the promise rejects with either; later stages do not run |
 | A failure before the asynchronous pipeline starts | the promise of `runAsync()` or `handleAsync()` rejects with it; neither method throws |
 | A run that throws, and an `observeFailure` that throws too | the caller receives what the run threw |
 | A stage that returns no state | 9344 under every strategy |

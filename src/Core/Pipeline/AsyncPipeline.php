@@ -24,8 +24,9 @@ use Throwable;
  * before any stage runs. The promise fulfills with the PipelineRun the
  * synchronous run would return. The strategy acts on the chain: when a
  * stage throws an Exception, or its promise rejects with one,
- * StatePipeline::recover() decides, so FailFast rejects with
- * FlowException 9343 carrying the state with the error added, Accumulate
+ * StatePipeline::recover() decides, so FailFast rejects with the refusal
+ * as it was thrown, or with FlowException 9343 carrying the state with the
+ * error added for a failure (ADR-026), Accumulate
  * adds the error and the next stage runs, and Custom asks the handler. A
  * rejection the strategy does not recover passes the remaining stages
  * without running them (Promises/A+ 2.2.7.4): 9343, 9344 for a stage that

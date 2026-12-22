@@ -94,7 +94,8 @@ writes one, failed PHPStan and Psalm at the levels the ecosystem runs.
   errors as data. The queue then sends the job to the dead-letter queue at
   once, with or without `RetryMiddleware`, and records the cause's message
   as the reason. What a stage throws reaches the queue unchanged, and its
-  retry policy decides.
+  retry policy decides. (True since ADR-026, and for a refusal: a failure
+  arrives as the cause of 9343.)
 - **Observability.** `FlowTelemetry`, passed as the observe closure of a
   `FlowEdge` or a `FlowHandler`, records each run under the flow's name:
   `flow.runs` (labels `flow`, `outcome`: `completed` or `rejected`),

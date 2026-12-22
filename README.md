@@ -447,8 +447,11 @@ The phases of a hand-built `Preparation` may also hand back the engines'
 `SanitizationResult`, `ValidationResult` and `TransformationResult`, which
 it unwraps; the kernel depends on none of those packages.
 
-Invalid input never becomes state. A stage that throws stops the run
-with 9343 by default, the error kept in the state; `ErrorStrategy::Accumulate`
+Invalid input never becomes state. A stage that fails stops the run
+with 9343 by default, the error kept in the state; one that refuses, with an
+exception that is the caller's fault (`Conflict`, `NotFound`,
+`PermissionDenied`…), stops it with that exception, so a 409 stays a 409
+(ADR-026). `ErrorStrategy::Accumulate`
 collects the errors and runs on. Timestamps are nanoseconds since the Unix
 epoch from the PSR-20 clock a flow or a state is given, the system clock by
 default. A retention policy keeps every transition unless you choose
@@ -577,9 +580,10 @@ answers it as an RFC 9457 body, and on SSE `SseEvent::failure()` as an
 `error` event.
 [Serve a flow on any protocol](docs/how-to/serve-a-flow-on-any-protocol.md)
 also runs a flow as a queued job, a gRPC method, a GraphQL field and a
-WebSocket endpoint, and exports its runs. A stage that throws
-reaches the console's `Application`, the queue or the server unchanged,
-and their own policies decide the exit code, the retry or the status. `FlowEdge` is generic over the
+WebSocket endpoint, and exports its runs. What a stage refuses
+reaches the console's `Application`, the queue or the server unchanged, and
+what fails in one as 9343:
+their own policies decide the exit code, the retry or the status. `FlowEdge` is generic over the
 native request since 6.2.0, so PHPStan and Psalm check a decoder typed on
 its request, such as `ConsoleCall` or `GrpcRequest`. composer.json keeps the majors the
 adapters were not tested on out with `conflict`.

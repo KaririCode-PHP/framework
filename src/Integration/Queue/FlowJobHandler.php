@@ -29,8 +29,10 @@ use Override;
  * queue's PermanentFailureException with a JobRejectedException (9371),
  * which carries the errors, as its cause. Input the flow rejected cannot
  * pass on a retry, so the queue sends the job to the dead-letter queue at
- * once, with or without its RetryMiddleware. What a stage throws reaches
- * the queue unchanged, and its retry policy decides. An encoder that
+ * once, with or without its RetryMiddleware. What a stage refuses reaches
+ * the queue as it was thrown, and what fails in one as a
+ * StageFailedException (9343), so its retry policy decides on the family of
+ * the first and tries the second again (ADR-026). An encoder that
  * answers anything but null may be returning a rejection the queue would
  * take for a success, so the job fails closed, permanently: the flow has
  * run, and a retry would run it again (ADR-025).
