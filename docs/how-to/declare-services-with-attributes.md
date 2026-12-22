@@ -5,8 +5,9 @@ and compile those services for production. The kernel takes no part in it: what
 boots is still what the entry script lists
 ([ADR-004](../adr/ADR-004-attribute-discovery.md)), and one of its lines
 creates the container. You need kariricode/dependency-injection 5.2 and
-kariricode/class-discovery; an application written by `kcli new` after
-kariricode/cli 5.4 has all of this already.
+kariricode/class-discovery. An application whose `config/container.php` names
+`DiscoveredContainer`, as newer versions of `kcli new` write it, has all of
+this already.
 
 ## Mark the class
 
