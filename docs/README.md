@@ -10,6 +10,7 @@ as written, except those marked `// illustrative`, which say what they need.
 | --- | --- | --- |
 | Tutorial | [Build your first application](tutorials/first-application.md) | A handler, a provider, the boot, a middleware and a server |
 | How-to | [Write a service provider](how-to/write-a-service-provider.md) | Binding, wiring, the errors, deferred providers |
+| How-to | [Declare services with attributes](how-to/declare-services-with-attributes.md) | Services found in `src/`, and compiled for production |
 | How-to | [Choose the environment](how-to/choose-the-environment.md) | `APP_ENV` through a resolver, what fails, `isDebug()` |
 | How-to | [Build the HTTP pipeline](how-to/build-the-http-pipeline.md) | Middleware order, the kernel from the container, errors as responses |
 | How-to | [Test an application](how-to/test-an-application.md) | A fresh boot per test, test doubles, requests in memory |
