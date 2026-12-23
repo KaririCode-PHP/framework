@@ -62,3 +62,4 @@ as written, except those marked `// illustrative`, which say what they need.
 | [ADR-024](adr/ADR-024-a-run-that-throws-is-observed.md) | A run that throws reaches the telemetry, and the caller |
 | [ADR-025](adr/ADR-025-a-job-the-encoder-does-not-settle.md) | A job the encoder does not settle fails, permanently |
 | [ADR-026](adr/ADR-026-a-refusal-keeps-its-family.md) | A refusal of a stage keeps its family |
+| [ADR-027](adr/ADR-027-a-refusal-is-an-answer-of-the-command.md) | A refusal is an answer of the command: its message and its exit code |

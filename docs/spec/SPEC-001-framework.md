@@ -58,7 +58,8 @@ grpc, graphql and websocket 6, which an application installs to use them
 (§7.9, ADR-022, ADR-023). Since 6.3.0 `FlowResult` and `PreparationError`
 implement the contract's `Result\ValidationResult` and
 `Result\ValidationError`, and the package requires kariricode/exception
-`^2.1`, whose `Failure` the gRPC and WebSocket adapters build (ADR-023).
+`^2.1`, whose `Failure` the console, gRPC and WebSocket adapters build
+(ADR-023, ADR-027).
 
 ## 3. Application
 
@@ -397,8 +398,8 @@ and loads only where that package is installed (ADR-022).
 
 | Adapter | Package | Behaviour |
 |---|---|---|
-| `FlowCommand(name, description, edge, configure = null)` | kariricode/console 6 or 7 | a `Command`: `configure()` runs the closure on the definition; `execute()` hands the edge a `ConsoleCall(input, output)` and returns the `ExitCode` its encoder answers, or throws 9370 for anything else |
-| `FlowCommand::report(result, call)` | kariricode/console 6 or 7 | the encoder of a command: `Success`; for a rejected run each error as `✗ field: message`, escaped by `AnsiFormatter::escape()`, in an `<error>` style, and `DataError` (65) |
+| `FlowCommand(name, description, edge, configure = null)` | kariricode/console 6 or 7 | a `Command`: `configure()` runs the closure on the definition; `execute()` hands the edge a `ConsoleCall(input, output)` and returns the `ExitCode` its encoder answers, or throws 9370 for anything else; for a refusal (§7.2) it writes `✗ message` on the error output, escaped, with the origin at `-v`, and returns the sysexits(3) code of the family under either policy (ADR-027) |
+| `FlowCommand::report(result, call)` | kariricode/console 6 or 7 | the encoder of a command: `Success`; for a rejected run each error as `✗ field: message`, escaped by `AnsiFormatter::escape()`, in the console's `<e>` style, and `DataError` (65) |
 | `FlowJobHandler(edge)` | kariricode/queue 6 | a `JobHandler`: `handle()` hands the edge a `QueueDelivery(job, envelope)`, and throws the queue's `PermanentFailureException` with 9374 as its cause when the encoder answers anything but `null` (ADR-025) |
 | `FlowJobHandler::forFlow(flow, decode)` | kariricode/queue 6 | the handler of a flow, whose edge encodes with `settle()` |
 | `FlowJobHandler::settle(result, delivery)` | kariricode/queue 6 | the encoder of a job: `null`; for a rejected run, throws the queue's `PermanentFailureException` with 9371 as its cause, so the job goes to the dead-letter queue at once |
@@ -412,9 +413,9 @@ and loads only where that package is installed (ADR-022).
 | `FlowMessageHandler(edge)` | kariricode/websocket 6 | a `MessageHandler`: `onMessage()` hands a `WebSocketCall(connection, message)` to the edge; the other events do nothing |
 | `FlowMessageHandler::reply(message)` | kariricode/websocket 6 | the encoder of a message: sends the closure's message, if any; for a rejected run `Message::failure(Failure::invalid(result))` |
 
-What a stage throws reaches the console's `Application`, the queue or the
-gRPC, GraphQL or WebSocket server unchanged; their policies give the exit
-code, decide on a retry or encode the failure. A rejected run is the
+What a stage throws reaches the queue or the gRPC, GraphQL or WebSocket
+server unchanged, and so does a failure the console's `Application`; their
+policies give the exit code, decide on a retry or encode the failure. A rejected run is the
 contract's `ValidationResult`: `$isValid` is false and its errors are the
 contract's `ValidationError`s, so `Failure::invalid($result)` is its failure
 on every protocol, HTTP problem details and SSE error events included. The
@@ -470,6 +471,7 @@ an error's field or text (E-047). composer.json lists the six packages in
 | A rule skipping a stage the pipeline lacks | 9345 when the flow is built |
 | A sealed snapshot that does not open to its data | `hasIntactHistory()` is false |
 | An encoder of a `FlowCommand` that answers no `ExitCode` | 9370 at the execution, with the type it answered |
+| A stage of a `FlowCommand` that refuses | its message, escaped, and the exit code of its family, never 0 |
 | A queued job whose input the flow rejects | the queue's `PermanentFailureException`, caused by 9371: dead-lettered at once, never retried |
 | An encoder of a `FlowJobHandler` that answers anything but `null` | the queue's `PermanentFailureException`, caused by 9374: dead-lettered at once, so a rejection it returned is never a completed job |
 | An encoder of a `FlowService` method that answers no `GrpcResponse` | 9372 at the call, with the type it answered |
@@ -482,7 +484,7 @@ The suites' `fail-closed` group holds these cases.
 
 Messages carry no rejected value, path or nested message (E-047). The
 kernel installs no handler that prints errors; the runtime answers them
-with a generic body. `FlowCommand::report()` escapes each error it prints,
+with a generic body. `FlowCommand` escapes each error and refusal it prints,
 so a message cannot open or close a console style, and `FlowTelemetry`
 labels no metric with the input or an error's field or text.
 

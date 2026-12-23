@@ -6,6 +6,27 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **What a stage refuses is an answer of the command** (ADR-027). An exception
+  whose family is the caller's fault, such as a `NotFound`, came out of a
+  `FlowCommand` as `[CN_9002] The command … ended on an exception it did not
+  catch.` with exit code 1, where HTTP answers 404. `FlowCommand` now writes
+  `✗ <message>` on the error output, with the origin at `-v`, and exits with
+  the sysexits(3) code of the family under either `ExitCodePolicy`: 65
+  Validation, 64 Protocol, 66 NotFound, 77 Unauthenticated and
+  PermissionDenied, 75 Conflict and ResourceExhausted. A failure still reaches
+  the console's `Application`.
+
+  **If a script tests for exit code 1** after a refusal, test for the code of
+  the family, or for any code other than 0.
+
+### Fixed
+
+- `FlowCommand::report()` wrote `<error>…</error>`, a tag kariricode/console
+  does not have, so the user read the tag around each error, on a terminal and
+  in a pipe. It writes the console's `<e>` style.
+
 ## [6.5.0] - 2026-12-23
 
 ### Changed

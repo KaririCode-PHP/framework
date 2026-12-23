@@ -164,11 +164,15 @@ assert($queue->processNext() === null);       // no retry was scheduled
 assert($queue->status()->failed === 1);       // the job is in the dead-letter queue
 ```
 
-A stage that throws is not the adapters' to judge: the exception reaches the
-console's `Application`, whose `ExitCodePolicy` gives the exit code, or the
-queue, whose retry policy decides. What a stage refuses arrives as it was
-thrown, so an item that does not exist is not tried again; what fails in one
-arrives as `StageFailedException` (9343), and is
+A stage that refuses, with an exception that is the caller's fault, answers
+the command: `FlowCommand` prints its message on the error output and exits
+with the sysexits(3) code of its family, 66 for a `NotFound`, 75 for a
+`Conflict`, 77 for a `PermissionDenied`, whatever the `ExitCodePolicy`
+([ADR-027](../adr/ADR-027-a-refusal-is-an-answer-of-the-command.md)). The queue
+receives the refusal as it was thrown, so an item that does not exist is not
+tried again. What fails in a stage arrives at both as `StageFailedException`
+(9343): the console's `Application` gives the exit code by its policy, and the
+queue tries the job again
 ([ADR-026](../adr/ADR-026-a-refusal-keeps-its-family.md)). An encoder of your own that answers
 something other than an `ExitCode` stops the command with
 `NotAnExitCodeException` (9370); one that answers a job with anything but

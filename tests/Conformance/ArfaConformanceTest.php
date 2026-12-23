@@ -174,7 +174,7 @@ final class ArfaConformanceTest extends TestCase
         'KaririCode\\Contract\\Transformer' => ['Core/Preparation/Preparation.php'],
         'KaririCode\\Contract\\Validator' => ['Core/Preparation/Preparation.php'],
         // Failure, the error model every protocol package encodes (ADR-023).
-        'KaririCode\\Exception' => ['Exception/', 'Integration/Grpc/FlowService.php', 'Integration/WebSocket/FlowMessageHandler.php'],
+        'KaririCode\\Exception' => ['Exception/', 'Integration/Console/FlowCommand.php', 'Integration/Grpc/FlowService.php', 'Integration/WebSocket/FlowMessageHandler.php'],
         'Psr\\Clock' => ['Core/Application/Application.php', 'Core/State/PayloadState.php', 'Core/State/SystemClock.php', 'Core/Flow/Flow.php'],
         'Psr\\Http' => ['Core/Http/'],
         // The adapters of the Integration namespace, each typed against the
@@ -754,7 +754,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(26, $adrs);
+        self::assertCount(27, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

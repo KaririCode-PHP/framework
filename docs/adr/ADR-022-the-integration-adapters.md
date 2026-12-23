@@ -84,7 +84,8 @@ writes one, failed PHPStan and Psalm at the levels the ecosystem runs.
   encoder that answers anything but an `ExitCode` is the application's
   defect: `NotAnExitCodeException` (9370, Configuration), with the type it
   answered as data. What a stage throws reaches the console's
-  `Application`, whose policy gives the exit code.
+  `Application`, whose policy gives the exit code. (Since ADR-027, a
+  refusal is an answer of the command, with the code of its family.)
 - **Queue.** `FlowJobHandler` is a kariricode/queue `JobHandler`; each job
   hands the edge a `QueueDelivery` (the job and its envelope), and the
   encoder's answer is dropped. `FlowJobHandler::settle()` is the encoder a
