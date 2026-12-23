@@ -502,7 +502,7 @@ installed, and comes with the encoder its protocol needs:
 
 | Adapter | Package | What it does |
 |---|---|---|
-| `Integration\Console\FlowCommand`, `ConsoleCall` | kariricode/console 6 or 7 | a command whose edge receives the input and the output; `FlowCommand::report()` exits 0, or prints each error of a rejected input, escaped, and exits 65 (`EX_DATAERR`) |
+| `Integration\Console\FlowCommand`, `ConsoleCall` | kariricode/console 6 or 7 | a command whose edge receives the input and the output; `FlowCommand::report()` exits 0, or prints each error of a rejected input, escaped, and exits 65 (`EX_DATAERR`); a refusal of a stage prints its message and exits with the code of its family, 66 for a `NotFound` (ADR-027) |
 | `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue 6 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371), `FlowJobHandler::forFlow()` builds the handler with it, and an encoder that answers anything but `null` fails the job (9374) |
 | `Integration\Observability\FlowTelemetry` | kariricode/observability 6 or 7 | the `observe` closure of a `FlowEdge` or a `FlowHandler`, and `failed()` its `observeFailure`: `flow.runs` by outcome, with `error.type` for a run that threw, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
 | `Integration\Observability\BootTelemetry` | kariricode/observability 6 or 7 | `framework.boot.duration_ms` and `framework.boot.providers` of a `BootReport` |
@@ -581,8 +581,8 @@ answers it as an RFC 9457 body, and on SSE `SseEvent::failure()` as an
 [Serve a flow on any protocol](docs/how-to/serve-a-flow-on-any-protocol.md)
 also runs a flow as a queued job, a gRPC method, a GraphQL field and a
 WebSocket endpoint, and exports its runs. What a stage refuses
-reaches the console's `Application`, the queue or the server unchanged, and
-what fails in one as 9343:
+is an answer of the command, and reaches the queue or the server unchanged;
+what fails in one reaches them, and the console's `Application`, as 9343:
 their own policies decide the exit code, the retry or the status. `FlowEdge` is generic over the
 native request since 6.2.0, so PHPStan and Psalm check a decoder typed on
 its request, such as `ConsoleCall` or `GrpcRequest`. composer.json keeps the majors the

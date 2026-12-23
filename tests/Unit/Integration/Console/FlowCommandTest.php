@@ -9,8 +9,18 @@ use KaririCode\Console\Core\ConcreteInputDefinition;
 use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Core\Output\BufferedOutput;
 use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Enum\ExitCodePolicy;
+use KaririCode\Console\Enum\Verbosity;
+use KaririCode\Console\Exception\UnknownOptionException;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
+use KaririCode\Contract\Exception\Conflict;
+use KaririCode\Contract\Exception\NotFound;
+use KaririCode\Contract\Exception\PermissionDenied;
+use KaririCode\Contract\Exception\Protocol;
+use KaririCode\Contract\Exception\ResourceExhausted;
+use KaririCode\Contract\Exception\Unauthenticated;
+use KaririCode\Contract\Exception\Validation;
 use KaririCode\Framework\Core\Flow\FlowEdge;
 use KaririCode\Framework\Core\Flow\FlowResult;
 use KaririCode\Framework\Exception\FrameworkCode;
@@ -18,17 +28,21 @@ use KaririCode\Framework\Exception\NotAnExitCodeException;
 use KaririCode\Framework\Integration\Console\ConsoleCall;
 use KaririCode\Framework\Integration\Console\FlowCommand;
 use KaririCode\Framework\Integration\Observability\FlowTelemetry;
+use KaririCode\Framework\Tests\Support\FailingFlow;
+use KaririCode\Framework\Tests\Support\MissingService;
 use KaririCode\Framework\Tests\Support\RecordingObservability;
 use KaririCode\Framework\Tests\Support\SignUp;
 use KaririCode\Framework\Tests\Support\RecordingOutput;
 use KaririCode\Framework\Tests\Support\SignUpFlow;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A flow served as a command of the released kariricode/console 6, run by
- * its own Application (ADR-022).
+ * A flow served as a command of the released kariricode/console 6 or 7,
+ * run by its own Application (ADR-022, ADR-027).
  */
 #[CoversClass(FlowCommand::class)]
 #[CoversClass(ConsoleCall::class)]
@@ -51,17 +65,104 @@ final class FlowCommandTest extends TestCase
         self::assertSame('', $output->fetch());
     }
 
+    /** BufferedOutput formats what it receives, so this is the text the user reads, in a pipe and on a terminal. */
     #[Test]
-    public function aRejectedInputWritesEachErrorEscapedAndExitsWithDataError(): void
+    #[TestWith([false, "✗ email: The email must be a <valid> email address.\n✗ name: The name is required.\n"], 'in a pipe')]
+    #[TestWith([true, "\e[37;41m✗ email: The email must be a <valid> email address.\e[0m\n\e[37;41m✗ name: The name is required.\e[0m\n"], 'on a terminal')]
+    public function aRejectedInputPrintsEachErrorAndExitsWithDataError(bool $decorated, string $expected): void
     {
-        $result = self::application(self::command())->run('users:sign-up', new ArrayInput(['email' => 'nope', 'name' => ' ']), $output = new RecordingOutput());
+        $result = self::application(self::command())->run('users:sign-up', new ArrayInput(['email' => 'nope', 'name' => ' ']), $output = new BufferedOutput(decorated: $decorated));
 
         self::assertSame(ExitCode::DataError, $result->exitCode);
-        self::assertSame(
-            ['<error>✗ email: The email must be a \\<valid> email address.</error>', '<error>✗ name: The name is required.</error>'],
-            $output->lines,
-            'a "<" in a message cannot open a style',
-        );
+        self::assertSame($expected, $output->fetch(), 'no tag is left as text, and a "<" in a message opens no style');
+    }
+
+    #[Test]
+    #[TestWith([false, "✗ No service is bound as <info>.\n"], 'in a pipe')]
+    #[TestWith([true, "\e[37;41m✗ No service is bound as <info>.\e[0m\n"], 'on a terminal')]
+    public function aRefusalOfAStagePrintsItsMessageAndNoFailureOfTheCommand(bool $decorated, string $expected): void
+    {
+        $result = self::application(self::failing(new MissingService('<info>')))->run('orders:charge', new ArrayInput(), $output = new BufferedOutput(decorated: $decorated));
+
+        self::assertSame(ExitCode::NoInput, $result->exitCode);
+        self::assertSame($expected, $output->fetch());
+    }
+
+    #[Test]
+    #[DataProvider('refusals')]
+    public function eachFamilyOfRefusalExitsWithItsSysexitsCodeUnderEitherPolicy(\Exception $refusal, ExitCode $expected): void
+    {
+        foreach (ExitCodePolicy::cases() as $policy) {
+            $application = ConsoleServiceProvider::buildApplication('test', '1.0.0', exitCodes: $policy)->add(self::failing($refusal));
+
+            self::assertSame($expected, $application->run('orders:charge', new ArrayInput(), $output = new BufferedOutput())->exitCode, $policy->name);
+            self::assertSame("✗ Refused.\n", $output->fetch());
+        }
+    }
+
+    /** @return iterable<string, array{\Exception, ExitCode}> */
+    public static function refusals(): iterable
+    {
+        yield 'Validation' => [new class ('Refused.') extends \DomainException implements Validation {}, ExitCode::DataError];
+        yield 'Protocol' => [new class ('Refused.') extends \UnexpectedValueException implements Protocol {}, ExitCode::Usage];
+        yield 'NotFound' => [new class ('Refused.') extends \OutOfBoundsException implements NotFound {}, ExitCode::NoInput];
+        yield 'Unauthenticated' => [new class ('Refused.') extends \RuntimeException implements Unauthenticated {}, ExitCode::NoPermission];
+        yield 'PermissionDenied' => [new class ('Refused.') extends \RuntimeException implements PermissionDenied {}, ExitCode::NoPermission];
+        yield 'Conflict' => [new class ('Refused.') extends \RuntimeException implements Conflict {}, ExitCode::TempFail];
+        yield 'ResourceExhausted' => [new class ('Refused.') extends \RuntimeException implements ResourceExhausted {
+            public ?int $retryAfterSeconds = null;
+        }, ExitCode::TempFail];
+    }
+
+    #[Test]
+    public function aRefusalWithoutAMessagePrintsTheTextOfItsFamily(): void
+    {
+        $refusal = new class extends \OutOfBoundsException implements NotFound {};
+
+        self::application(self::failing($refusal))->run('orders:charge', new ArrayInput(), $output = new BufferedOutput());
+
+        self::assertSame("✗ The requested resource does not exist.\n", $output->fetch());
+    }
+
+    #[Test]
+    public function aRefusalGoesToTheErrorOutput(): void
+    {
+        self::application(self::failing(new MissingService('charge')))->run('orders:charge', new ArrayInput(), $output = new RecordingOutput(errors: $errors = new BufferedOutput()));
+
+        self::assertSame([], $output->lines);
+        self::assertSame("✗ No service is bound as charge.\n", $errors->fetch());
+    }
+
+    #[Test]
+    public function theOriginOfARefusalShowsWhenVerboseAndItsTraceWhenDebugging(): void
+    {
+        $refusal = new MissingService('charge');
+        $origin = "✗ No service is bound as charge.\n" . MissingService::class . ' at ' . $refusal->getFile() . ':' . $refusal->getLine() . "\n";
+
+        self::application(self::failing($refusal))->run('orders:charge', new ArrayInput(), $verbose = new BufferedOutput(Verbosity::Verbose));
+        self::application(self::failing($refusal))->run('orders:charge', new ArrayInput(), $debug = new BufferedOutput(Verbosity::Debug));
+
+        self::assertSame($origin, $verbose->fetch());
+        self::assertSame($origin . $refusal->getTraceAsString() . "\n", $debug->fetch());
+    }
+
+    #[Test]
+    public function aFailureOfAStageStillReachesTheConsole(): void
+    {
+        $result = self::application(self::failing(new \RuntimeException('Connection lost.')))->run('orders:charge', new ArrayInput(), $output = new BufferedOutput());
+
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertStringStartsWith('[CN_9002] ', $output->fetch());
+    }
+
+    /** A Validation of the console's own, which its Application reports with the word typed and exits by its policy. */
+    #[Test]
+    public function aFailureOfTheConsoleItselfStillReachesTheConsole(): void
+    {
+        $result = self::application(self::failing(UnknownOptionException::notDefined('lod')))->run('orders:charge', new ArrayInput(), $output = new BufferedOutput());
+
+        self::assertSame(ExitCode::Invalid, $result->exitCode);
+        self::assertStringStartsWith('"--lod": [CN_9011] ', $output->fetch());
     }
 
     #[Test]
@@ -129,6 +230,16 @@ final class FlowCommandTest extends TestCase
             description: 'Signs a user up.',
             edge: self::edge(FlowCommand::report(...), $observe),
             configure: self::arguments(...),
+        );
+    }
+
+    /** A command whose one stage throws `$cause`. */
+    private static function failing(\Exception $cause): FlowCommand
+    {
+        return new FlowCommand(
+            name: 'orders:charge',
+            description: 'Charges an order.',
+            edge: new FlowEdge(flow: FailingFlow::throwing($cause), decode: static fn(ConsoleCall $call): array => [], encode: FlowCommand::report(...)),
         );
     }
 
