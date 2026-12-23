@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (amends ADR-015 and the Queue bullet of ADR-022)
+Accepted — 6.5.0 (amends ADR-015 and the Queue bullet of ADR-022)
 
 ## Date
 

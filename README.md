@@ -695,6 +695,16 @@ The 85 public types tagged `@api` are covered, the kernel's and the exceptions' 
 
 ## Upgrading
 
+### From 6.4
+
+6.5.0 changes no signature. **If you catch `StageFailedException` to read a
+refusal in its cause, catch the refusal itself.** An `Exception` whose family
+is the caller's fault (`Category::isClientFault()`: Validation, Protocol,
+NotFound, Unauthenticated, PermissionDenied, Conflict, ResourceExhausted) now
+reaches the caller as the stage threw it, without the state of the run. An
+HTTP flow that answered 500 for a missing item answers 404. Any other
+`Exception` still arrives inside `StageFailedException` (9343).
+
 ### From 6.3
 
 6.4.0 changes no signature. **Check the encoder of each `FlowJobHandler`**:
