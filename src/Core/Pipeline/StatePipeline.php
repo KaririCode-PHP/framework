@@ -25,7 +25,8 @@ use KaririCode\Framework\Exception\UnknownStageException;
  * one before it returned, in the order listed, and run() returns a
  * PipelineRun with the final state and the duration and outcome of every
  * stage. When a stage throws an Exception, the strategy decides: FailFast
- * (the default) halts with FlowException 9343, which carries the state
+ * (the default) halts with what a stage refused, as it was thrown
+ * (ADR-026), or, for a failure, with FlowException 9343, which carries the state
  * with the error added; Accumulate adds the error and runs the next
  * stage; Custom asks the handler for an ErrorAction. An Error (a
  * TypeError, a failed assertion) is a defect, not a processing error,
@@ -107,6 +108,7 @@ final readonly class StatePipeline
      * Runs every stage over `$state`, in order.
      *
      * @throws FlowException 9343 when a stage fails and the strategy halts, 9344 when a stage returns no state
+     * @throws \Exception    what a stage refused, as it was thrown, when the strategy halts
      */
     public function run(PayloadState $state): PipelineRun
     {
@@ -125,11 +127,16 @@ final readonly class StatePipeline
     /**
      * What the strategy makes of `$error`, raised by `$stage` over
      * `$state`: the state with the error added (Continue), the state
-     * unchanged (Skip), or FlowException 9343 carrying the state with the
-     * error added (Halt). Both algorithms of ARFA 1.3 §4.3.2 recover
-     * through it, so StatePipeline and AsyncPipeline decide alike.
+     * unchanged (Skip), or a halted run (Halt). A refusal, an exception
+     * whose family is a fault of the caller, halts it as it was thrown, so
+     * every protocol answers it by its family; any other one halts it
+     * inside FlowException 9343, which carries the state with the error
+     * added (ADR-026). Both algorithms of
+     * ARFA 1.3 §4.3.2 recover through it, so StatePipeline and
+     * AsyncPipeline decide alike.
      *
-     * @throws FlowException 9343 when the strategy halts
+     * @throws FlowException 9343 when the strategy halts on a failure
+     * @throws \Exception    `$error` itself when the strategy halts on a refusal
      */
     public function recover(string $stage, PayloadState $state, \Exception $error): PayloadState
     {
@@ -138,7 +145,7 @@ final readonly class StatePipeline
         return match (($this->decide)($failure)) {
             ErrorAction::Continue => $state->withError($failure),
             ErrorAction::Skip => $state,
-            ErrorAction::Halt => throw StageFailedException::halted(stage: $stage, state: $state->withError($failure), previous: $error),
+            ErrorAction::Halt => throw StageFailedException::unlessRefused(stage: $stage, state: $state->withError($failure), error: $error),
         };
     }
 

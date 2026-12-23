@@ -166,7 +166,10 @@ assert($queue->status()->failed === 1);       // the job is in the dead-letter q
 
 A stage that throws is not the adapters' to judge: the exception reaches the
 console's `Application`, whose `ExitCodePolicy` gives the exit code, or the
-queue, whose retry policy decides. An encoder of your own that answers
+queue, whose retry policy decides. What a stage refuses arrives as it was
+thrown, so an item that does not exist is not tried again; what fails in one
+arrives as `StageFailedException` (9343), and is
+([ADR-026](../adr/ADR-026-a-refusal-keeps-its-family.md)). An encoder of your own that answers
 something other than an `ExitCode` stops the command with
 `NotAnExitCodeException` (9370); one that answers a job with anything but
 `null` sends it to the dead-letter queue with `JobNotSettledException`

@@ -6,6 +6,19 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **What a stage refuses reaches the caller as it was thrown** (ADR-026). An
+  `Exception` whose family is the caller's fault (Validation, Protocol,
+  NotFound, Unauthenticated, PermissionDenied, Conflict, ResourceExhausted)
+  halted the run inside `StageFailedException` (9343, Runtime): HTTP answered
+  500 for an item that does not exist, and the queue tried the job again until
+  its attempts ended. The README and ADR-022 already said that it arrived unchanged. Any
+  other `Exception` still arrives inside 9343, with the state.
+
+  **If you catch `StageFailedException` to read a refusal in its cause**, catch
+  the refusal itself; the state does not travel with it.
+
 ## [6.4.0] - 2026-12-22
 
 ### Changed

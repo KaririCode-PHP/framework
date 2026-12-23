@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Tests\Unit\Integration\Queue;
 
 use DateTimeImmutable;
+use KaririCode\Contract\Exception\NotFound;
+use KaririCode\Framework\Core\Flow\Flow;
 use KaririCode\Framework\Core\Flow\FlowEdge;
 use KaririCode\Framework\Core\Flow\FlowResult;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
 use KaririCode\Framework\Core\Preparation\PreparationError;
+use KaririCode\Framework\Core\State\PayloadState;
 use KaririCode\Framework\Exception\FrameworkCode;
 use KaririCode\Framework\Exception\JobNotSettledException;
 use KaririCode\Framework\Exception\JobRejectedException;
@@ -150,6 +155,28 @@ final class FlowJobHandlerTest extends TestCase
         self::assertInstanceOf(PermanentFailureException::class, $rejected->exception);
         self::assertInstanceOf(JobRejectedException::class, $rejected->exception->getPrevious());
         self::assertNull($queue->processNext());
+    }
+
+    /** With the RetryMiddleware that QueueServiceProvider::create() adds. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function theQueueTriesAFailureAgainAndNeverARefusal(): void
+    {
+        $thrown = [new class ('no such item') extends \RuntimeException implements NotFound {}, new \RuntimeException('The server is away.')];
+        $flow = SignUpFlow::build();
+
+        foreach ([0, 1] as $failure) {
+            $queue = new JobQueue(new MemoryDriver());
+            $queue->addMiddleware(new RetryMiddleware());
+            $queue->registerHandler(SendWelcome::class, FlowJobHandler::forFlow(
+                flow: new Flow(preparation: $flow->preparation, pipeline: new StatePipeline([Stage::state('reserve', static fn(PayloadState $state): PayloadState => throw $thrown[$failure])]), retention: $flow->retention),
+                decode: self::decode(...),
+            ));
+            $queue->dispatch(new SendWelcome(email: 'ana@example.com', name: 'ana'), new DispatchOptions(maxRetries: 3));
+            $queue->processNext();
+
+            self::assertCount(1 - $failure, self::driver($queue)->failed('default'), $thrown[$failure]->getMessage());
+        }
     }
 
     private static function queue(?\Closure $observe = null): JobQueue

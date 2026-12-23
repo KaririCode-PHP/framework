@@ -61,3 +61,4 @@ as written, except those marked `// illustrative`, which say what they need.
 | [ADR-023](adr/ADR-023-the-protocol-edges.md) | The protocol edges: gRPC, GraphQL and WebSocket, and a rejection as the ecosystem's Failure |
 | [ADR-024](adr/ADR-024-a-run-that-throws-is-observed.md) | A run that throws reaches the telemetry, and the caller |
 | [ADR-025](adr/ADR-025-a-job-the-encoder-does-not-settle.md) | A job the encoder does not settle fails, permanently |
+| [ADR-026](adr/ADR-026-a-refusal-keeps-its-family.md) | A refusal of a stage keeps its family |
