@@ -6,6 +6,8 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.5.0] - 2026-12-23
+
 ### Changed
 
 - **What a stage refuses reaches the caller as it was thrown** (ADR-026). An
