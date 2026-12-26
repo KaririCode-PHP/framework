@@ -13,6 +13,8 @@ parameters:
     paths:
         - src
         - tests
+    scanFiles:
+        - native/payload/scanner.stub.php
     # kcode installs the parser the conformance tests read src/ with.
     scanDirectories:
         - .kcode/vendor/nikic/php-parser/lib

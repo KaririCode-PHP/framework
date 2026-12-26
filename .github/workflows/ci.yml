@@ -80,6 +80,9 @@ jobs:
           name: sbom
           path: sbom.cdx.json
 
+      - name: Verify optional payload scanner and state isolation
+        run: bash native/payload/test.sh
+
       - name: Run suites with pinned optimized HTTP (KC-28I)
         run: bash tools/test-http.sh
 
@@ -112,6 +115,9 @@ jobs:
 
       - name: The suites
         run: composer test
+
+      - name: Verify optional payload scanner and state isolation
+        run: bash native/payload/test.sh
 
       - name: Run suites with pinned optimized HTTP (KC-28I)
         run: bash tools/test-http.sh

@@ -7,6 +7,7 @@ namespace KaririCode\Framework\Tests\Unit\Core\State;
 use DateTimeImmutable;
 use KaririCode\Framework\Core\State\HistoryProtection;
 use KaririCode\Framework\Core\State\PayloadState;
+use KaririCode\Framework\Core\State\PayloadValue;
 use KaririCode\Framework\Core\State\ProcessingError;
 use KaririCode\Framework\Core\State\RetentionMode;
 use KaririCode\Framework\Core\State\RetentionPolicy;
@@ -25,6 +26,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PayloadState::class)]
+#[CoversClass(PayloadValue::class)]
 #[CoversClass(StateTransition::class)]
 #[CoversClass(RetentionPolicy::class)]
 #[CoversClass(ProcessingError::class)]
@@ -159,39 +161,210 @@ final class PayloadStateTest extends TestCase
     }
 
     #[Test]
-    public function aNestedReferenceCannotHideDriftBeforeTheFirstTransition(): void
+    public function fieldChangesMatchFullPublicationAndDetachScalarAliases(): void
+    {
+        $n = 20;
+        $data = ['n' => null, 'items' => [['qty' => 1]], 9 => 0];
+        unset($data[9]);
+        $clock = new FrozenClock(new DateTimeImmutable('@1000000000'));
+        $state = PayloadState::create(data: $data, clock: $clock);
+        $next = $state->replaceFields(['n' => &$n]);
+        $n = 42;
+        self::assertEquals($state->transform(static fn(array $row): array => array_replace($row, ['n' => 20])), $next);
+        self::assertEquals($next->advance(), $next->replaceFields([]));
+        $copy = $next->data;
+        self::assertIsArray($copy);
+        $copy[] = 3;
+        self::assertSame(10, array_key_last($copy));
+        $nested = $next->replaceFields(['new' => 1, 'items' => [['qty' => &$n]]]);
+        $n = 99;
+        self::assertSame(['n' => 20, 'items' => [['qty' => 42]], 'new' => 1], $nested->data);
+        self::assertSame($next->data, $nested->revertTo(2)?->data);
+        self::assertTrue($nested->hasIntactHistory());
+        self::assertSame($data, $state->data);
+    }
+
+    #[Test]
+    public function replacingAFieldCannotSmuggleMutableObjects(): void
+    {
+        $state = PayloadState::create(data: ['n' => 10, 'item' => null]);
+        $this->expectException(UnhashableDataException::class);
+        $state->replaceFields(['n' => 20, 'item' => new \stdClass()]);
+    }
+
+    #[Test]
+    public function replacingFieldsRequiresAnArray(): void
+    {
+        $this->expectException(UnhashableDataException::class);
+        PayloadState::create(data: 10)->replaceFields([]);
+    }
+
+    #[Test]
+    public function advanceRecordsTheSameTransitionAsAnIdentityTransform(): void
+    {
+        $n = 10;
+        $clock = new FrozenClock(new DateTimeImmutable('@1000000000'));
+        $state = PayloadState::create(data: ['n' => &$n], metadata: ['id' => 3], clock: $clock);
+        $n = 42;
+        $next = $state->advance();
+        self::assertEquals($state->transform(static fn(array $data): array => $data), $next);
+        self::assertSame(2, $next->version);
+        self::assertSame($state->hash, $next->hash);
+        self::assertSame(['n' => 10], $next->history[0]->snapshot);
+        self::assertSame(['n' => 10], $next->advance()->revertTo(2)?->data);
+        self::assertTrue($next->hasIntactHistory());
+        self::assertSame([], PayloadState::create(data: 1, retention: RetentionPolicy::disabled())->advance()->history);
+    }
+
+    #[Test]
+    public function sealedRollbackHashesTheActualOpenedValue(): void
+    {
+        $n = 42;
+        $protection = new HistoryProtection(
+            seal: static fn(array $input): string => 'sealed',
+            unseal: static function (string $sealed) use (&$n): array {
+                return ['n' => &$n];
+            },
+        );
+        $state = PayloadState::create(data: ['n' => 10], retention: RetentionPolicy::full()->sealedWith($protection))->advance();
+        self::assertSame('sealed', $state->history[0]->snapshot);
+        $restored = $state->revertTo(2);
+        self::assertNotNull($restored);
+        $n = 77;
+        self::assertSame(['n' => 42], $restored->data);
+        self::assertSame(hash('sha256', serialize(['n' => 42])), $restored->hash);
+        self::assertFalse($state->hasIntactHistory());
+    }
+
+    #[Test]
+    public function capturePreservesAppendKeysEvenWhenAliasesRequireReplacement(): void
+    {
+        $plain = [0 => 10, 9 => 20];
+        unset($plain[9]);
+        $n = 10;
+        $alias = [0 => &$n, 9 => 20];
+        unset($alias[9]);
+        $input = ['plain' => $plain, 'alias' => $alias, 9 => 20];
+        unset($input[9]);
+        $state = PayloadState::create(data: $input)->transform(static fn(array $data): array => $data);
+        $n = 42;
+
+        foreach ([$state->data, $state->history[0]->snapshot, $state->revertTo(2)?->data] as $copy) {
+            self::assertIsArray($copy);
+            self::assertSame(['plain' => [10], 'alias' => [10]], $copy);
+            $copy[] = 30;
+            self::assertSame(10, array_key_last($copy));
+            foreach (['plain', 'alias'] as $key) {
+                self::assertIsArray($copy[$key]);
+                $copy[$key][] = 30;
+                self::assertSame([0 => 10, 10 => 30], $copy[$key]);
+            }
+        }
+        self::assertSame(42, $alias[0]);
+    }
+
+    #[Test]
+    public function readersAndCallbacksCannotChangePublishedArrays(): void
     {
         $total = 10;
-        $state = PayloadState::create(data: ['order' => ['total' => &$total]]);
-        self::assertTrue($state->hasIntactHistory());
+        $order = ['total' => &$total];
+        $state = PayloadState::create(data: ['order' => &$order]);
+        $next = $state->transform(static function (array $data) use (&$order): array {
+            self::assertIsArray($data['order']);
+            $data['order']['total'] = 20;
+
+            return ['a' => &$order, 'b' => &$order];
+        });
         $total = 42;
-        self::assertFalse($state->hasIntactHistory());
+        $read = $next->data;
+        self::assertIsArray($read);
+        self::assertIsArray($read['a']);
+        $read['a']['total'] = 11;
+        $snapshot = $next->history[0]->snapshot;
+        self::assertIsArray($snapshot);
+        self::assertIsArray($snapshot['b']);
+        $snapshot['b']['total'] = 12;
+        self::assertSame(['order' => ['total' => 10]], $state->data);
+        $expected = ['a' => ['total' => 10], 'b' => ['total' => 10]];
+        self::assertSame($expected, $next->data);
+        self::assertSame($expected, $next->history[0]->snapshot);
+        self::assertSame($expected, $next->revertTo(2)?->data);
+        self::assertTrue($next->hasIntactHistory());
     }
 
     #[Test]
-    public function aMutableResultIsCheckedEvenWhenRetentionIsDisabled(): void
+    public function aMutableResultIsRefusedEvenWhenRetentionIsDisabled(): void
     {
-        $order = new \stdClass();
-        $order->total = 10;
-        $state = PayloadState::create(data: 1, retention: RetentionPolicy::disabled())
-            ->transform(static fn(int $value): \stdClass => $order);
-        self::assertTrue($state->hasIntactHistory());
-        $order->total = 42;
-        self::assertFalse($state->hasIntactHistory());
+        $state = PayloadState::create(data: 1, retention: RetentionPolicy::disabled());
+        try {
+            $state->transform(static fn(int $value): \stdClass => new \stdClass());
+            self::fail('Published a mutable result.');
+        } catch (UnhashableDataException $error) {
+            self::assertSame(FrameworkCode::UnhashableData, $error->errorCode);
+            self::assertSame(1, $state->data);
+            self::assertTrue($state->hasIntactHistory());
+        }
     }
 
     #[Test]
-    public function anObjectChangedInPlaceShowsAsABrokenChain(): void
+    public function mutableObjectsCannotEnterThroughArrays(): void
     {
-        $order = new \stdClass();
-        $order->total = 10;
-        $state = PayloadState::create(data: ['order' => $order])->transform(static fn(array $data): array => $data);
+        $this->expectException(UnhashableDataException::class);
+        PayloadState::create(data: ['order' => new \stdClass()]);
+    }
 
-        self::assertTrue($state->hasIntactHistory());
+    #[Test]
+    public function aTypedRecordSurvivesReadsAndRollback(): void
+    {
+        $record = new \KaririCode\Framework\Tests\Support\SignUp('a@example.org', 'Ana');
+        $state = PayloadState::create(data: $record)->transform(static fn($input) => $input);
+        self::assertSame($record, $state->data);
+        self::assertSame($record, $state->history[0]->snapshot);
+        self::assertSame($record, $state->revertTo(2)?->data);
+    }
 
-        $order->total = 99;
+    #[Test]
+    public function readonlyRecordsCannotHideAliases(): void
+    {
+        $n = 10;
+        $record = new \KaririCode\Framework\Tests\Support\PayloadRecord(['n' => &$n]);
+        $this->expectException(UnhashableDataException::class);
+        PayloadState::create(data: $record);
+    }
 
-        self::assertFalse($state->hasIntactHistory());
+    #[Test]
+    public function readonlyRecordsCannotHideMutableChildren(): void
+    {
+        $record = new \KaririCode\Framework\Tests\Support\PayloadRecord([new \stdClass()]);
+        $this->expectException(UnhashableDataException::class);
+        PayloadState::create(data: $record);
+    }
+
+    #[Test]
+    public function reopeningCannotInjectObjectsIntoRollback(): void
+    {
+        $protection = new HistoryProtection(seal: static fn(int $n): int => $n, unseal: static fn(): \stdClass => new \stdClass());
+        $state = PayloadState::create(data: 1, retention: RetentionPolicy::full()->sealedWith($protection))->transform(static fn(int $n): int => $n);
+        $this->expectException(UnhashableDataException::class);
+        $state->revertTo(2);
+    }
+
+    #[Test]
+    public function recursiveArraysAreRefused(): void
+    {
+        $data = [];
+        $data['self'] = &$data;
+        $this->expectException(UnhashableDataException::class);
+        PayloadState::create(data: $data);
+    }
+
+    #[Test]
+    public function sealingCannotPublishMutableSnapshots(): void
+    {
+        $protection = new HistoryProtection(seal: static fn(int $n): \stdClass => new \stdClass(), unseal: static fn(): int => 1);
+        $state = PayloadState::create(data: 1, retention: RetentionPolicy::full()->sealedWith($protection));
+        $this->expectException(UnhashableDataException::class);
+        $state->transform(static fn(int $n): int => $n);
     }
 
     #[Test]

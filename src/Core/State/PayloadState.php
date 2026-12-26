@@ -29,22 +29,21 @@ use Psr\Clock\ClockInterface;
  * checks the chain those hashes form (Theorem 4.4.5). Every instance
  * holds invariants I1 to I4: immutable, versions that only grow, a
  * history no longer than the versions before it, and the hash of the
- * data it carries. The data should be arrays, scalars or readonly
- * objects such as a DPO: an object changed in place breaks the chain,
- * which is how that change shows. Time comes from the PSR-20 clock
+ * data it carries. PayloadValue detaches array references and accepts
+ * only scalars, null, arrays and deeply checked final readonly records
+ * with no methods beyond construction. Time comes from the PSR-20 clock
  * given to create(), the system clock by default, and every successor
  * reads the same clock. When the retention policy seals snapshots
  * (ARFA 1.3 §12.5), revertTo() and hasIntactHistory() open them first.
  *
- * Preconditions: the data serializes; metadata has non-empty string
+ * Preconditions: at most 64 container levels and 1,000,000 cells; metadata has non-empty string
  * keys and scalar or null values.
  *
  * Thread-safety: immutable; any number of readers may share a state
  * (ARFA 1.3 Theorem 4.4.1). `$timestamp` is nanoseconds since the Unix
  * epoch, at the microsecond precision PHP reads the wall clock with.
  *
- * Side effects: reads the clock; serialize() runs __serialize() on
- * objects in the data.
+ * Side effects: reads the clock and invokes configured retention callbacks.
  *
  * Example:
  *
@@ -87,6 +86,7 @@ final readonly class PayloadState
      */
     public static function create(mixed $data, ?RetentionPolicy $retention = null, array $metadata = [], ?ClockInterface $clock = null): self
     {
+        $data = PayloadValue::capture($data);
         $clock ??= new SystemClock();
 
         return new self(
@@ -114,7 +114,45 @@ final readonly class PayloadState
      */
     public function transform(Closure $transformer): self
     {
-        return $this->successor($transformer($this->data), null);
+        return $this->successor(PayloadValue::capture($transformer($this->data)), null);
+    }
+
+    /** Record an identity transition without walking the published tree again. */
+    public function advance(): self
+    {
+        return $this->successor(data: $this->data, targetVersion: null, knownHash: $this->hash);
+    }
+
+    /**
+     * Replace top-level fields as array_replace() would. Existing keys
+     * receiving scalars cannot increase depth or the publication budget.
+     * New keys and composite values require full validation.
+     *
+     * @param array<array-key, mixed> $changes
+     *
+     * @throws FlowException 9332 when the payload is not an array or the result is unsafe
+     */
+    public function replaceFields(array $changes): self
+    {
+        if (!\is_array($this->data)) {
+            throw UnhashableDataException::unsafeValue();
+        }
+        if ($changes === []) {
+            return $this->advance();
+        }
+
+        $values = [];
+        /** @var mixed $value Each change is untrusted until checked. */
+        foreach ($changes as $key => $value) {
+            if (!\array_key_exists($key, $this->data) || !(\is_scalar($value) || $value === null)) {
+                return $this->successor(PayloadValue::capture(\array_replace($this->data, $changes)), null);
+            }
+
+            // Read by value to sever aliases even on the incremental path.
+            $values[$key] = $value;
+        }
+
+        return $this->successor(\array_replace($this->data, $values), null);
     }
 
     /** The same data, version and hash with one more error. */
@@ -146,7 +184,17 @@ final readonly class PayloadState
         /** @var StateTransition|null $target Psalm 6.19 types array_find() as mixed, not as a value of the array or null (E-077). */
         $target = array_find($this->history, static fn(StateTransition $transition): bool => $transition->version === $version);
 
-        return $target === null ? null : $this->successor($this->retention->open($target->snapshot), $version);
+        if ($target === null) {
+            return null;
+        }
+
+        // An unsealed snapshot was captured at publication. open() validates
+        // every unseal callback result, whose hash must be computed afresh.
+        return $this->successor(
+            data: $this->retention->open($target->snapshot),
+            targetVersion: $version,
+            knownHash: $this->retention->protection === null ? $target->outputHash : null,
+        );
     }
 
     /**
@@ -217,9 +265,9 @@ final readonly class PayloadState
      *
      * @throws FlowException 9332
      */
-    private function successor(mixed $data, ?int $targetVersion): self
+    private function successor(mixed $data, ?int $targetVersion, ?string $knownHash = null): self
     {
-        $hash = self::hashOf($data);
+        $hash = $knownHash ?? self::hashOf($data);
         $now = self::nanoseconds($this->clock);
         $transition = new StateTransition(
             version: $this->version + 1,
