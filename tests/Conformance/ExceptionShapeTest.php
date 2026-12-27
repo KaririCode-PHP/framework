@@ -213,19 +213,7 @@ final class ExceptionShapeTest extends TestCase
 
         foreach (self::types() as $type) {
             foreach ($type->getMethods() as $method) {
-                if ($method->getDeclaringClass()->getName() !== $type->getName()) {
-                    continue;
-                }
-
-                $returns = (string) $method->getReturnType();
-                $contradicts = match (true) {
-                    preg_match(self::QUESTION, $method->getName()) === 1 => !in_array($returns, ['bool', '?bool'], true),
-                    preg_match('/^(?:get|to|as)[A-Z]/', $method->getName()) === 1 => in_array($returns, ['', 'void', 'never'], true),
-                    preg_match('/^set[A-Z]/', $method->getName()) === 1 => !in_array($returns, ['void', 'self', 'static', $type->getName()], true),
-                    default => false,
-                };
-
-                if ($contradicts) {
+                if (self::methodNameContradicts($type, $method)) {
                     $found[] = $type->getName() . '::' . $method->getName();
                 }
             }
@@ -241,6 +229,23 @@ final class ExceptionShapeTest extends TestCase
 
         $known = [...array_keys(self::IMPOSED_NAMES), ...self::CONTRADICTING_NAMES];
         self::assertSame(self::sorted($known), self::sorted($found));
+    }
+
+    /** @param ReflectionClass<object> $type */
+    private static function methodNameContradicts(ReflectionClass $type, ReflectionMethod $method): bool
+    {
+        if ($method->getDeclaringClass()->getName() !== $type->getName()) {
+            return false;
+        }
+
+        $returns = (string) $method->getReturnType();
+
+        return match (true) {
+            preg_match(self::QUESTION, $method->getName()) === 1 => !in_array($returns, ['bool', '?bool'], true),
+            preg_match('/^(?:get|to|as)[A-Z]/', $method->getName()) === 1 => in_array($returns, ['', 'void', 'never'], true),
+            preg_match('/^set[A-Z]/', $method->getName()) === 1 => !in_array($returns, ['void', 'self', 'static', $type->getName()], true),
+            default => false,
+        };
     }
 
     /**
