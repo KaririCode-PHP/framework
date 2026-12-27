@@ -8,6 +8,8 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Adopt signed DevKit 1.14.0 and its first-party cognitive complexity rule (E-099), preserving the remaining toolchain pins and quality thresholds.
+
 - **What a stage refuses is an answer of the command** (ADR-027). An exception
   whose family is the caller's fault, such as a `NotFound`, came out of a
   `FlowCommand` as `[CN_9002] The command … ended on an exception it did not
