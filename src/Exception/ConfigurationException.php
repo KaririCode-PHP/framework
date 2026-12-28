@@ -37,7 +37,20 @@ namespace KaririCode\Framework\Exception;
  *
  * Example:
  *
- *     try { $report = Application::create(__DIR__, $environment, $container, $providers)->boot(); } catch (ConfigurationException $e) { exit(78); }
+ * ```php
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ * use KaririCode\Framework\Exception\ConfigurationException;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ *
+ * try {
+ *     Application::create('relative/path', Environment::Testing, new Container());
+ * } catch (ConfigurationException $refused) {
+ *     assert($refused->getCode() === FrameworkCode::InvalidBasePath->value);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-012, ADR-019.
  *

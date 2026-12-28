@@ -25,7 +25,19 @@ namespace KaririCode\Framework\Core\Adaptive;
  *
  * Example:
  *
- *     AdaptationAction::skipStage('analytics')->kind === AdaptationKind::SkipStage;
+ * ```php
+ * use KaririCode\Framework\Core\Adaptive\AdaptationAction;
+ * use KaririCode\Framework\Core\Adaptive\AdaptationKind;
+ *
+ * $action = AdaptationAction::alert('The order flow accumulated errors.');
+ *
+ * $log = match ($action->kind) {
+ *     AdaptationKind::Alert => "page: {$action->target}",
+ *     AdaptationKind::SkipStage => "skip: {$action->target}",
+ * };
+ *
+ * assert($log === 'page: The order flow accumulated errors.');
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §9.3, §9.5.
  *

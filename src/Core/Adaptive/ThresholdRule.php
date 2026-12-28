@@ -30,13 +30,21 @@ use KaririCode\Framework\Core\Pipeline\PipelineRun;
  *
  * Example:
  *
- *     $rule = new ThresholdRule(
- *         metric: 'pipeline.errors.count',
- *         comparison: Comparison::Above,
- *         threshold: 0.0,
- *         action: AdaptationAction::alert('The order flow accumulated errors.'),
- *     );
- *     $rule->matches($run);
+ * ```php
+ * use KaririCode\Framework\Core\Adaptive\AdaptationAction;
+ * use KaririCode\Framework\Core\Adaptive\Comparison;
+ * use KaririCode\Framework\Core\Adaptive\ThresholdRule;
+ *
+ * $rule = new ThresholdRule(
+ *     metric: 'pipeline.errors.count',
+ *     comparison: Comparison::Above,
+ *     threshold: 0.0,
+ *     action: AdaptationAction::alert('The order flow accumulated errors.'),
+ * );
+ *
+ * assert($rule->holds(['pipeline.errors.count' => 2.0]));
+ * assert(!$rule->holds(['pipeline.errors.count' => 0.0]));
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §9.2, §9.3, §9.5.
  *

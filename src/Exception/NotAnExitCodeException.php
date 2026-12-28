@@ -33,7 +33,47 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     (new FlowCommand('import', 'Imports.', $edgeThatEncodesAnArray))->execute($input, $output);   // NotAnExitCodeException FW_9370
+ * ```php
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Flow\FlowEdge;
+ * use KaririCode\Framework\Core\Flow\FlowResult;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Exception\NotAnExitCodeException;
+ * use KaririCode\Framework\Integration\Console\ConsoleCall;
+ * use KaririCode\Framework\Integration\Console\FlowCommand;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ * $command = new FlowCommand('orders:place', 'Places an order.', new FlowEdge(
+ *     flow: $flow,
+ *     decode: static fn(ConsoleCall $call): array => ['quantity' => 1],
+ *     encode: static fn(FlowResult $result): array => [],   // not an ExitCode
+ * ));
+ *
+ * try {
+ *     $command->execute(new ArrayInput(), new BufferedOutput());
+ * } catch (NotAnExitCodeException $refused) {
+ *     assert($refused->type === 'array');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-022; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

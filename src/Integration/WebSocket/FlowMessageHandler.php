@@ -39,11 +39,45 @@ use Throwable;
  *
  * Example:
  *
- *     new WebSocketServer($options, new FlowMessageHandler(new FlowEdge(
- *         flow: $chat,
- *         decode: static fn(WebSocketCall $call): mixed => json_decode($call->message->payload, true, flags: JSON_THROW_ON_ERROR),
- *         encode: FlowMessageHandler::reply(static fn(FlowResult $result): ?Message => Message::text('{"ok":true}')),
- *     )));
+ * ```php
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Flow\FlowEdge;
+ * use KaririCode\Framework\Core\Flow\FlowResult;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Integration\WebSocket\FlowMessageHandler;
+ * use KaririCode\Framework\Integration\WebSocket\WebSocketCall;
+ * use KaririCode\WebSocket\Core\Connection\WebSocketConnection;
+ * use KaririCode\WebSocket\Core\Handshake\HandshakeRequest;
+ * use KaririCode\WebSocket\Core\Message\Message;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ * $handler = new FlowMessageHandler(new FlowEdge(
+ *     flow: $flow,
+ *     decode: static fn(WebSocketCall $call): array => json_decode($call->message->payload, true),
+ *     encode: FlowMessageHandler::reply(static fn(FlowResult $result): Message
+ *         => Message::text(json_encode($result->run?->state->data))),
+ * ));
+ * $connection = new WebSocketConnection('c1', '127.0.0.1:5000', new HandshakeRequest('/orders', []));
+ * $handler->onMessage($connection, Message::text('{"quantity":1}'));
+ *
+ * assert(str_contains($connection->takeOutput(), '{"quantity":1,"total":990}'));
+ * ```
  *
  * References: ADR-016, ADR-021, ADR-023; KaririCode Specification
  * ADR-001; RFC 6455 §7.

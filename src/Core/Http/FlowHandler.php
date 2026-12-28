@@ -50,14 +50,43 @@ use Throwable;
  *
  * Example:
  *
- *     $handler = new FlowHandler(
- *         flow: $signUpFlow,
- *         decode: static fn(ServerRequestInterface $request): mixed => $request->getParsedBody(),
- *         encode: static fn(FlowResult $result): ResponseInterface => $result->isRejected()
- *             ? $responses->createResponse(422)
- *             : $responses->createResponse(201),
- *     );
- *     $kernel = new HttpKernel($handler, [$errorMiddleware]);
+ * ```php
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Flow\FlowResult;
+ * use KaririCode\Framework\Core\Http\FlowHandler;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ * $http = new HttpFactory();
+ * $handler = new FlowHandler(
+ *     flow: $flow,
+ *     decode: static fn(ServerRequestInterface $request): array => $request->getParsedBody(),
+ *     encode: static fn(FlowResult $result): ResponseInterface
+ *         => $http->createResponse($result->isRejected() ? 422 : 201),
+ * );
+ * $request = $http->createServerRequest('POST', '/orders')->withParsedBody(['quantity' => 0]);
+ *
+ * assert($handler->handle($request)->getStatusCode() === 422);
+ * ```
  *
  * References: ADR-015, ADR-024; ARFA 1.3 §3.3, §6.4 and P4; PHP-FIG PSR-15,
  * "HTTP Server Request Handlers"; RFC 9110 §15.5.21 (422).

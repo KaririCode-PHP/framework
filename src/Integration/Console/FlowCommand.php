@@ -54,16 +54,57 @@ use Override;
  *
  * Example:
  *
- *     $application->add(new FlowCommand(
- *         name: 'orders:import',
- *         description: 'Imports the orders of a CSV file.',
- *         edge: new FlowEdge(
- *             flow: $importFlow,
- *             decode: static fn(ConsoleCall $call): array => ['file' => $call->input->getArgument('file')],
- *             encode: FlowCommand::report(...),
- *         ),
- *         configure: static fn(InputDefinition $definition) => $definition->addArgument(new ArgumentDescriptor(name: 'file', description: 'The CSV file.')),
- *     ));
+ * ```php
+ * use KaririCode\Console\Contract\InputDefinition;
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Enum\ExitCode;
+ * use KaririCode\Console\ValueObject\ArgumentDescriptor;
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Flow\FlowEdge;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Integration\Console\ConsoleCall;
+ * use KaririCode\Framework\Integration\Console\FlowCommand;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ * $command = new FlowCommand(
+ *     name: 'orders:place',
+ *     description: 'Places an order.',
+ *     edge: new FlowEdge(
+ *         flow: $flow,
+ *         decode: static fn(ConsoleCall $call): array
+ *             => ['quantity' => (int) $call->input->getArgument('quantity')],
+ *         encode: FlowCommand::report(...),
+ *     ),
+ *     configure: static fn(InputDefinition $definition)
+ *         => $definition->addArgument(new ArgumentDescriptor('quantity', 'How many.')),
+ * );
+ * $definition = new ConcreteInputDefinition();
+ * $command->configure($definition);
+ * $input = new ArrayInput(['quantity' => '0']);
+ * $input->parse($definition);
+ * $output = new BufferedOutput();
+ *
+ * assert($command->execute($input, $output) === ExitCode::DataError);
+ * assert(str_contains($output->fetch(), 'quantity: Order at least one.'));
+ * ```
  *
  * References: ADR-016, ADR-021, ADR-022, ADR-026, ADR-027;
  * kariricode/console ADR-017; sysexits(3).

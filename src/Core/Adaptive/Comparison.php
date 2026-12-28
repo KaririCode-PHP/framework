@@ -23,7 +23,13 @@ namespace KaririCode\Framework\Core\Adaptive;
  *
  * Example:
  *
- *     Comparison::Above->holds(value: 250.0, threshold: 200.0); // true
+ * ```php
+ * use KaririCode\Framework\Core\Adaptive\Comparison;
+ *
+ * assert(Comparison::Above->holds(value: 250.0, threshold: 200.0));
+ * assert(!Comparison::Above->holds(value: 200.0, threshold: 200.0));
+ * assert(Comparison::Below->holds(value: 150.0, threshold: 200.0));
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §9.3, §9.4 (Algorithm 6), §6.5.
  *

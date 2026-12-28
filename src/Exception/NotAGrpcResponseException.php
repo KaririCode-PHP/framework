@@ -33,7 +33,45 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     (new FlowService('shop.Orders', ['Place' => $edgeThatEncodesAString]))->handle('Place', $request);   // NotAGrpcResponseException FW_9372
+ * ```php
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Flow\FlowEdge;
+ * use KaririCode\Framework\Core\Flow\FlowResult;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Exception\NotAGrpcResponseException;
+ * use KaririCode\Framework\Integration\Grpc\FlowService;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ * $service = new FlowService('shop.Orders', ['Place' => new FlowEdge(
+ *     flow: $flow,
+ *     decode: static fn(GrpcRequest $request): array => ['quantity' => 1],
+ *     encode: static fn(FlowResult $result): string => 'placed',   // not a GrpcResponse
+ * )]);
+ *
+ * try {
+ *     $service->handle('Place', new GrpcRequest('shop.Orders', 'Place'));
+ * } catch (NotAGrpcResponseException $refused) {
+ *     assert($refused->type === 'string');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-023; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

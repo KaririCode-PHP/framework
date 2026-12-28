@@ -31,7 +31,14 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     $error->errorCode === FrameworkCode::AlreadyBooted; // [FW_9310]
+ * ```php
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ *
+ * $code = FrameworkCode::AlreadyBooted;
+ *
+ * assert($code->value === 9310);
+ * assert(FrameworkCode::prefix() === 'FW');
+ * ```
  *
  * References: ADR-012; ADR-015 (9330–9369); ADR-022, ADR-023, ADR-025
  * (9370–9379); kariricode/exception CODE-BLOCKS.md.

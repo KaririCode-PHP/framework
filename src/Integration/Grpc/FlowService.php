@@ -42,13 +42,42 @@ use Override;
  *
  * Example:
  *
- *     $registry->register(new FlowService('shop.Orders', [
- *         'PlaceOrder' => new FlowEdge(
- *             flow: $placeOrder,
- *             decode: static fn(GrpcRequest $request): array => $codec->decode($request->message),
- *             encode: FlowService::reply(static fn(FlowResult $result): string => $codec->encode($result->run?->state->data)),
- *         ),
- *     ]));
+ * ```php
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Flow\FlowEdge;
+ * use KaririCode\Framework\Core\Flow\FlowResult;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Integration\Grpc\FlowService;
+ * use KaririCode\Grpc\Core\Message\GrpcRequest;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ * $service = new FlowService('shop.Orders', ['Place' => new FlowEdge(
+ *     flow: $flow,
+ *     decode: static fn(GrpcRequest $request): array => json_decode($request->message, true),
+ *     encode: FlowService::reply(static fn(FlowResult $result): string
+ *         => json_encode($result->run?->state->data)),
+ * )]);
+ * $response = $service->handle('Place', new GrpcRequest('shop.Orders', 'Place', '{"quantity":1}'));
+ *
+ * assert($response->isOk() && $response->message === '{"quantity":1,"total":990}');
+ * assert(!$service->handle('Cancel', new GrpcRequest('shop.Orders', 'Cancel'))->isOk());
+ * ```
  *
  * References: ADR-016, ADR-021, ADR-023; KaririCode Specification
  * ADR-001; gRPC status codes; Google AIP-193 (BadRequest).

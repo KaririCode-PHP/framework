@@ -30,7 +30,18 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     Stage::state('Validate Order', $step);   // InvalidStageNameException FW_9340
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ * use KaririCode\Framework\Exception\InvalidStageNameException;
+ *
+ * try {
+ *     Stage::data('Validate Order', static fn(mixed $order): mixed => $order);
+ * } catch (InvalidStageNameException $refused) {
+ *     assert($refused->errorCode === FrameworkCode::InvalidStageName);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-015; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

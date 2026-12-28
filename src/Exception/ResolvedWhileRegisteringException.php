@@ -30,7 +30,33 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     $container->get(Logger::class);   // inside register(): ResolvedWhileRegisteringException FW_9311
+ * ```php
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Contract\DI\ServiceProvider;
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ * use KaririCode\Framework\Exception\RegistrationFailedException;
+ * use KaririCode\Framework\Exception\ResolvedWhileRegisteringException;
+ *
+ * $broken = new class implements ServiceProvider {
+ *     public function register(BindableContainer $container): void
+ *     {
+ *         $container->get('logger');   // resolve in boot(), not here
+ *     }
+ *
+ *     public function boot(): void {}
+ * };
+ * $application = Application::create(__DIR__, Environment::Testing, new Container(), [$broken]);
+ *
+ * try {
+ *     $application->boot();
+ * } catch (RegistrationFailedException $refused) {
+ *     assert($refused->getPrevious() instanceof ResolvedWhileRegisteringException
+ *         && $refused->getPrevious()->id === 'logger');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

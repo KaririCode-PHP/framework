@@ -33,11 +33,24 @@ use Closure;
  *
  * Example:
  *
- *     $protection = new HistoryProtection(
- *         seal: static fn(array $data): array => array_replace($data, ['email' => $encrypt($data['email'])]),
- *         unseal: static fn(array $data): array => array_replace($data, ['email' => $decrypt($data['email'])]),
- *     );
- *     $state = PayloadState::create(data: $signUp, retention: RetentionPolicy::full()->sealedWith($protection));
+ * ```php
+ * use KaririCode\Framework\Core\State\HistoryProtection;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ *
+ * // base64 only shows where the application's cipher goes
+ * $protection = new HistoryProtection(
+ *     seal: static fn(array $data): array => ['email' => base64_encode($data['email'])],
+ *     unseal: static fn(array $data): array => ['email' => base64_decode($data['email'])],
+ * );
+ * $state = PayloadState::create(
+ *     ['email' => 'ana@shop.test'],
+ *     RetentionPolicy::full()->sealedWith($protection),
+ * )->transform(static fn(array $data): array => ['email' => 'bia@shop.test']);
+ *
+ * assert($state->history[0]->snapshot['email'] !== 'bia@shop.test');
+ * assert($state->hasIntactHistory());
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §12.5.
  *

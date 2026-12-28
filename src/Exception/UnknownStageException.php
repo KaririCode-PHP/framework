@@ -29,7 +29,19 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     $pipeline->skipping('audit');   // UnknownStageException FW_9345
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Exception\UnknownStageException;
+ *
+ * $pipeline = new StatePipeline([]);
+ *
+ * try {
+ *     $pipeline->skipping('audit');
+ * } catch (UnknownStageException $refused) {
+ *     assert($refused->stage === 'audit');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-015; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

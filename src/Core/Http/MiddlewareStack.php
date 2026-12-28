@@ -28,12 +28,17 @@ use KaririCode\Framework\Exception\DuplicateMiddlewareException;
  *
  * Example:
  *
- *     $stack = MiddlewareStack::empty()
- *         ->with(MiddlewareSlot::ErrorBoundary, ProblemDetailsMiddleware::class)
- *         ->with(MiddlewareSlot::Correlation, RequestIdMiddleware::class)
- *         ->with(MiddlewareSlot::Tenancy, TenantMiddleware::class);
- *     $kernel = HttpKernel::fromContainer($application->container, RouterRequestHandler::class, $stack);
- *     // RequestIdMiddleware, ProblemDetailsMiddleware, TenantMiddleware, then the router
+ * ```php
+ * use KaririCode\Framework\Core\Http\MiddlewareSlot;
+ * use KaririCode\Framework\Core\Http\MiddlewareStack;
+ *
+ * $stack = MiddlewareStack::empty()
+ *     ->with(MiddlewareSlot::ErrorBoundary, 'problem-details')
+ *     ->with(MiddlewareSlot::Correlation, 'request-id')
+ *     ->with(MiddlewareSlot::Tenancy, 'tenant');
+ *
+ * assert($stack->ids() === ['request-id', 'problem-details', 'tenant']);
+ * ```
  *
  * References: ADR-006; ADR-021; PHP-FIG PSR-15.
  *

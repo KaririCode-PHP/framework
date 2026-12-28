@@ -25,7 +25,18 @@ use KaririCode\WebSocket\Core\Message\Message;
  *
  * Example:
  *
- *     decode: static fn(WebSocketCall $call): mixed => json_decode($call->message->payload, true, flags: JSON_THROW_ON_ERROR),
+ * ```php
+ * use KaririCode\Framework\Integration\WebSocket\WebSocketCall;
+ * use KaririCode\WebSocket\Core\Connection\WebSocketConnection;
+ * use KaririCode\WebSocket\Core\Handshake\HandshakeRequest;
+ * use KaririCode\WebSocket\Core\Message\Message;
+ *
+ * $connection = new WebSocketConnection('c1', '127.0.0.1:5000', new HandshakeRequest('/orders', []));
+ * $call = new WebSocketCall($connection, Message::text('{"quantity":1}'));
+ * $decode = static fn(WebSocketCall $call): array => json_decode($call->message->payload, true);
+ *
+ * assert($decode($call) === ['quantity' => 1] && $call->connection->path() === '/orders');
+ * ```
  *
  * References: ADR-016, ADR-023; RFC 6455 §6.2.
  *

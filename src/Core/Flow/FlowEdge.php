@@ -46,15 +46,40 @@ use Throwable;
  *
  * Example:
  *
- *     $edge = new FlowEdge(
- *         flow: $signUpFlow,
- *         decode: static fn(array $arguments): mixed => $arguments['input'],
- *         encode: static fn(FlowResult $result): array => $result->isRejected()
- *             ? ['errors' => $result->errors]
- *             : ['user' => $result->run?->state->data],
- *         observe: static fn(FlowResult $result): mixed => $meter->record('flow.duration', $result->run?->durationMs() ?? 0.0),
- *     );
- *     $resolvers = ['signUp' => $edge->handle(...)]; // a GraphQL mutation
+ * ```php
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Flow\FlowEdge;
+ * use KaririCode\Framework\Core\Flow\FlowResult;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ * $edge = new FlowEdge(
+ *     flow: $flow,
+ *     decode: static fn(string $body): array => json_decode($body, true),
+ *     encode: static fn(FlowResult $result): string => json_encode(
+ *         $result->isRejected() ? ['errors' => count($result->errors)] : $result->run?->state->data,
+ *     ),
+ * );
+ *
+ * assert($edge->handle('{"quantity":1}') === '{"quantity":1,"total":990}');
+ * assert($edge->handle('{"quantity":0}') === '{"errors":1}');
+ * ```
  *
  * References: ADR-015, ADR-016, ADR-018, ADR-022, ADR-024; ARFA 1.3 §3.3,
  * §4.3.2, §6.2, §6.3, §7 and P4.

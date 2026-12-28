@@ -24,7 +24,23 @@ namespace KaririCode\Framework\Core\Pipeline;
  *
  * Example:
  *
- *     new StatePipeline(stages: $stages, strategy: ErrorStrategy::Accumulate);
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\ErrorStrategy;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ *
+ * $pipeline = new StatePipeline(
+ *     stages: [
+ *         Stage::data('coupon', static fn(int $cents): int => throw new RuntimeException('expired')),
+ *         Stage::data('shipping', static fn(int $cents): int => $cents + 500),
+ *     ],
+ *     strategy: ErrorStrategy::Accumulate,
+ * );
+ * $state = $pipeline->run(PayloadState::create(990))->state;
+ *
+ * assert($state->data === 1490 && $state->errors[0]->stage === 'coupon');
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §4.3.1, §4.3.3, §4.4 (Theorem 4.4.3);
  * Spec V4.3.3 §8.3 (fail closed by default).

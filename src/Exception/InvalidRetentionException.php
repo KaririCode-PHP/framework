@@ -29,7 +29,18 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     RetentionPolicy::bounded(0);   // InvalidRetentionException FW_9331
+ * ```php
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ * use KaririCode\Framework\Exception\InvalidRetentionException;
+ *
+ * try {
+ *     RetentionPolicy::bounded(0);
+ * } catch (InvalidRetentionException $refused) {
+ *     assert($refused->errorCode === FrameworkCode::InvalidRetention);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-015; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

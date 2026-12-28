@@ -30,7 +30,22 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     $application->path('../etc/passwd');   // InvalidPathException FW_9304
+ * ```php
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ * use KaririCode\Framework\Exception\InvalidPathException;
+ *
+ * $application = Application::create(__DIR__, Environment::Testing, new Container());
+ *
+ * try {
+ *     $application->path('../etc/passwd');
+ * } catch (InvalidPathException $refused) {
+ *     assert($refused->errorCode === FrameworkCode::InvalidPath);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

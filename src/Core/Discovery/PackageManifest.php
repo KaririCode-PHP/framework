@@ -48,9 +48,32 @@ use ReflectionException;
  *
  * Example:
  *
- *     $manifest = PackageManifest::cached(__DIR__, __DIR__ . '/var/cache/packages.json');
- *     $providers = $manifest->providers(new CacheServiceProvider(registry: $registry), new AppServiceProvider());
- *     $report = Application::create(__DIR__, $environment, new Container(), $providers)->boot();
+ * ```php
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Contract\DI\ServiceProvider;
+ * use KaririCode\Framework\Core\Discovery\PackageManifest;
+ *
+ * final class CacheProvider implements ServiceProvider
+ * {
+ *     public function register(BindableContainer $container): void {}
+ *
+ *     public function boot(): void {}
+ * }
+ *
+ * $base = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(6));
+ * mkdir("{$base}/vendor/composer", recursive: true);
+ * file_put_contents("{$base}/composer.json", json_encode(['name' => 'shop/app']));
+ * file_put_contents("{$base}/vendor/composer/installed.json", json_encode(['packages' => [[
+ *     'name' => 'shop/cache',
+ *     'extra' => ['kariricode' => ['providers' => [CacheProvider::class]]],
+ * ]]]));
+ *
+ * $providers = PackageManifest::fromComposer($base)->providers();
+ *
+ * array_map(unlink(...), ["{$base}/composer.json", "{$base}/vendor/composer/installed.json"]);
+ * array_map(rmdir(...), ["{$base}/vendor/composer", "{$base}/vendor", $base]);
+ * assert($providers[0] instanceof CacheProvider);
+ * ```
  *
  * References: ADR-004; ADR-021; Composer, "composer.json schema" (extra)
  * and the vendor/composer/installed.json it writes; KaririCode
