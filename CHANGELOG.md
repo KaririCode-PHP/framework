@@ -38,6 +38,9 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `FlowCommand::report()` wrote `<error>…</error>`, a tag kariricode/console
   does not have, so the user read the tag around each error, on a terminal and
   in a pipe. It writes the console's `<e>` style.
+- `PackageManifest::cached()` builds the cache again when its file has no
+  `packages`, or something else under that name. It read such a file as an
+  application without packages and booted it without their providers.
 
 ### Documentation
 

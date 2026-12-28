@@ -430,7 +430,7 @@ final readonly class PackageManifest
     {
         $cached = self::cacheOf($file);
 
-        if ($cached === null || ($cached['layout'] ?? null) !== self::CACHE_LAYOUT || ($cached['stamp'] ?? null) !== $stamp) {
+        if ($cached === null || ($cached['layout'] ?? null) !== self::CACHE_LAYOUT || ($cached['stamp'] ?? null) !== $stamp || !is_array($cached['packages'] ?? null)) {
             return null;
         }
 
