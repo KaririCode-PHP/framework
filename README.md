@@ -748,14 +748,35 @@ The public types tagged `@api` are covered: the kernel, the exceptions, the ARFA
 
 ## Upgrading
 
-### Exception 3 migration
+### From 6.5
 
-This release requires `kariricode/exception:^3.0`; Exception 2.x is not supported.
-Update compatible protocol adapters and the application exception handling together.
-The examples use Dependency Injection 5.4.1, gRPC 6.1 and Queue 6.4.
-The shared ClientSafe contract and GraphQL refusal preserve FW_9373 and the field extensions.
-Code that catches the legacy `InvalidFailureException` when calling
-`Failure::invalid()` must catch `ValidResultIsNoFailureException` instead.
+6.6.0 requires `kariricode/exception` ^3.0; 2.x is no longer accepted. Update
+the packages together, with `composer update "kariricode/*"`: the first versions
+for Exception 3 are console 7.1, dependency-injection 5.4, graphql 6.1, grpc 6.1,
+http 6.3, observability 7.1, queue 6.4, runtime 6.3 and websocket 6.1. If you catch
+`InvalidFailureException` around `Failure::invalid()`, catch
+`ValidResultIsNoFailureException` instead.
+
+No signature changes. **If a script tests a `FlowCommand` for exit code 1,
+change the test.** When a stage refuses, by throwing an `Exception` whose
+family is the caller's fault, the command now writes `✗ <message>` on the
+error output and exits with the code of the family:
+
+| Family of the refusal | Exit code before | Exit code now |
+|---|---|---|
+| Validation | 1 | 65 |
+| Protocol | 1 | 64 |
+| NotFound | 1 | 66 |
+| Unauthenticated, PermissionDenied | 1 | 77 |
+| Conflict, ResourceExhausted | 1 | 75 |
+
+A script that only tests for a code other than 0 needs no change. Input that
+the preparation rejects still exits 65 with `FlowCommand::report()`, and any
+other exception still reaches the console's `Application`. An `Application`
+with `ExitCodePolicy::Sysexits` already gave these codes; the middle column is
+the default policy. A console middleware now receives the exit code of a refusal, not the
+exception
+([ADR-027](docs/adr/ADR-027-a-refusal-is-an-answer-of-the-command.md)).
 
 ### From 6.4
 
