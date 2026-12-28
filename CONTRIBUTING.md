@@ -42,7 +42,8 @@ composer security    # validate, audit of both locks, secret scan
 | SBOM | `composer sbom` (`kcode sbom`) | CycloneDX 1.5 written to `sbom.cdx.json` |
 
 A surviving mutant is either killed with a test or documented as equivalent
-in the QD-V433 record. The `fail-closed` group
+in the newest record of `docs/quality`
+([QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md)). The `fail-closed` group
 (`kcode test --group=fail-closed`) holds the cases of SPEC-001 §9.1.
 
 ## Code Standards
@@ -84,7 +85,8 @@ in the QD-V433 record. The `fail-closed` group
   kariricode/http messages.
 - Changes to the boot or the kernel are also run with
   kariricode/dependency-injection and real component providers, served by
-  kariricode/runtime, before release (QD-V433 §2).
+  kariricode/runtime, before release; the result goes in the newest record of
+  `docs/quality`.
 - Build exceptions inside a test, not in a data provider, so coverage and
   mutation testing attribute them to it.
 

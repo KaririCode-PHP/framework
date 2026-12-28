@@ -41,6 +41,10 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Documentation
 
+- The README has an upgrade note for the exit codes of `FlowCommand`.
+- The docblock of `ConfigurationException` says that a service resolved while
+  registering reaches the caller of `Application::boot()` as
+  `RegistrationFailedException`.
 - The README opens with what the kernel is for, its use cases and its feature
   families (Specification 4.11.0 §17.2, E-101).
 - *Limits* says what the history keeps by default, what its hashes prove, and which

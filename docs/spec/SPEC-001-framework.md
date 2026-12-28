@@ -1,6 +1,6 @@
 # SPEC-001: kariricode/framework
 
-- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, under the compatibility promise since 4.4.0 (ADR-015, ADR-016); §7.8 accepted in 5.0.0 (ADR-018); one class per failure in 6.0.0 (ADR-019); discovery, middleware slots and the ports gateway in 6.1.0 (ADR-021); the Integration adapters in 6.2.0 (ADR-022); the protocol edges in 6.3.0 (ADR-023); current release 6.3.0
+- **Status:** Accepted — 4.1.0; §7.1–§7.5 accepted in 4.2.0, under the compatibility promise since 4.4.0 (ADR-015, ADR-016); §7.8 accepted in 5.0.0 (ADR-018); one class per failure in 6.0.0 (ADR-019); discovery, middleware slots and the ports gateway in 6.1.0 (ADR-021); the Integration adapters in 6.2.0 (ADR-022); the protocol edges in 6.3.0 (ADR-023)
 - **Date:** 2026-12-06; ARFA core 2026-12-12; asynchronous pipeline 2026-12-13; ecosystem integration and adapters 2026-12-18
 - **Standards:** KaririCode Specification 4.8.1; ARFA 1.3 level 1 (Core);
   OWASP ASVS 5.0 level 2

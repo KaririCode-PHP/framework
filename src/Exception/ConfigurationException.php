@@ -11,9 +11,13 @@ namespace KaririCode\Framework\Exception;
 /**
  * The application or its HTTP kernel set up wrong: the base path, the
  * providers, the environment, a path, the package manifest and its cache,
- * a second boot, a service resolved while registering, a kernel service of
- * the wrong type or that the container cannot resolve, a middleware listed
- * twice.
+ * a second boot, a kernel service of the wrong type or that the container
+ * cannot resolve, a middleware listed twice.
+ *
+ * A service resolved while registering (FW_9311) is one too, but
+ * Application::boot() wraps every failure of a provider's register() in
+ * RegistrationFailedException (FW_9312), which is no ConfigurationException:
+ * around boot(), catch that one and read getPrevious().
  *
  * Implemented by the final failures AlreadyBootedException (FW_9310),
  * DuplicateMiddlewareException (FW_9323), DuplicateProviderException
