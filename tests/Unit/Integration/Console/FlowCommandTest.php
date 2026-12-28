@@ -36,6 +36,7 @@ use KaririCode\Framework\Tests\Support\RecordingOutput;
 use KaririCode\Framework\Tests\Support\SignUpFlow;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -146,16 +147,20 @@ final class FlowCommandTest extends TestCase
         self::assertSame($origin . $refusal->getTraceAsString() . "\n", $debug->fetch());
     }
 
+    #[Group('fail-closed')]
     #[Test]
-    public function aFailureOfAStageStillReachesTheConsole(): void
+    #[TestWith([new \RuntimeException('Connection lost.')], 'a failure of the infrastructure')]
+    #[TestWith([new \TypeError('A defect.')], 'an Error of PHP')]
+    public function aFailureOfAStageStillReachesTheConsole(\Throwable $cause): void
     {
-        $result = self::application(self::failing(new \RuntimeException('Connection lost.')))->run('orders:charge', new ArrayInput(), $output = new BufferedOutput());
+        $result = self::application(self::failing($cause))->run('orders:charge', new ArrayInput(), $output = new BufferedOutput());
 
         self::assertSame(ExitCode::Failure, $result->exitCode);
         self::assertStringStartsWith('[CN_9002] ', $output->fetch());
     }
 
     /** A Validation of the console's own, which its Application reports with the word typed and exits by its policy. */
+    #[Group('fail-closed')]
     #[Test]
     public function aFailureOfTheConsoleItselfStillReachesTheConsole(): void
     {
@@ -208,6 +213,7 @@ final class FlowCommandTest extends TestCase
         self::assertSame(['increment', 'flow.runs', 1.0, ['flow' => 'users.sign-up', 'outcome' => 'rejected']], $observability->metrics[0]);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function anEncoderThatAnswersNoExitCodeIsTheApplicationsDefect(): void
     {
@@ -234,7 +240,7 @@ final class FlowCommandTest extends TestCase
     }
 
     /** A command whose one stage throws `$cause`. */
-    private static function failing(\Exception $cause): FlowCommand
+    private static function failing(\Throwable $cause): FlowCommand
     {
         return new FlowCommand(
             name: 'orders:charge',
