@@ -22,6 +22,8 @@ as written, except those marked `// illustrative`, which say what they need.
 | Explanation | [What the kernel leaves to the components](explanation/what-the-kernel-leaves-out.md) | Providers in the components, no global state |
 | Explanation | [The cost of the ARFA core](explanation/the-cost-of-the-arfa-core.md) | What the state, its hash and its history cost, measured |
 | Explanation | [The ecosystem map](explanation/the-ecosystem-map.md) | Where each component plugs into the kernel, and what is missing |
+| Explanation | [ARFA integrity experiment](explanation/arfa-integrity.md) | What the hash of each version costs by size of the data, measured |
+| Explanation | [Array isolation experiment](ARFA-PAYLOAD-ISOLATION-EXPERIMENT.md) | Why a state detects a change made through a reference and does not prevent it |
 | Reference | The docblocks of `src/`, published as the API reference of the [KaririCode portal](https://kariricode.org/) | Every public type and member |
 
 ## Specification and quality

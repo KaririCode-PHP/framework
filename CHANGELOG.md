@@ -39,6 +39,14 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   does not have, so the user read the tag around each error, on a terminal and
   in a pipe. It writes the console's `<e>` style.
 
+### Documentation
+
+- The README opens with what the kernel is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+- *Limits* says what the history keeps by default, what its hashes prove, and which
+  components declare no provider; the slot table names the middleware of
+  kariricode/i18n and kariricode/authorization.
+
 ## [6.5.0] - 2026-12-23
 
 ### Changed
