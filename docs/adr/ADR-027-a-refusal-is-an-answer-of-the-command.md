@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — unreleased (amends the Console bullet of ADR-022)
+Accepted — 6.6.0 (amends the Console bullet of ADR-022)
 
 ## Date
 

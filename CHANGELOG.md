@@ -44,6 +44,8 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Documentation
 
+- SECURITY.md says that package discovery reads the JSON files of Composer and
+  writes a cache file, which only the application should be able to write.
 - The README has an upgrade note for the exit codes of `FlowCommand`.
 - The docblock of `ConfigurationException` says that a service resolved while
   registering reaches the caller of `Application::boot()` as

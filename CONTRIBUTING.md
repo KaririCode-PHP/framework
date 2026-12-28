@@ -14,7 +14,8 @@ when `composer check` passes.
 There is no QA tool in `require-dev`, no Docker and no Makefile: kcode
 installs the toolchain pinned in `devkit.php` into `.kcode/` and runs it
 with the configs committed at the root (ADR-011). `require-dev` holds
-kariricode/http, which the suites build messages with, and
+kariricode/console, graphql, grpc, observability, queue and websocket, which
+the adapters serve, kariricode/http, which the suites build messages with, and
 kariricode/dependency-injection, the container the guides' examples boot
 (ADR-014).
 

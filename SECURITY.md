@@ -85,13 +85,17 @@ Level 2 is the target. The controls above map to these tests:
 
 - Runtime dependencies are `kariricode/contract`, `kariricode/exception`,
   `psr/clock`, `psr/http-message`, `psr/http-server-handler` and
-  `psr/http-server-middleware`. No file, network or process access of its
-  own; `path()` only joins strings. The promises of `AsyncPipeline` come
+  `psr/http-server-middleware`. No network or process access of its own.
+  `PackageManifest` reads the JSON files of Composer, and `cached()` writes
+  the cache file that the application names: keep that file writable only by
+  the application. `path()` only joins strings. The promises of `AsyncPipeline` come
   from the application, through kariricode/contract's port: no event
   loop is required.
 - `composer.lock` is committed, resolved from Packagist with a clean
-  Composer home, with no path repository; `require-dev` holds kariricode/http,
-  which the suites build messages with, and kariricode/dependency-injection,
+  Composer home, with no path repository; `require-dev` holds
+  kariricode/console, graphql, grpc, observability, queue and websocket, which
+  the adapters serve, kariricode/http, which the suites build messages with,
+  and kariricode/dependency-injection,
   the container the guides' examples boot (ADR-014), no QA tool.
 - `composer security` validates the manifest and the lock, audits the
   lock and the toolchain lock (`.kcode/composer.lock`) for advisories,

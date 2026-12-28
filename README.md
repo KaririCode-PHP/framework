@@ -864,6 +864,7 @@ The quality gates run through
 [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit), with the configs
 committed at the root. Install once the `kcode` release that
 `.github/workflows/ci.yml` pins by version and SHA-256. There is no QA tool in `require-dev` (only
+kariricode/console, graphql, grpc, observability, queue and websocket, which the adapters serve,
 kariricode/http, which the suites build messages with, and
 kariricode/dependency-injection, the container the guides' examples boot,
 ADR-014), no Docker and no Makefile.
