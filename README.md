@@ -56,8 +56,9 @@ your choice.
 The kernel has two parts, and you can use each one alone.
 
 - **The boot** takes a container, an environment and a list of providers. Every
-  provider registers its services, and only then does each one boot, so the order of
-  the list does not matter. The HTTP kernel is then built once from the container.
+  provider registers its services, and only then does each one boot, so none depends
+  on another having registered first. The HTTP kernel is then built once from the
+  container.
 - **A flow** takes decoded input and returns a result: it cleans and validates the
   input, builds your input object, and passes an immutable state through named steps.
   It implements the Core level of ARFA 1.3, the Adaptive Reactive Flow Architecture.

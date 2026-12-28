@@ -21,7 +21,8 @@ use KaririCode\Framework\Exception\NotAPreparationErrorException;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Runs Algorithm 3 of ARFA 1.3 §5.3 over one input and enforces what the
+ * Turns raw input into a validated input object, or into the list of its
+ * errors, by Algorithm 3 of ARFA 1.3 §5.3, and enforces what the
  * algorithm leaves to discipline: sanitize first, so validation sees
  * clean input; validate next, collecting every error; transform and
  * construct the DPO only when there is no error, so invalid data never

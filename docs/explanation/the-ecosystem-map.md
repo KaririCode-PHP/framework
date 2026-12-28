@@ -38,7 +38,7 @@ is still missing ([ADR-021](../adr/ADR-021-the-ecosystem-integration.md),
 | Component | Door | Notes |
 |---|---|---|
 | kariricode/authenticator | middleware (`Authentication`) | no provider yet |
-| kariricode/authorization | — | no middleware or provider yet (the `Authorization` slot waits for it) |
+| kariricode/authorization | middleware (`Authorization`) | no provider yet |
 | kariricode/tenancy | provider, middleware (`Tenancy`) | |
 | kariricode/rate-limiter | provider (needs its registry), middleware (`Throttle`) | |
 | kariricode/circuit-breaker | provider | reads the kernel's clock |
@@ -68,17 +68,17 @@ is still missing ([ADR-021](../adr/ADR-021-the-ecosystem-integration.md),
 | kariricode/database, nosql, service-client | — | no provider yet |
 | kariricode/async, eventloop | provider (async) | the promise port `AsyncPipeline` runs on |
 | kariricode/email, webhook, notification | — | no provider yet |
-| kariricode/template, i18n, calendar | provider (template, calendar) | i18n has no provider or locale middleware yet (the `Localization` slot waits for it) |
+| kariricode/template, i18n, calendar | provider (i18n needs its configuration), middleware (i18n: `Localization`) | |
 
 ## What the map shows
 
-Twenty-five components already have a provider, so discovery pays off as
-soon as they declare it in their composer.json. The gaps are of three
-kinds: providers that do not exist yet (http, router, logging,
-event-dispatcher, i18n, configurator, authenticator, authorization,
-database), middleware that does not exist yet (locale negotiation,
-authorization), and the typed adapters of the `Integration` namespace
-that 6.3.0 does not have yet (the HTTP stack and the runtime); the console,
+Twenty-five components have a provider. Discovery finds those that declare
+it in their composer.json; cache, i18n, orm, rate-limiter, saml and template
+do not, so the application lists theirs. The gaps are of two kinds:
+providers that do not exist yet (http, router, logging, event-dispatcher,
+configurator, authenticator, authorization, database), and the typed
+adapters of the `Integration` namespace that the kernel does not have (the
+HTTP stack and the runtime); the console,
 the queue, the export to observability, gRPC, GraphQL and WebSocket have
 theirs, and a rejected run is the ecosystem's `Failure` on every protocol
 (ADR-023). Thirteen components also carry their

@@ -27,8 +27,9 @@ use Throwable;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Runs steps 2 to 10 of ARFA 1.3 §3.3 for one decoded input: the
- * Preparation sanitizes, validates and transforms it into a DPO; a
+ * Runs one business operation on decoded input, the same way behind every
+ * protocol (steps 2 to 10 of ARFA 1.3 §3.3). The
+ * Preparation sanitizes, validates and transforms the input into a DPO; a
  * rejected input returns its errors and never becomes state; a prepared
  * one becomes version 1 of a PayloadState under the retention policy,
  * runs through the pipeline, and adaptive control, when present,
