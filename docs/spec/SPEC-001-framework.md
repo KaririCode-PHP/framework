@@ -432,16 +432,16 @@ an error's field or text (E-047). composer.json lists the six packages in
 | kariricode/exception ^3.0 | required: exception bases, CODE-BLOCKS.md |
 | psr/http-message, psr/http-server-handler, psr/http-server-middleware | required: the HTTP kernel |
 | psr/clock | required: the clock of the ARFA core (ADR-015) |
-| kariricode/dependency-injection | suggested: the container |
+| kariricode/dependency-injection | suggested: the container; `^5.4` in `require-dev` |
 | kariricode/runtime | suggested: serves the kernel and installs the process-level net (^6.0) |
 | kariricode/error-handling | suggested: the process-level net, bound by its own provider (^2.0) |
 | kariricode/async | suggested: promises on an event loop for §7.8; its provider binds the port (^6.0) |
 | kariricode/http | suggested: `RouterRequestHandler`, middleware |
 | kariricode/dotenv, kariricode/configurator | suggested: `EnvironmentResolver` implementations |
 | kariricode/console | suggested: `FlowCommand` (§7.9); `^7.1` in `require-dev`, `<6.0 \|\| >=8.0` in `conflict` |
-| kariricode/queue | suggested: `FlowJobHandler` (§7.9); `^6.0 or dev-fix/exception-3` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
+| kariricode/queue | suggested: `FlowJobHandler` (§7.9); `^6.4` in `require-dev` (provisional pre-release test pin to Queue main `25d0690` until 6.4 is published), `<6.0 \|\| >=7.0` in `conflict` |
 | kariricode/observability | suggested: the middleware of the Correlation, Tracing and Metrics slots, `FlowTelemetry` and `BootTelemetry` (§7.9); `^7.1` in `require-dev`, `<6.0 \|\| >=8.0` in `conflict` |
-| kariricode/grpc | suggested: `FlowService` (§7.9); `^6.0 or dev-build/devkit-1.14.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
+| kariricode/grpc | suggested: `FlowService` (§7.9); `^6.1` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
 | kariricode/graphql | suggested: `FlowResolver` (§7.9); `^6.1` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
 | kariricode/websocket | suggested: `FlowMessageHandler` (§7.9); `^6.1` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
 

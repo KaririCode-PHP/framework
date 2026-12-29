@@ -127,7 +127,7 @@ clock, and finds nothing by class name (ADR-003).
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.16
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0 (required; Exception 2.x is not supported)
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0, the clock of
   the ARFA core
 - [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0

@@ -568,12 +568,12 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame(
             [
                 'kariricode/console' => '^7.1',
-                'kariricode/dependency-injection' => '^5.0 || dev-build/devkit-1.14.0',
+                'kariricode/dependency-injection' => '^5.4',
                 'kariricode/graphql' => '^6.1',
-                'kariricode/grpc' => '^6.0 || dev-build/devkit-1.14.0',
+                'kariricode/grpc' => '^6.1',
                 'kariricode/http' => '^6.3',
                 'kariricode/observability' => '^7.1',
-                'kariricode/queue' => '^6.0 || dev-fix/exception-3',
+                'kariricode/queue' => '^6.4 || dev-main',
                 'kariricode/websocket' => '^6.1',
             ],
             self::at($composer, 'require-dev'),

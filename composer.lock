@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "596520c93b2ea5009693828c3cd89012",
+    "content-hash": "68d791f6d6d78c157be2e35d02f979cf",
     "packages": [
         {
             "name": "kariricode/contract",
@@ -523,16 +523,16 @@
         },
         {
             "name": "kariricode/dependency-injection",
-            "version": "dev-build/devkit-1.14.0",
+            "version": "v5.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KaririCode-PHP/dependency-injection.git",
-                "reference": "c5bef5b02e16622933a21d923ae9c225248f96a7"
+                "reference": "35edeffe6b56b909ce8e6e88e08ae6460a37cef3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KaririCode-PHP/dependency-injection/zipball/c5bef5b02e16622933a21d923ae9c225248f96a7",
-                "reference": "c5bef5b02e16622933a21d923ae9c225248f96a7",
+                "url": "https://api.github.com/repos/KaririCode-PHP/dependency-injection/zipball/35edeffe6b56b909ce8e6e88e08ae6460a37cef3",
+                "reference": "35edeffe6b56b909ce8e6e88e08ae6460a37cef3",
                 "shasum": ""
             },
             "require": {
@@ -600,10 +600,10 @@
             ],
             "support": {
                 "issues": "https://github.com/KaririCode-PHP/dependency-injection/issues",
-                "source": "https://github.com/KaririCode-PHP/dependency-injection/tree/build/devkit-1.14.0"
+                "source": "https://github.com/KaririCode-PHP/dependency-injection/tree/v5.4.0"
             },
-            "time": "2026-12-28T23:51:36+00:00",
-            "published-time": "2026-12-28T23:54:12+00:00"
+            "time": "2026-12-29T02:16:36+00:00",
+            "published-time": "2026-12-29T02:23:30+00:00"
         },
         {
             "name": "kariricode/graphql",
@@ -682,16 +682,16 @@
         },
         {
             "name": "kariricode/grpc",
-            "version": "dev-build/devkit-1.14.0",
+            "version": "v6.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KaririCode-PHP/grpc.git",
-                "reference": "9881863586fc94f3b96ba27c2982a04ea4d2b82d"
+                "reference": "466b3676a6db3f40e4521254664e59aabf4b8ac9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KaririCode-PHP/grpc/zipball/9881863586fc94f3b96ba27c2982a04ea4d2b82d",
-                "reference": "9881863586fc94f3b96ba27c2982a04ea4d2b82d",
+                "url": "https://api.github.com/repos/KaririCode-PHP/grpc/zipball/466b3676a6db3f40e4521254664e59aabf4b8ac9",
+                "reference": "466b3676a6db3f40e4521254664e59aabf4b8ac9",
                 "shasum": ""
             },
             "require": {
@@ -755,8 +755,8 @@
                 "security": "https://github.com/KaririCode-PHP/grpc/security/policy",
                 "source": "https://github.com/KaririCode-PHP/grpc"
             },
-            "time": "2026-12-28T23:56:41+00:00",
-            "published-time": "2026-12-28T23:56:53+00:00"
+            "time": "2026-12-29T00:57:54+00:00",
+            "published-time": "2026-12-29T01:03:03+00:00"
         },
         {
             "name": "kariricode/http",
@@ -955,16 +955,16 @@
         },
         {
             "name": "kariricode/queue",
-            "version": "dev-fix/exception-3",
+            "version": "dev-main",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KaririCode-PHP/queue.git",
-                "reference": "c8e97a558507896226328a6e35bae6f40a2e8d92"
+                "reference": "25d0690ddcf0c6252b846af2de9e58315ea5b344"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KaririCode-PHP/queue/zipball/c8e97a558507896226328a6e35bae6f40a2e8d92",
-                "reference": "c8e97a558507896226328a6e35bae6f40a2e8d92",
+                "url": "https://api.github.com/repos/KaririCode-PHP/queue/zipball/25d0690ddcf0c6252b846af2de9e58315ea5b344",
+                "reference": "25d0690ddcf0c6252b846af2de9e58315ea5b344",
                 "shasum": ""
             },
             "require": {
@@ -975,7 +975,7 @@
                 "psr/clock": "^1.0"
             },
             "require-dev": {
-                "kariricode/async": "^6.0 || dev-build/devkit-1.14.0",
+                "kariricode/async": "^6.2",
                 "kariricode/console": "^7.1",
                 "kariricode/eventloop": "^6.1",
                 "psr/event-dispatcher": "^1.0"
@@ -989,6 +989,7 @@
                 "kariricode/rate-limiter": "A RateLimiter for Integration\\RateLimitedDriver",
                 "psr/event-dispatcher": "Integration\\EventDispatchBridge (PSR-14)"
             },
+            "default-branch": true,
             "type": "library",
             "extra": {
                 "kariricode": {
@@ -1000,7 +1001,7 @@
                         "level": 1,
                         "version": "5.0"
                     },
-                    "spec": "4.8.1",
+                    "spec": "4.11.0",
                     "recipe": {
                         "env": {
                             "QUEUE_KEY": "",
@@ -1056,8 +1057,8 @@
                 "security": "https://github.com/KaririCode-PHP/queue/security/policy",
                 "source": "https://github.com/KaririCode-PHP/queue"
             },
-            "time": "2026-12-29T00:32:32+00:00",
-            "published-time": "2026-12-29T00:32:37+00:00"
+            "time": "2026-12-29T03:09:25+00:00",
+            "published-time": "2026-12-29T03:09:30+00:00"
         },
         {
             "name": "kariricode/router",
@@ -1477,8 +1478,6 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "kariricode/dependency-injection": 20,
-        "kariricode/grpc": 20,
         "kariricode/queue": 20
     },
     "prefer-stable": true,
