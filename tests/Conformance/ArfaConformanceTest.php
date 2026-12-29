@@ -169,6 +169,7 @@ final class ArfaConformanceTest extends TestCase
         'KaririCode\\Contract\\Async' => ['Core/Pipeline/AsyncPipeline.php', 'Core/Flow/Flow.php', 'Core/Flow/FlowEdge.php'],
         'KaririCode\\Contract\\DI' => ['Core/Application/', 'Core/Discovery/PackageManifest.php', 'Core/Http/HttpKernel.php'],
         'KaririCode\\Contract\\Environment' => ['Enum/Environment.php'],
+        'KaririCode\\Contract\\Exception' => ['Exception/InputRejectedException.php'],
         'KaririCode\\Contract\\Result' => ['Core/Preparation/Preparation.php', 'Core/Preparation/PreparationError.php', 'Core/Flow/FlowResult.php'],
         'KaririCode\\Contract\\Sanitizer' => ['Core/Preparation/Preparation.php'],
         'KaririCode\\Contract\\Transformer' => ['Core/Preparation/Preparation.php'],
@@ -543,7 +544,7 @@ final class ArfaConformanceTest extends TestCase
             [
                 'php' => '^8.4',
                 'kariricode/contract' => '^2.16',
-                'kariricode/exception' => '^2.1',
+                'kariricode/exception' => '^3.0',
                 'psr/clock' => '^1.0',
                 'psr/http-message' => '^2.0',
                 'psr/http-server-handler' => '^1.0',
@@ -566,14 +567,14 @@ final class ArfaConformanceTest extends TestCase
         // toolchain comes from devkit.php (ADR-011).
         self::assertSame(
             [
-                'kariricode/console' => '^6.0 || ^7.0',
-                'kariricode/dependency-injection' => '^5.0',
-                'kariricode/graphql' => '^6.0',
-                'kariricode/grpc' => '^6.0',
-                'kariricode/http' => '^6.0.1',
-                'kariricode/observability' => '^6.0 || ^7.0',
-                'kariricode/queue' => '^6.0',
-                'kariricode/websocket' => '^6.0',
+                'kariricode/console' => '^7.1',
+                'kariricode/dependency-injection' => '^5.0 || dev-build/devkit-1.14.0',
+                'kariricode/graphql' => '^6.1',
+                'kariricode/grpc' => '^6.0 || dev-build/devkit-1.14.0',
+                'kariricode/http' => '^6.3',
+                'kariricode/observability' => '^7.1',
+                'kariricode/queue' => '^6.0 || dev-fix/exception-3',
+                'kariricode/websocket' => '^6.1',
             ],
             self::at($composer, 'require-dev'),
         );

@@ -127,7 +127,7 @@ clock, and finds nothing by class name (ADR-003).
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.16
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.1
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0, the clock of
   the ARFA core
 - [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0
@@ -720,7 +720,7 @@ kariricode/observability 7 install next to the framework.
 6.3.0 adds the protocol adapters and breaks nothing at run time.
 `FlowResult` implements kariricode/contract's `ValidationResult`, with a
 new `$isValid` property, and `PreparationError` its `ValidationError`. The
-package requires kariricode/exception `^2.1`, and composer.json conflicts
+6.3.0 release required kariricode/exception `^2.1`, and composer.json conflicts
 with kariricode/grpc, graphql and websocket below 6.0 and from 7.0 on.
 
 ### From 6.1

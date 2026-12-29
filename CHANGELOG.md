@@ -8,6 +8,14 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Require kariricode/exception ^3.0. GraphQL input refusals now expose the
+  same public message through the shared ClientSafe contract while retaining
+  FW_9373 and the field extensions. A valid flow passed to Failure::invalid
+  raises ValidResultIsNoFailureException.
+- Composer locks the DI, gRPC and Queue migration candidates for development
+  only. Remove their branch alternatives after compatible stable releases.
+  The production kernel still requires no transport implementation.
+
 - Adopt signed DevKit 1.14.0 and its first-party cognitive complexity rule (E-099), preserving the remaining toolchain pins and quality thresholds.
 
 - **What a stage refuses is an answer of the command** (ADR-027). An exception
