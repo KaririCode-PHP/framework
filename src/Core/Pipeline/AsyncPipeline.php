@@ -109,7 +109,7 @@ final readonly class AsyncPipeline
      * Chains every stage over `$state`, in order, and returns before the
      * first one runs.
      *
-     * @return Promise<PipelineRun> rejected with FlowException 9343 when a stage fails and the strategy halts, 9344 when a stage settles with no state, or the Error a stage raised
+     * @return Promise<PipelineRun> rejected with FlowException 9343 when a stage fails and the strategy halts, with what a stage refused, as it was thrown, when the strategy halts (ADR-026), with 9344 when a stage settles with no state, or with the Error a stage raised
      */
     public function run(PayloadState $state): Promise
     {

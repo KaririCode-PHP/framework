@@ -114,6 +114,7 @@ final readonly class FlowHandler implements RequestHandlerInterface
     /**
      * @throws FlowConfigurationException 9330 for metadata the state refuses
      * @throws FlowException 9332, 9343, 9344 or 9350, as the flow raises them
+     * @throws \Exception what a preparation phase threw, or what a stage refused when the strategy halts (ADR-026), as it was thrown
      */
     #[\Override]
     public function handle(ServerRequestInterface $request): ResponseInterface

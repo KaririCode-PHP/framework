@@ -114,6 +114,7 @@ final readonly class Flow
      *
      * @throws FlowConfigurationException 9330 for a metadata entry that is not a non-empty string key with a scalar or null value
      * @throws FlowException 9332, 9343, 9344 or 9350, as the state, the pipeline and the preparation raise them
+     * @throws \Exception what a preparation phase threw, or what a stage refused when the strategy halts (ADR-026), as it was thrown
      */
     public function run(mixed $input, array $metadata = []): FlowResult
     {

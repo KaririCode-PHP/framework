@@ -42,7 +42,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A flow served as a command of the released kariricode/console 6 or 7,
+ * A flow served as a command of the released kariricode/console 7,
  * run by its own Application (ADR-022, ADR-027).
  */
 #[CoversClass(FlowCommand::class)]

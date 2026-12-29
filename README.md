@@ -329,8 +329,9 @@ where it replaces the declared class; one nobody passes stops the boot
 with 9306, like a class that does not exist or is no `ServiceProvider`.
 `cached()` reads the manifest from a JSON file while the size and
 modification time of both Composer files stay the same, and writes it
-again when they change: the first request after `composer install` builds
-it, or a deploy step does. A file the process cannot write is 9307.
+again when they change, or when the file is missing or damaged: the first
+request after `composer install` builds it, or a deploy step does. A file
+the process cannot write is 9307.
 
 ## Boot report
 
@@ -753,14 +754,23 @@ The public types tagged `@api` are covered: the kernel, the exceptions, the ARFA
 6.6.0 requires `kariricode/exception` ^3.0; 2.x is no longer accepted. Update
 the packages together, with `composer update "kariricode/*"`: the first versions
 for Exception 3 are console 7.1, dependency-injection 5.4, graphql 6.1, grpc 6.1,
-http 6.3, observability 7.1, queue 6.4, runtime 6.3 and websocket 6.1. If you catch
-`InvalidFailureException` around `Failure::invalid()`, catch
+http 6.3, observability 7.1, queue 6.4, runtime 6.3 and websocket 6.1. If your
+`composer.json` asks for console 6, observability 6, configurator 6 or validator 4,
+allow console ^7.1, observability ^7.1, configurator ^7.1 or validator ^5.1 first: the
+older majors stay on 2.x.
+
+**Check that framework 6.6 is installed afterwards.** When any package, or your own
+`composer.json`, still asks for 2.x, Composer keeps 6.5.0 and reports no error.
+`composer update "kariricode/*" --with "kariricode/framework:^6.6"` names what
+holds it back.
+
+If you catch `InvalidFailureException` around `Failure::invalid()`, catch
 `ValidResultIsNoFailureException` instead.
 
 No signature changes. **If a script tests a `FlowCommand` for exit code 1,
-change the test.** When a stage refuses, by throwing an `Exception` whose
-family is the caller's fault, the command now writes `✗ <message>` on the
-error output and exits with the code of the family:
+change the test.** When a stage, the preparation, the decoder or the encoder
+throws an `Exception` whose family is the caller's fault, the command now writes
+`✗ <message>` on the error output and exits with the code of the family:
 
 | Family of the refusal | Exit code before | Exit code now |
 |---|---|---|
@@ -803,7 +813,7 @@ kariricode/observability 7 install next to the framework.
 6.3.0 adds the protocol adapters and breaks nothing at run time.
 `FlowResult` implements kariricode/contract's `ValidationResult`, with a
 new `$isValid` property, and `PreparationError` its `ValidationError`. The
-6.3.0 release required kariricode/exception `^3.0`, and composer.json conflicts
+6.3.0 release required kariricode/exception `^2.1`, and composer.json conflicts
 with kariricode/grpc, graphql and websocket below 6.0 and from 7.0 on.
 
 ### From 6.1
@@ -873,7 +883,7 @@ ADR-014), no Docker and no Makefile.
 composer install     # the runtime and the development packages, from composer.lock
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # style, PHPStan, Psalm, complexity, the three suites, mutation
-composer security    # validate, audit of both locks, secret scan
+composer security    # validate, audit of both locks, secret scan, the fail-closed tests
 composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 composer bench       # timings of the ARFA core on this machine
 composer perf-cachegrind  # its instructions against the baseline, where Valgrind is installed

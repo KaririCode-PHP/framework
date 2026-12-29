@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Exception;
 
 // ── Exception: ConfigurationException ────────────────────────────────
-// The application or its kernel set up wrong (codes 9300–9307, 9310, 9311, 9320–9323, 9370, 9372).
+// The application, its kernel or an edge set up wrong (codes 9300–9307, 9310, 9311, 9320–9323, 9370, 9372, 9374).
 // ─────────────────────────────────────────────────────────────────────
 
 /**

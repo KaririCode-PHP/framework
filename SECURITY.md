@@ -71,7 +71,7 @@ request ─► runtime ─► HttpKernel ─► middleware … ─► request ha
 | Threat | Control in this package | Residual risk | ASVS 5.0 |
 |---|---|---|---|
 | Debug output in production | an unknown APP_ENV is refused; unset means production; `isDebug()` only for local and testing | an operator can still set `local` in production | V13.4.2 |
-| A component silently missing | nothing is probed by class name and nothing falls back to a no-op; providers are objects; a provider that throws stops the boot | the entry script decides which providers to list | V16.5.3 |
+| A component silently missing | nothing is probed by class name and nothing falls back to a no-op; providers are objects; a provider that throws stops the boot; a package manifest cache that is missing, damaged or does not match the Composer files is built again | the entry script decides which providers to list; the cache file is trusted, so only the application may write it; the cache compares the size and the modification time of the Composer files, and a change that keeps both goes unnoticed | V16.5.3 |
 | An order-dependent provider booting half-configured | `get()` refused while providers register; every `boot()` runs after every `register()` | a provider can still misbehave inside `boot()` | V16.5.3 |
 | A middleware dropped by a typo | `fromContainer()` resolves every id at boot and refuses a missing or wrong service | — | V16.5.3 |
 | An exception's family lost | pipeline exceptions reach the runtime unchanged; NotFound stays NotFound | the runtime or an error middleware maps families to statuses | V16.5.3 |
@@ -88,22 +88,32 @@ request ─► runtime ─► HttpKernel ─► middleware … ─► request ha
 
 Level 2 is the target. The controls above map to these tests:
 
-| Control | Test |
-|---|---|
-| APP_ENV fails closed | `EnvironmentTest` (the `fail-closed` group), `ApplicationStackTest::aTypoInAppEnvStopsTheApplicationBeforeItIsBuilt` |
-| Boot stops on any provider failure; get() refused while registering | `ApplicationTest`, `RegistrationContainerTest`, `ApplicationStackTest` |
-| Kernel services checked at boot; exceptions unchanged | `HttpKernelTest` |
-| No values, paths or nested messages in messages | `ExceptionsTest`, `ApplicationTest` |
-| Nothing probed by class name; no static state | the conformance rules (`noDuckTypingOrDebuggingCallsRemain`, `noTypeKeepsMutableStaticState`, `servicesKeepNoMutableStateOutsideTheDocumentedExceptions`) |
-| Input validated before use; failures fail closed; immutable, hashed state; sealed history | `PreparationTest`, `StatePipelineTest`, `PayloadStateTest`, `FlowTest` (the `fail-closed` group) |
-| Failures on promises reject the promise, under the same strategies | `AsyncPipelineTest`, `AsyncFlowTest` (the `fail-closed` group) |
-| No secrets committed | `kcode secret:scan` and its self-test |
+| Control | ASVS 5.0 | Test |
+|---|---|---|
+| APP_ENV fails closed | V13.4.2 | `EnvironmentTest` (the `fail-closed` group), `ApplicationStackTest::aTypoInAppEnvStopsTheApplicationBeforeItIsBuilt` |
+| Boot stops on any provider failure; get() refused while registering | V16.5.3 | `ApplicationTest`, `RegistrationContainerTest`, `ApplicationStackTest` |
+| Kernel services checked at boot; exceptions unchanged | V16.5.3 | `HttpKernelTest` |
+| A package manifest cache that is damaged or does not match the Composer files is built again | V16.5.3 | `PackageManifestTest::aStaleOrDamagedCacheIsBuiltAgain` |
+| No values, paths or nested messages in messages | V16.2.5 | `ExceptionsTest`, `ApplicationTest` |
+| Nothing probed by class name; no static state | V16.5.3, V15.4 | the conformance rules (`noDuckTypingOrDebuggingCallsRemain`, `noTypeKeepsMutableStaticState`, `servicesKeepNoMutableStateOutsideTheDocumentedExceptions`) |
+| Input validated before use | V2.2.1 | `PreparationTest`, `FlowTest` (the `fail-closed` group) |
+| Failures fail closed | V16.5.3 | `StatePipelineTest`, `FlowTest` (the `fail-closed` group) |
+| Immutable, hashed state | V15.4 | `PayloadStateTest` |
+| Sealed, bounded and purged history | V14.2.4 | `PayloadStateTest::aSealingPolicyKeepsSnapshotsSealedAndOpensThemToRevertAndToVerify`, `theHistoryCanBePurged` |
+| Failures on promises reject the promise, under the same strategies | V16.5.3 | `AsyncPipelineTest`, `AsyncFlowTest` (the `fail-closed` group) |
+| Remediation deadlines | V15.1.1 | [the table above](#risk-based-remediation-targets), a document |
+| No secrets committed | — | `kcode secret:scan` and its self-test |
 
 ## Supply Chain
 
-- Runtime dependencies are `kariricode/contract`, `kariricode/exception`,
-  `psr/clock`, `psr/http-message`, `psr/http-server-handler` and
-  `psr/http-server-middleware`. No network or process access of its own.
+- Runtime dependencies: `kariricode/contract` (the interfaces of the container, the
+  providers, the environment, the promises and the processors), `kariricode/exception`
+  (the bases of the exceptions, their codes and `Failure`), `psr/clock` (the clock that
+  the states read and that the application binds for its providers), and
+  `psr/http-message`, `psr/http-server-handler` and `psr/http-server-middleware`
+  (the HTTP kernel). The application installs the packages of the
+  [integrations](README.md#integration) that it uses.
+- The package has no network or process access of its own.
   `PackageManifest` reads the JSON files of Composer, and `cached()` writes
   the cache file that the application names: keep that file writable only by
   the application. `path()` only joins strings. The promises of `AsyncPipeline` come
@@ -117,15 +127,17 @@ Level 2 is the target. The controls above map to these tests:
   the container the guides' examples boot (ADR-014), no QA tool.
 - `composer security` validates the manifest and the lock, audits the
   lock and the toolchain lock (`.kcode/composer.lock`) for advisories,
-  and scans the tree for secrets (`kcode secret:scan`).
+  scans the tree for secrets (`kcode secret:scan`) and runs the
+  fail-closed tests (`kcode test --group=fail-closed`).
 - `composer sbom` writes a CycloneDX 1.5 document (`kcode sbom`); CI
   keeps it as a build artifact.
-- The toolchain is pinned in `devkit.php`; CI installs the
+- The toolchain is pinned in `devkit.php` and locked in `devkit.lock`, which is
+  committed and which `kcode init` installs into `.kcode/`; CI installs the
   `kcode` release named in `.github/workflows/ci.yml` for
   the gates and the documentation examples, with a verified SHA-256,
   pins every action by its full commit SHA and runs the dependency
   review on pull requests.
-- Release tags are created by the maintainer (Specification 4.11.0 §32).
+- Each release is a signed tag (Specification 4.11.0 §32.2).
 
 ## Hardening checklist for applications
 

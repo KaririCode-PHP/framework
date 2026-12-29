@@ -8,12 +8,18 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [6.6.1] - 2026-12-29
 
+From 6.6.0 there is nothing to change in an application. From 6.5 or earlier, read
+[Upgrading from 6.5](README.md#from-65) first: 6.6.0 requires `kariricode/exception` 3
+and changed exit codes of `FlowCommand`.
+
 ### Changed
 
 - `composer.json` names, in `suggest` and in `conflict`, the first versions of the other
   packages for `kariricode/exception` 3: console and observability 7.1, graphql, grpc and
   websocket 6.1. Earlier versions could not be installed next to 6.6.0 either, because they
-  need 2.x. `composer update "kariricode/*"` updates all of them together.
+  need 2.x. `composer update "kariricode/*"` updates all of them together;
+  `composer update kariricode/framework` alone, or another package that still needs 2.x,
+  leaves 6.5.0 in place.
 - For the development of this package only: it declares KaririCode Specification 4.11.0, its
   quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md), and CI runs the
   gates with KaririCode DevKit 1.15.0, whose signature, commit and SHA-256 it checks first.
@@ -22,7 +28,9 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `PackageManifest::cached()` builds the cache again when its file has no
   `packages`, or something else under that name. It read such a file as an
-  application without packages and booted it without their providers.
+  application without packages and booted it without their providers. Where the
+  process cannot write the file, the boot now stops with 9307, as for every cache
+  that has to be built.
 
 ### Documentation
 
@@ -30,7 +38,9 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   writes a cache file, which only the application should be able to write.
 - The README says how to update from 6.5: which packages go together, and which exit codes
   of `FlowCommand` changed in 6.6.0.
-- `SECURITY.md` states within how many days a confirmed vulnerability is corrected.
+- `SECURITY.md` states within how many days a confirmed vulnerability is corrected, why
+  each runtime dependency is needed, which requirement of ASVS 5.0 each named test
+  serves, and that each release is a signed tag.
 - The docblock of `ConfigurationException` says that a service resolved while
   registering reaches the caller of `Application::boot()` as
   `RegistrationFailedException`.

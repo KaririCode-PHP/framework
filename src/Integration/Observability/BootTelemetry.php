@@ -12,7 +12,7 @@ use KaririCode\Observability\Contract\Observability;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Exports the report of a boot to kariricode/observability 6 (ADR-022):
+ * Exports the report of a boot to kariricode/observability 7 (ADR-022):
  * `framework.boot.duration_ms`, a histogram of the boot, and
  * `framework.boot.providers`, a gauge of the providers it registered, both
  * labelled with the `environment`. Under PHP-FPM every request boots, so

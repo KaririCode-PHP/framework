@@ -44,7 +44,8 @@ use ReflectionException;
  * file.
  *
  * Side effects: reads two Composer files; cached() writes its cache file
- * when the installed packages changed; providers() builds the providers.
+ * when the installed packages changed or the file is missing or damaged;
+ * providers() builds the providers.
  *
  * Example:
  *
@@ -117,7 +118,8 @@ final readonly class PackageManifest
 
     /**
      * The manifest from its cache file while the installed packages stay
-     * the same; read again and written to the file when they changed.
+     * the same; read again and written to the file when they changed, or
+     * when the file is missing or damaged.
      *
      * @throws ConfigurationException 9305 for a Composer file that is missing or unreadable, 9306 for an entry that is no class name,
      *                                9307 when the cache file cannot be written

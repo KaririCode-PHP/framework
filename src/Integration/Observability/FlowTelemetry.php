@@ -14,7 +14,7 @@ use Throwable;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Exports what each run of a flow measured to kariricode/observability 6
+ * Exports what each run of a flow measured to kariricode/observability 7
  * (ADR-022): pass it as the observe closure of a FlowEdge or a FlowHandler,
  * and failed() as its observeFailure, and it records, once per call, the
  * run under the flow's name:
