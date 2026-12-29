@@ -432,7 +432,7 @@ an error's field or text (E-047). composer.json lists the six packages in
 | kariricode/exception ^3.0 | required: exception bases, CODE-BLOCKS.md |
 | psr/http-message, psr/http-server-handler, psr/http-server-middleware | required: the HTTP kernel |
 | psr/clock | required: the clock of the ARFA core (ADR-015) |
-| kariricode/dependency-injection | suggested: the container; `^5.4` in `require-dev` |
+| kariricode/dependency-injection | suggested: the container; `^5.4.1` in `require-dev` |
 | kariricode/runtime | suggested: serves the kernel and installs the process-level net (^6.0) |
 | kariricode/error-handling | suggested: the process-level net, bound by its own provider (^2.0) |
 | kariricode/async | suggested: promises on an event loop for §7.8; its provider binds the port (^6.0) |

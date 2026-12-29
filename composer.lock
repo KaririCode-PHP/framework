@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0fff205bcaec2a6297daf008a4adddc5",
+    "content-hash": "5aa9a10bfb45a7cae31bfb284dba5744",
     "packages": [
         {
             "name": "kariricode/contract",
@@ -523,16 +523,16 @@
         },
         {
             "name": "kariricode/dependency-injection",
-            "version": "v5.4.0",
+            "version": "v5.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KaririCode-PHP/dependency-injection.git",
-                "reference": "35edeffe6b56b909ce8e6e88e08ae6460a37cef3"
+                "reference": "58d2ca147ae09f6f001ad289d0c1007725925928"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KaririCode-PHP/dependency-injection/zipball/35edeffe6b56b909ce8e6e88e08ae6460a37cef3",
-                "reference": "35edeffe6b56b909ce8e6e88e08ae6460a37cef3",
+                "url": "https://api.github.com/repos/KaririCode-PHP/dependency-injection/zipball/58d2ca147ae09f6f001ad289d0c1007725925928",
+                "reference": "58d2ca147ae09f6f001ad289d0c1007725925928",
                 "shasum": ""
             },
             "require": {
@@ -600,10 +600,10 @@
             ],
             "support": {
                 "issues": "https://github.com/KaririCode-PHP/dependency-injection/issues",
-                "source": "https://github.com/KaririCode-PHP/dependency-injection/tree/v5.4.0"
+                "source": "https://github.com/KaririCode-PHP/dependency-injection/tree/v5.4.1"
             },
-            "time": "2026-12-29T02:16:36+00:00",
-            "published-time": "2026-12-29T02:23:30+00:00"
+            "time": "2026-12-29T10:02:12+00:00",
+            "published-time": "2026-12-29T10:09:05+00:00"
         },
         {
             "name": "kariricode/graphql",

@@ -568,7 +568,7 @@ final class ArfaConformanceTest extends TestCase
         self::assertSame(
             [
                 'kariricode/console' => '^7.1',
-                'kariricode/dependency-injection' => '^5.4',
+                'kariricode/dependency-injection' => '^5.4.1',
                 'kariricode/graphql' => '^6.1',
                 'kariricode/grpc' => '^6.1',
                 'kariricode/http' => '^6.3',

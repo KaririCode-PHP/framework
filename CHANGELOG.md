@@ -12,7 +12,7 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   same public message through the shared ClientSafe contract while retaining
   FW_9373 and the field extensions. A valid flow passed to Failure::invalid
   raises ValidResultIsNoFailureException.
-- Development tests use released Dependency Injection 5.4, gRPC 6.1 and
+- Development tests use released Dependency Injection 5.4.1, gRPC 6.1 and
   Queue 6.4. Queue 6.3 and earlier are not supported with Exception 3.
   The production kernel still requires no transport implementation.
 

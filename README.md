@@ -143,7 +143,7 @@ composer require kariricode/framework
 ```
 
 Then a container and the components you use, for example
-`kariricode/dependency-injection`, `kariricode/runtime`,
+`kariricode/dependency-injection` ^5.4.1, `kariricode/runtime`,
 `kariricode/http`, `kariricode/configurator` (for an
 `EnvironmentResolver`) and `kariricode/error-handling` (the process-level
 net the runtime installs), and `kariricode/console`, `kariricode/queue` ^6.4,
@@ -204,7 +204,7 @@ assert((string) $response->getBody() === '{"environment":"production"}');
 
 That is the whole shape of an application: a container, the providers, the
 boot, and the HTTP kernel built from the container. It runs with
-`composer require kariricode/framework kariricode/dependency-injection kariricode/http`.
+`composer require kariricode/framework kariricode/dependency-injection:^5.4.1 kariricode/http`.
 The [tutorial](docs/tutorials/first-application.md) builds it step by step and
 serves it; [Serve the application with kariricode/runtime](docs/how-to/serve-with-kariricode-runtime.md)
 shows a production composition root, with the router of kariricode/http, the
@@ -777,7 +777,7 @@ the defects each one fixes.
 
 ## Development
 
-The quality gates run through KaririCode Devkit (`kcode` 1.9.0), with the
+The quality gates run through KaririCode Devkit (`kcode` 1.14.0), with the
 configs committed at the root; there is no QA tool in `require-dev` (only
 kariricode/http, which the suites build messages with, and
 kariricode/dependency-injection, the container the guides' examples boot,
