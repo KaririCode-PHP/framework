@@ -28,7 +28,25 @@ namespace KaririCode\Framework\Exception;
  *
  * Example:
  *
- *     try { $state = $pipeline->run($state); } catch (FlowException $e) { $log->error($e->getMessage()); }
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ * use KaririCode\Framework\Exception\FlowException;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ *
+ * $pipeline = new StatePipeline([
+ *     Stage::data('charge', static fn(int $cents): int
+ *         => throw new RuntimeException('Gateway down.')),
+ * ]);
+ *
+ * try {
+ *     $pipeline->run(PayloadState::create(990));
+ * } catch (FlowException $refused) {
+ *     assert($refused->getCode() === FrameworkCode::StageFailed->value);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-012, ADR-019.
  *

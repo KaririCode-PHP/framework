@@ -32,7 +32,18 @@ use Throwable;
  *
  * Example:
  *
- *     PayloadState::create([static fn() => 1]);   // UnhashableDataException FW_9332
+ * ```php
+ * use KaririCode\Framework\Core\State\PayloadState;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ * use KaririCode\Framework\Exception\UnhashableDataException;
+ *
+ * try {
+ *     PayloadState::create(['callback' => static fn(): int => 1]);
+ * } catch (UnhashableDataException $refused) {
+ *     assert($refused->errorCode === FrameworkCode::UnhashableData);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-015; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

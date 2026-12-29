@@ -6,6 +6,154 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.6.1] - 2026-12-29
+
+From 6.6.0 there is nothing to change in an application. From 6.5 or earlier, read
+[Upgrading from 6.5](README.md#from-65) first: 6.6.0 requires `kariricode/exception` 3
+and changed exit codes of `FlowCommand`.
+
+### Changed
+
+- `composer.json` names, in `suggest` and in `conflict`, the first versions of the other
+  packages for `kariricode/exception` 3: console and observability 7.1, graphql, grpc and
+  websocket 6.1. Earlier versions could not be installed next to 6.6.0 either, because they
+  need 2.x. `composer update "kariricode/*"` updates all of them together;
+  `composer update kariricode/framework` alone, or another package that still needs 2.x,
+  leaves 6.5.0 in place.
+- For the development of this package only: it declares KaririCode Specification 4.11.0, its
+  quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md), and CI runs the
+  gates with KaririCode DevKit 1.15.0, whose signature, commit and SHA-256 it checks first.
+
+### Fixed
+
+- `PackageManifest::cached()` builds the cache again when its file has no
+  `packages`, or something else under that name. It read such a file as an
+  application without packages and booted it without their providers. Where the
+  process cannot write the file, the boot now stops with 9307, as for every cache
+  that has to be built.
+
+### Documentation
+
+- SECURITY.md says that package discovery reads the JSON files of Composer and
+  writes a cache file, which only the application should be able to write.
+- The README says how to update from 6.5: which packages go together, and which exit codes
+  of `FlowCommand` changed in 6.6.0.
+- `SECURITY.md` states within how many days a confirmed vulnerability is corrected, why
+  each runtime dependency is needed, which requirement of ASVS 5.0 each named test
+  serves, and that each release is a signed tag.
+- The docblock of `ConfigurationException` says that a service resolved while
+  registering reaches the caller of `Application::boot()` as
+  `RegistrationFailedException`.
+- The README opens with what the kernel is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+- *Limits* says what the history keeps by default, what its hashes prove, and which
+  components declare no provider; the slot table names the middleware of
+  kariricode/i18n and kariricode/authorization.
+
+## [6.6.0] - 2026-12-29
+
+### Changed
+
+- Require kariricode/exception ^3.0. GraphQL input refusals now expose the
+  same public message through the shared ClientSafe contract while retaining
+  FW_9373 and the field extensions. A valid flow passed to Failure::invalid
+  raises ValidResultIsNoFailureException.
+- Development tests use released Dependency Injection 5.4.1, gRPC 6.1 and
+  Queue 6.4. Queue 6.3 and earlier are not supported with Exception 3.
+  The production kernel still requires no transport implementation.
+
+- Adopt signed DevKit 1.14.0 and its first-party cognitive complexity rule (E-099), preserving the remaining toolchain pins and quality thresholds.
+
+- **What a stage refuses is an answer of the command** (ADR-027). An exception
+  whose family is the caller's fault, such as a `NotFound`, came out of a
+  `FlowCommand` as `[CN_9002] The command … ended on an exception it did not
+  catch.` with exit code 1, where HTTP answers 404. `FlowCommand` now writes
+  `✗ <message>` on the error output, with the origin at `-v`, and exits with
+  the sysexits(3) code of the family under either `ExitCodePolicy`: 65
+  Validation, 64 Protocol, 66 NotFound, 77 Unauthenticated and
+  PermissionDenied, 75 Conflict and ResourceExhausted. A failure still reaches
+  the console's `Application`.
+
+  **If a script tests for exit code 1** after a refusal, test for the code of
+  the family, or for any code other than 0.
+
+### Fixed
+
+- `FlowCommand::report()` wrote `<error>…</error>`, a tag kariricode/console
+  does not have, so the user read the tag around each error, on a terminal and
+  in a pipe. It writes the console's `<e>` style.
+
+## [6.5.0] - 2026-12-23
+
+### Changed
+
+- **What a stage refuses reaches the caller as it was thrown** (ADR-026). An
+  `Exception` whose family is the caller's fault (Validation, Protocol,
+  NotFound, Unauthenticated, PermissionDenied, Conflict, ResourceExhausted)
+  halted the run inside `StageFailedException` (9343, Runtime): HTTP answered
+  500 for an item that does not exist, and the queue tried the job again until
+  its attempts ended. The README and ADR-022 already said that it arrived unchanged. Any
+  other `Exception` still arrives inside 9343, with the state.
+
+  **If you catch `StageFailedException` to read a refusal in its cause**, catch
+  the refusal itself; the state does not travel with it.
+
+## [6.4.0] - 2026-12-22
+
+### Changed
+
+- kariricode/console 7.0 installs next to the framework: `conflict` allows
+  `^6.0 || ^7.0`. `FlowCommand` uses the `Command`, `Input` and `Output`
+  contracts, which 7.0 does not change; the suites pass on both.
+- kariricode/observability 7.0 installs next to the framework: `conflict`
+  allows `^6.0 || ^7.0`. `FlowTelemetry` and `BootTelemetry` use the
+  `Observability` contract, which 7.0 does not change; the suites pass on both.
+  Without this, an application that uses both could not take 7.0, nor with it
+  the provider defaults that kariricode/configurator 7.0 reads.
+
+### Added
+
+- `observeFailure`, the last, optional argument of `FlowEdge` and
+  `FlowHandler`: a closure that receives the exception and the request of a
+  run that threw (ADR-024).
+- `FlowTelemetry::failed()`, the closure to pass there: it counts the run in
+  `flow.runs` with `outcome` = `failed` and `error.type`, the class of the
+  exception.
+- `FlowJobHandler::forFlow(flow, decode)`: the handler of a flow, whose edge
+  already encodes with `settle()` (ADR-025).
+- `JobNotSettledException` (9374, Configuration).
+
+### Fixed
+
+- `FlowJobHandler` recorded a job the flow had rejected as completed when
+  the encoder returned the rejection instead of throwing it. An answer other
+  than `null` now fails the job, with 9374 as the cause of the queue's
+  `PermanentFailureException`: it goes to the dead-letter queue at once and
+  the flow does not run again (ADR-025). **Check your own encoders**: one
+  that returns a value for a completed run, which was ignored, now fails the
+  job after its flow ran; return `null`, or use `FlowJobHandler::settle()`.
+- A flow that throws, such as a stage that fails under FailFast (9343), left
+  no metric, because `observe` runs only after a run that returned.
+  `FlowEdge::handle()`, `FlowEdge::handleAsync()` and `FlowHandler::handle()`
+  now call `observeFailure` and rethrow the exception unchanged. **To export
+  failed runs, wire both closures** of one `FlowTelemetry`:
+  `observe: $telemetry(...)` and `observeFailure: $telemetry->failed(...)`.
+  An edge without `observeFailure` works as before; with it, a dashboard
+  that sums every `outcome` of `flow.runs` counts the failed runs too.
+
+## [6.3.2] - 2026-12-21
+
+### Fixed
+
+- `PayloadState::hasIntactHistory()` now checks the live payload against its recorded hash even when no transitions are retained. This detects external drift; it does not prevent mutation or guarantee deep immutability. A successful history check now also serializes the live payload; serialization failures are reported as `FlowException` 9332.
+
+## [6.3.1] - 2026-12-20
+
+### Changed
+
+- Clarified the security policy's scope, private reporting instructions, and
+  responsibilities for downstream integrations. No runtime code changed.
+
 ## [6.3.0] - 2026-12-18
 
 The protocol edges that ADR-021 announced (ADR-023): a flow serves the

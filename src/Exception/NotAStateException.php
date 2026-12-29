@@ -29,7 +29,21 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     $pipeline->run($state);   // a stage returns an array: NotAStateException FW_9344
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ * use KaririCode\Framework\Exception\NotAStateException;
+ *
+ * $pipeline = new StatePipeline([Stage::state('total', static fn(PayloadState $state): array => [])]);
+ *
+ * try {
+ *     $pipeline->run(PayloadState::create(990));
+ * } catch (NotAStateException $refused) {
+ *     assert($refused->stage === 'total' && $refused->type === 'array');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-015; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

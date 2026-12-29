@@ -31,9 +31,16 @@ namespace KaririCode\Framework\Core\Http;
  *
  * Example:
  *
- *     $stack = MiddlewareStack::empty()
- *         ->with(MiddlewareSlot::Authentication, HttpAuthenticationMiddleware::class)
- *         ->with(MiddlewareSlot::Correlation, RequestIdMiddleware::class);   // runs first, though listed last
+ * ```php
+ * use KaririCode\Framework\Core\Http\MiddlewareSlot;
+ * use KaririCode\Framework\Core\Http\MiddlewareStack;
+ *
+ * $stack = MiddlewareStack::empty()
+ *     ->with(MiddlewareSlot::Authentication, 'auth')
+ *     ->with(MiddlewareSlot::Correlation, 'request-id');   // listed last, runs first
+ *
+ * assert($stack->ids() === ['request-id', 'auth']);
+ * ```
  *
  * References: ADR-021; PHP-FIG PSR-15; RFC 9457 (problem details); W3C
  * Trace Context; WHATWG Fetch §3.2 (the CORS protocol); OWASP ASVS 5.0

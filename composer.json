@@ -33,50 +33,50 @@
     "require": {
         "php": "^8.4",
         "kariricode/contract": "^2.16",
-        "kariricode/exception": "^2.1",
+        "kariricode/exception": "^3.0",
         "psr/clock": "^1.0",
         "psr/http-message": "^2.0",
         "psr/http-server-handler": "^1.0",
         "psr/http-server-middleware": "^1.0"
     },
     "require-dev": {
-        "kariricode/console": "^6.0",
-        "kariricode/dependency-injection": "^5.0",
-        "kariricode/graphql": "^6.0",
-        "kariricode/grpc": "^6.0",
-        "kariricode/http": "^6.0.1",
-        "kariricode/observability": "^6.0",
-        "kariricode/queue": "^6.0",
-        "kariricode/websocket": "^6.0"
+        "kariricode/console": "^7.1",
+        "kariricode/dependency-injection": "^5.4.1",
+        "kariricode/graphql": "^6.1",
+        "kariricode/grpc": "^6.1",
+        "kariricode/http": "^6.3",
+        "kariricode/observability": "^7.1",
+        "kariricode/queue": "^6.4",
+        "kariricode/websocket": "^6.1"
     },
     "conflict": {
-        "kariricode/console": "<6.0 || >=7.0",
-        "kariricode/graphql": "<6.0 || >=7.0",
-        "kariricode/grpc": "<6.0 || >=7.0",
-        "kariricode/observability": "<6.0 || >=7.0",
-        "kariricode/queue": "<6.0 || >=7.0",
-        "kariricode/websocket": "<6.0 || >=7.0"
+        "kariricode/console": "<7.1 || >=8.0",
+        "kariricode/graphql": "<6.1 || >=7.0",
+        "kariricode/grpc": "<6.1 || >=7.0",
+        "kariricode/observability": "<7.1 || >=8.0",
+        "kariricode/queue": "<6.4 || >=7.0",
+        "kariricode/websocket": "<6.1 || >=7.0"
     },
     "suggest": {
-        "kariricode/dependency-injection": "The BindableContainer an application boots on (^5.0)",
-        "kariricode/runtime": "Serves HttpKernel on FrankenPHP, RoadRunner, Swoole or PHP-FPM, and installs the process-level net (^6.0)",
-        "kariricode/error-handling": "The process-level net the runtime installs: each failure reported once, with a correlation ID (^2.0)",
-        "kariricode/async": "Promises on an event loop for AsyncPipeline, Flow::runAsync() and FlowEdge::handleAsync(); its provider binds kariricode/contract's promise port (^6.0)",
-        "kariricode/http": "RouterRequestHandler, the request handler at the end of the pipeline, and PSR-15 middleware (^6.0)",
-        "kariricode/dotenv": "An EnvironmentResolver over .env files, for Environment::fromResolver() (^5.0)",
-        "kariricode/configurator": "An EnvironmentResolver over the process environment, for Environment::fromResolver() (^6.0)",
-        "kariricode/sanitizer": "SanitizationProcessor, the Sanitizer port of Preparation::through() (^3.1)",
-        "kariricode/validator": "ValidationProcessor, the Validator port of Preparation::through() (^4.1)",
-        "kariricode/transformer": "TransformationProcessor, the Transformer port of Preparation::through() (^4.1)",
-        "kariricode/observability": "RequestIdMiddleware, TracingMiddleware and MetricsMiddleware for the Correlation, Tracing and Metrics slots; FlowTelemetry and BootTelemetry export flow runs and boot reports (^6.0)",
-        "kariricode/rate-limiter": "RateLimitMiddleware for the Throttle slot (^4.1)",
+        "kariricode/dependency-injection": "The BindableContainer an application boots on (^5.4)",
+        "kariricode/runtime": "Serves HttpKernel on FrankenPHP, RoadRunner, Swoole or PHP-FPM, and installs the process-level net (^6.3)",
+        "kariricode/error-handling": "The process-level net the runtime installs: each failure reported once, with a correlation ID (^2.3)",
+        "kariricode/async": "Promises on an event loop for AsyncPipeline, Flow::runAsync() and FlowEdge::handleAsync(); its provider binds kariricode/contract's promise port (^6.2)",
+        "kariricode/http": "RouterRequestHandler, the request handler at the end of the pipeline, and PSR-15 middleware (^6.3)",
+        "kariricode/dotenv": "An EnvironmentResolver over .env files, for Environment::fromResolver() (^5.2)",
+        "kariricode/configurator": "An EnvironmentResolver over the process environment, for Environment::fromResolver() (^7.1)",
+        "kariricode/sanitizer": "SanitizationProcessor, the Sanitizer port of Preparation::through() (^3.3)",
+        "kariricode/validator": "ValidationProcessor, the Validator port of Preparation::through() (^5.1)",
+        "kariricode/transformer": "TransformationProcessor, the Transformer port of Preparation::through() (^4.3)",
+        "kariricode/observability": "RequestIdMiddleware, TracingMiddleware and MetricsMiddleware for the Correlation, Tracing and Metrics slots; FlowTelemetry and BootTelemetry export flow runs and boot reports (^7.1)",
+        "kariricode/rate-limiter": "RateLimitMiddleware for the Throttle slot (^4.3)",
         "kariricode/authenticator": "HttpAuthenticationMiddleware for the Authentication slot (^7.0)",
-        "kariricode/tenancy": "TenantMiddleware for the Tenancy slot (^5.1)",
-        "kariricode/console": "FlowCommand, a flow served as a console command (^6.0)",
-        "kariricode/queue": "FlowJobHandler, a flow served as the handler of a queued job (^6.0)",
-        "kariricode/grpc": "FlowService, the methods of a gRPC service served by flows (^6.0)",
-        "kariricode/graphql": "FlowResolver, a field resolved by a flow (^6.0)",
-        "kariricode/websocket": "FlowMessageHandler, the messages of a WebSocket served by a flow (^6.0)"
+        "kariricode/tenancy": "TenantMiddleware for the Tenancy slot (^5.3)",
+        "kariricode/console": "FlowCommand, a flow served as a console command (^7.1)",
+        "kariricode/queue": "FlowJobHandler, a flow served as the handler of a queued job (^6.4)",
+        "kariricode/grpc": "FlowService, the methods of a gRPC service served by flows (^6.1)",
+        "kariricode/graphql": "FlowResolver, a field resolved by a flow (^6.1)",
+        "kariricode/websocket": "FlowMessageHandler, the messages of a WebSocket served by a flow (^6.1)"
     },
     "autoload": {
         "psr-4": {
@@ -105,7 +105,8 @@
             "@composer audit --locked",
             "@composer audit --locked --working-dir=.kcode",
             "kcode secret:scan",
-            "kcode secret:scan --self-test"
+            "kcode secret:scan --self-test",
+            "kcode test --group=fail-closed"
         ],
         "sbom": "kcode sbom sbom.cdx.json",
         "cs-check": "kcode cs:fix --check",
@@ -137,7 +138,7 @@
                 "version": "5.0",
                 "level": 2
             },
-            "spec": "4.8.1",
+            "spec": "4.11.0",
             "error-code-range": "FW 9300–9399"
         },
         "branch-alias": {

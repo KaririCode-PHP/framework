@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Tests\Unit\Core\Pipeline;
 
 use ArrayObject;
+use KaririCode\Contract\Exception\Conflict;
 use KaririCode\Framework\Core\Pipeline\AsyncPipeline;
 use KaririCode\Framework\Core\Pipeline\ErrorAction;
 use KaririCode\Framework\Core\Pipeline\ErrorStrategy;
@@ -203,6 +204,19 @@ final class AsyncPipelineTest extends TestCase
         self::assertSame(2, $error->state->data);
         self::assertSame(2, $error->state->version);
         self::assertSame(['payment', \RuntimeException::class, 402, 'declined'], [$error->state->errors[0]->stage, $error->state->errors[0]->type, $error->state->errors[0]->code, $error->state->errors[0]->message]);
+        self::assertSame([], $this->ran->getArrayCopy());
+    }
+
+    #[Test]
+    #[DataProvider('failures')]
+    #[Group('fail-closed')]
+    public function aRefusalRejectsThePromiseAsItWasThrown(string $how): void
+    {
+        $refusal = new class ('sold out') extends \RuntimeException implements Conflict {};
+        $outcome = Outcome::of($this->pipeline([$this->failing(name: 'reserve', how: $how, error: $refusal), $this->recording('receipt')])->run(PayloadState::create(data: 1)));
+        $this->tasks->run();
+
+        self::assertSame($refusal, self::rejected($outcome));
         self::assertSame([], $this->ran->getArrayCopy());
     }
 

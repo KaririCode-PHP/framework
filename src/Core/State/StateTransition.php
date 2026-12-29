@@ -32,8 +32,17 @@ namespace KaririCode\Framework\Core\State;
  *
  * Example:
  *
- *     $next = $state->transform(static fn(mixed $data): int => 2);
- *     $next->history[0]->inputHash === $state->hash; // and outputHash === $next->hash
+ * ```php
+ * use KaririCode\Framework\Core\State\PayloadState;
+ *
+ * $state = PayloadState::create(990);
+ * $next = $state->transform(static fn(int $cents): int => $cents + 500);
+ * $transition = $next->history[0];
+ *
+ * assert($transition->version === 2 && $transition->snapshot === 1490);
+ * assert($transition->inputHash === $state->hash && $transition->outputHash === $next->hash);
+ * assert(!$transition->isReversion());
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §4.2.1, §4.2.3 (Algorithm 7), §4.4
  * (Theorem 4.4.5).

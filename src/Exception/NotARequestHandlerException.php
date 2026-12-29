@@ -30,7 +30,21 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     HttpKernel::fromContainer($container, 'router');   // NotARequestHandlerException FW_9320
+ * ```php
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Http\HttpKernel;
+ * use KaririCode\Framework\Exception\NotARequestHandlerException;
+ *
+ * $container = new Container();
+ * $container->instance('router', new stdClass());
+ *
+ * try {
+ *     HttpKernel::fromContainer($container, 'router');
+ * } catch (NotARequestHandlerException $refused) {
+ *     assert($refused->id === 'router' && $refused->type === 'stdClass');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-006; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

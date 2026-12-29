@@ -85,7 +85,9 @@ with the encoder its protocol needs: `FlowCommand::report()` exits 0, or
 prints each error of a rejected input on a line of its own, escaped, and
 exits 65 (`EX_DATAERR`); `FlowJobHandler::settle()` sends a job whose input
 the flow rejects to the dead-letter queue at once, since a retry cannot
-change its input. Both need their package installed, at `^6.0`:
+change its input, and `FlowJobHandler::forFlow()` builds the handler with
+it. Both need their package installed, kariricode/console `^7.1` and
+kariricode/queue `^6.4`:
 
 ```php
 use KaririCode\Console\Contract\InputDefinition;
@@ -149,11 +151,10 @@ assert(str_contains($output->fetch(), 'quantity: The quantity must be a <number>
 
 // the handler of a queued job
 $queue = new JobQueue(new MemoryDriver());
-$queue->registerHandler(PlaceOrder::class, new FlowJobHandler(new FlowEdge(
+$queue->registerHandler(PlaceOrder::class, FlowJobHandler::forFlow(
     flow: $order,
     decode: static fn(QueueDelivery $delivery): array => ['quantity' => $delivery->job instanceof PlaceOrder ? $delivery->job->quantity : ''],
-    encode: FlowJobHandler::settle(...),
-)));
+));
 
 $queue->dispatch(new PlaceOrder(' 21 '));
 assert($queue->processNext()?->success === true);
@@ -164,11 +165,21 @@ assert($queue->processNext() === null);       // no retry was scheduled
 assert($queue->status()->failed === 1);       // the job is in the dead-letter queue
 ```
 
-A stage that throws is not the adapters' to judge: the exception reaches the
-console's `Application`, whose `ExitCodePolicy` gives the exit code, or the
-queue, whose retry policy decides. An encoder of your own that answers
+A stage that refuses, with an exception that is the caller's fault, answers
+the command: `FlowCommand` prints its message on the error output and exits
+with the sysexits(3) code of its family, 66 for a `NotFound`, 75 for a
+`Conflict`, 77 for a `PermissionDenied`, whatever the `ExitCodePolicy`
+([ADR-027](../adr/ADR-027-a-refusal-is-an-answer-of-the-command.md)). The queue
+receives the refusal as it was thrown, so an item that does not exist is not
+tried again. What fails in a stage arrives at both as `StageFailedException`
+(9343): the console's `Application` gives the exit code by its policy, and the
+queue tries the job again
+([ADR-026](../adr/ADR-026-a-refusal-keeps-its-family.md)). An encoder of your own that answers
 something other than an `ExitCode` stops the command with
-`NotAnExitCodeException` (9370).
+`NotAnExitCodeException` (9370); one that answers a job with anything but
+`null` sends it to the dead-letter queue with `JobNotSettledException`
+(9374), because the answer may be a rejection the queue would take for a
+success ([ADR-025](../adr/ADR-025-a-job-the-encoder-does-not-settle.md)).
 
 ## Use the adapters for gRPC, GraphQL and WebSocket
 
@@ -307,11 +318,17 @@ A rejected input is observed too, with no run. The export runs inside the
 request, so a slow sink slows the answer; on an event loop, `handleAsync()`
 runs `observe` once the result settles, still before the encoder.
 
+A flow that throws has no `FlowResult`, so `observe` does not run. Pass
+`observeFailure` to hear of it: it receives the exception and the request,
+and the edge then rethrows the exception unchanged
+([ADR-024](../adr/ADR-024-a-run-that-throws-is-observed.md)).
+
 With kariricode/observability installed, `FlowTelemetry` is that observer
 for you. It records each run under the name you give the flow: `flow.runs`
 by outcome, `flow.preparation.errors` by the code of each error of a
 rejected input, and the durations of a completed run and of each of its
-stages. Its labels never hold the input or an error's field, which could
+stages. Its `failed()` is the `observeFailure`: it counts a run that threw,
+with the class of the exception. Its labels never hold the input or an error's field, which could
 be unbounded:
 
 ```php
@@ -340,11 +357,13 @@ $double = new Flow(
     retention: RetentionPolicy::disabled(),
 );
 $metrics = new MetricRegistry();
+$telemetry = new FlowTelemetry(new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer()), 'orders.double');
 $observed = new FlowEdge(
     flow: $double,
     decode: static fn(mixed $input): mixed => $input,
     encode: static fn(FlowResult $result): bool => !$result->isRejected(),
-    observe: (new FlowTelemetry(new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer()), 'orders.double'))(...),
+    observe: $telemetry(...),
+    observeFailure: $telemetry->failed(...),
 );
 
 $observed->handle(3);

@@ -30,7 +30,18 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     MiddlewareStack::empty()->with(MiddlewareSlot::Cors, CorsMiddleware::class, CorsMiddleware::class);   // DuplicateMiddlewareException FW_9323
+ * ```php
+ * use KaririCode\Framework\Core\Http\MiddlewareSlot;
+ * use KaririCode\Framework\Core\Http\MiddlewareStack;
+ * use KaririCode\Framework\Exception\DuplicateMiddlewareException;
+ *
+ * try {
+ *     MiddlewareStack::empty()->with(MiddlewareSlot::Cors, 'cors', 'cors');
+ * } catch (DuplicateMiddlewareException $refused) {
+ *     assert($refused->id === 'cors');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-021; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

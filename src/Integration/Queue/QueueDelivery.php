@@ -25,7 +25,25 @@ use KaririCode\Queue\Core\JobEnvelope;
  *
  * Example:
  *
- *     decode: static fn(QueueDelivery $delivery): array => ['order' => $delivery->job->orderId],
+ * ```php
+ * use KaririCode\Framework\Integration\Queue\QueueDelivery;
+ * use KaririCode\Queue\Contract\Job;
+ * use KaririCode\Queue\Core\JobEnvelope;
+ * use KaririCode\Queue\Core\JobIdentifier;
+ *
+ * $job = new class implements Job {
+ *     public string $order = 'A-1001';
+ * };
+ * $envelope = new JobEnvelope(
+ *     $job,
+ *     new JobIdentifier('0190b6f2-1c4e-7a31-9d2b-5f0c8e7a4b10'),
+ *     new DateTimeImmutable('2026-01-01'),
+ * );
+ * $decode = static fn(QueueDelivery $delivery): array
+ *     => ['order' => $delivery->job->order, 'attempts' => $delivery->envelope->attempts];
+ *
+ * assert($decode(new QueueDelivery($job, $envelope)) === ['order' => 'A-1001', 'attempts' => 0]);
+ * ```
  *
  * References: ADR-016, ADR-022.
  *

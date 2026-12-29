@@ -47,9 +47,19 @@ use Psr\Clock\ClockInterface;
  *
  * Example:
  *
- *     $state = PayloadState::create(data: ['total' => 10]);
- *     $next = $state->transform(static fn(array $data): array => ['total' => $data['total'] + 2]);
- *     // $state->version === 1, $next->version === 2, $next->history[0]->inputHash === $state->hash
+ * ```php
+ * use KaririCode\Framework\Core\State\PayloadState;
+ *
+ * $state = PayloadState::create(['total' => 990]);
+ * $next = $state->transform(static fn(array $order): array => ['total' => $order['total'] + 500]);
+ *
+ * assert($state->version === 1 && $next->version === 2);
+ * $paid = $next->transform(static fn(array $order): array => ['total' => 0]);
+ *
+ * assert($next->history[0]->inputHash === $state->hash);
+ * assert($paid->revertTo(2)?->data === ['total' => 1490]);
+ * assert($paid->revertTo(1) === null);   // version 1 has no transition: keep $state itself
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §4.1, §4.2 (Algorithm 7), §4.4
  * (Theorems 4.4.1, 4.4.4, 4.4.5), §12.2, §12.5; Spec V4.3.3 §5.2, §12.

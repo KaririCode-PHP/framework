@@ -32,7 +32,17 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     PackageManifest::fromComposer(__DIR__);   // before composer install: ManifestUnreadableException FW_9305
+ * ```php
+ * use KaririCode\Framework\Core\Discovery\PackageManifest;
+ * use KaririCode\Framework\Exception\ManifestUnreadableException;
+ *
+ * try {
+ *     PackageManifest::fromComposer(sys_get_temp_dir() . '/no-such-shop');
+ * } catch (ManifestUnreadableException $refused) {
+ *     assert(str_ends_with($refused->composerFile, 'composer.json'));
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-021; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

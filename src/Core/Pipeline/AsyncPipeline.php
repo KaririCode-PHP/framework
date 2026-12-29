@@ -24,8 +24,9 @@ use Throwable;
  * before any stage runs. The promise fulfills with the PipelineRun the
  * synchronous run would return. The strategy acts on the chain: when a
  * stage throws an Exception, or its promise rejects with one,
- * StatePipeline::recover() decides, so FailFast rejects with
- * FlowException 9343 carrying the state with the error added, Accumulate
+ * StatePipeline::recover() decides, so FailFast rejects with the refusal
+ * as it was thrown, or with FlowException 9343 carrying the state with the
+ * error added for a failure (ADR-026), Accumulate
  * adds the error and the next stage runs, and Custom asks the handler. A
  * rejection the strategy does not recover passes the remaining stages
  * without running them (Promises/A+ 2.2.7.4): 9343, 9344 for a stage that
@@ -48,11 +49,49 @@ use Throwable;
  *
  * Example:
  *
- *     $pipeline = new AsyncPipeline(pipeline: $statePipeline, promises: $promises);
- *     $pipeline->run(PayloadState::create(data: $order))->then(
- *         static fn(PipelineRun $run): mixed => $encoder->state($run->state),
- *         static fn(\Throwable $error): mixed => $encoder->failure($error),
- *     );
+ * ```php
+ * use KaririCode\Contract\Async\Promise;
+ * use KaririCode\Contract\Async\PromiseFactory;
+ * use KaririCode\Framework\Core\Pipeline\AsyncPipeline;
+ * use KaririCode\Framework\Core\Pipeline\PipelineRun;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ *
+ * final class Settled implements Promise
+ * {
+ *     public function __construct(private mixed $value) {}
+ *
+ *     public function then(?callable $onFulfilled = null, ?callable $onRejected = null): Promise
+ *     {
+ *         $next = $onFulfilled($this->value);
+ *
+ *         return $next instanceof Promise ? $next : new self($next);
+ *     }
+ * }
+ *
+ * // stands in for the promise factory of the application's event loop
+ * $promises = new class implements PromiseFactory {
+ *     public function resolved(mixed $value): Promise
+ *     {
+ *         return new Settled($value);
+ *     }
+ *
+ *     public function rejected(Throwable $reason): Promise
+ *     {
+ *         throw $reason;
+ *     }
+ * };
+ * $pipeline = new StatePipeline([Stage::data('tax', static fn(int $cents): int => $cents + 99)]);
+ * $total = 0;
+ * (new AsyncPipeline($pipeline, $promises))->run(PayloadState::create(990))->then(
+ *     static function (PipelineRun $run) use (&$total): void {
+ *         $total = $run->state->data;
+ *     },
+ * );
+ *
+ * assert($total === 1089);
+ * ```
  *
  * References: ADR-015, ADR-017, ADR-018; ARFA 1.3 §4.3.2 (Algorithm 2),
  * §6.3, §9.2; Promises/A+; kariricode/contract ADR-013.
@@ -70,7 +109,7 @@ final readonly class AsyncPipeline
      * Chains every stage over `$state`, in order, and returns before the
      * first one runs.
      *
-     * @return Promise<PipelineRun> rejected with FlowException 9343 when a stage fails and the strategy halts, 9344 when a stage settles with no state, or the Error a stage raised
+     * @return Promise<PipelineRun> rejected with FlowException 9343 when a stage fails and the strategy halts, with what a stage refused, as it was thrown, when the strategy halts (ADR-026), with 9344 when a stage settles with no state, or with the Error a stage raised
      */
     public function run(PayloadState $state): Promise
     {

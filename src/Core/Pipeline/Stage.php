@@ -34,8 +34,19 @@ use KaririCode\Framework\Exception\InvalidStageNameException;
  *
  * Example:
  *
- *     $total = Stage::data('total', static fn(array $order): array => [...$order, 'total' => array_sum($order['items'])]);
- *     $audit = Stage::state('audit', static fn(PayloadState $state): PayloadState => $state);
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ *
+ * $total = Stage::data('total', static fn(array $order): array
+ *     => [...$order, 'total' => array_sum($order['items'])]);
+ * $audit = Stage::state('audit', static fn(PayloadState $state): PayloadState => $state);
+ *
+ * $run = (new StatePipeline([$total, $audit]))->run(PayloadState::create(['items' => [990, 500]]));
+ *
+ * assert($run->state->data['total'] === 1490);
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §4.1 (Axiom 4.1.2), §4.3.1, §9.2.
  *

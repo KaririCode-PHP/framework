@@ -12,7 +12,7 @@ use KaririCode\Observability\Contract\Observability;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Exports the report of a boot to kariricode/observability 6 (ADR-022):
+ * Exports the report of a boot to kariricode/observability 7 (ADR-022):
  * `framework.boot.duration_ms`, a histogram of the boot, and
  * `framework.boot.providers`, a gauge of the providers it registered, both
  * labelled with the `environment`. Under PHP-FPM every request boots, so
@@ -27,7 +27,25 @@ use KaririCode\Observability\Contract\Observability;
  *
  * Example:
  *
- *     (new BootTelemetry($observability))($application->boot());
+ * ```php
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ * use KaririCode\Framework\Integration\Observability\BootTelemetry;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Core\ObservabilityFacade;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ *
+ * $metrics = new MetricRegistry();
+ * $observability = new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer());
+ * $report = Application::create(__DIR__, Environment::Testing, new Container())->boot();
+ *
+ * (new BootTelemetry($observability))($report);
+ *
+ * assert(count($metrics->collect()->histograms) === 1);   // framework.boot.duration_ms
+ * assert(count($metrics->collect()->gauges) === 1);       // framework.boot.providers
+ * ```
  *
  * References: ADR-021, ADR-022.
  *

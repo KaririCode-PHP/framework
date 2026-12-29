@@ -24,12 +24,16 @@ namespace KaririCode\Framework\Core\Adaptive;
  *
  * Example:
  *
- *     $rule = new ThresholdRule(
- *         metric: 'processor.analytics.duration',
- *         comparison: Comparison::Above,
- *         threshold: 200.0,
- *         action: AdaptationAction::skipStage('analytics'),
- *     );
+ * ```php
+ * use KaririCode\Framework\Core\Adaptive\AdaptationAction;
+ * use KaririCode\Framework\Core\Adaptive\AdaptationKind;
+ *
+ * $skip = AdaptationAction::skipStage('analytics');
+ * $page = AdaptationAction::alert('Checkout is slow.');
+ *
+ * assert($skip->kind === AdaptationKind::SkipStage && $skip->target === 'analytics');
+ * assert($page->kind === AdaptationKind::Alert && $page->target === 'Checkout is slow.');
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §3.4.2, §9.3, §9.5.
  *

@@ -30,7 +30,28 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     HttpKernel::fromContainer($container, 'router', ['cors']);   // NotAMiddlewareException FW_9321
+ * ```php
+ * use KaririCode\Framework\Core\Http\HttpKernel;
+ * use KaririCode\Framework\Exception\NotAMiddlewareException;
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ * use Psr\Http\Server\RequestHandlerInterface;
+ *
+ * $handler = new class implements RequestHandlerInterface {
+ *     public function handle(ServerRequestInterface $request): ResponseInterface
+ *     {
+ *         return (new HttpFactory())->createResponse();
+ *     }
+ * };
+ *
+ * try {
+ *     new HttpKernel($handler, [new stdClass()]);
+ * } catch (NotAMiddlewareException $refused) {
+ *     assert($refused->type === 'stdClass');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-006; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

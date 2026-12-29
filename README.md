@@ -6,34 +6,27 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
+[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
 
-The kernel of the KaririCode Framework: runs the ARFA 1.3 Core, keeps business logic independent of the protocol (HTTP, gRPC, GraphQL, WebSocket, SSE, CLI) and boots the providers of the ecosystem's components in two phases.
+Boots an application on your container and serves the same business flow over HTTP, gRPC, the console or a queue.
 
-The kernel of the KaririCode Framework, for PHP 8.4, and the reference
-implementation of the Core of ARFA 1.3, the Adaptive Reactive Flow
-Architecture: immutable payload states with a hash-chained history,
-composable pipelines with error strategies, run synchronously or on the
-promises of an event loop, the Data Preparation Object gateway and
-adaptive rules per run. Business logic written as a flow does
-not depend on the protocol it is served over (ARFA Principle 4). HTTP has
-its edge here: a PSR-15 pipeline built once, at boot (`HttpKernel`,
-`FlowHandler`), that kariricode/runtime serves on FrankenPHP, RoadRunner,
-Swoole or PHP-FPM. gRPC, GraphQL, WebSocket, SSE and the console are
-components of the ecosystem, each with its own provider.
+An operation such as "place an order" often starts as an HTTP endpoint and is needed
+later in a console command, a queue worker or a gRPC method. This kernel lets you
+write it once, as a flow: the input is checked before it becomes data, the steps run
+in order, and the result goes back in the form of each protocol. Around the flow, it
+starts the application: it loads the service providers, orders the HTTP middleware
+and stops with a coded error when something is set up wrong. Use it to build an HTTP
+API, a worker and an administration command that share their operations, or a process
+that must show what each step did to its data.
 
-The kernel boots those providers on the container you choose, in two
-phases: every provider registers its bindings, then every provider boots,
-with all of them in place; a provider that resolves a service too early, or
-throws, stops the boot with a coded exception. It reads the environment
-without guessing.
-
-No KaririCode component is required: the kernel depends on
-kariricode/contract, kariricode/exception, PSR-7/PSR-15 and the PSR-20
-clock, and finds nothing by class name (ADR-003).
+It needs no running service. It takes a container that implements the
+`BindableContainer` interface of `kariricode/contract`, such as
+`kariricode/dependency-injection`, and any PSR-7 messages; every other component is
+your choice.
 
 ## Contents
 
+- [Overview](#overview)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -58,75 +51,112 @@ clock, and finds nothing by class name (ADR-003).
 - [Changelog](#changelog)
 - [License](#license)
 
+## Overview
+
+The kernel has two parts, and you can use each one alone.
+
+- **The boot** takes a container, an environment and a list of providers. Every
+  provider registers its services, and only then does each one boot, so none depends
+  on another having registered first. The HTTP kernel is then built once from the
+  container.
+- **A flow** takes decoded input and returns a result: it cleans and validates the
+  input, builds your input object, and passes an immutable state through named steps.
+  It implements the Core level of ARFA 1.3, the Adaptive Reactive Flow Architecture.
+  An adapter decodes the request of a protocol and encodes the result.
+
+| You want to | Use | See |
+|---|---|---|
+| start an application from its installed packages | `Application`, `PackageManifest` | [Usage](#usage), [Package discovery](#package-discovery) |
+| put CORS, error, rate limit and login middleware in a safe order | `MiddlewareStack` | [HTTP kernel](#http-kernel) |
+| offer one operation over HTTP and as a console command | a `Flow` in `FlowHandler` and `FlowCommand` | [ARFA core](#arfa-core), [Integration](#integration) |
+| process jobs, and set aside those with invalid input | `FlowJobHandler` | [Serve a flow on any protocol](docs/how-to/serve-a-flow-on-any-protocol.md#use-the-adapters-for-the-console-and-the-queue) |
+| see what each step did to the data, or go back to an earlier version | `PayloadState` with a history | [Keep data in a state](docs/how-to/run-input-through-the-arfa-flow.md#1-keep-data-in-a-payloadstate) |
+| measure runs, failures and steps | `FlowTelemetry` | [Export each run](docs/how-to/serve-a-flow-on-any-protocol.md#export-each-run) |
+| test an application without a server | a fresh boot and requests in memory | [Test an application](docs/how-to/test-an-application.md) |
+
+**Boundaries.** The kernel has no router, container, configuration loader, database
+or view. The application chooses those, writes the rules and stores the results; the
+history of a flow lives in memory, with its state.
+[`kariricode/runtime`](https://github.com/KaririCode-PHP/runtime) serves the HTTP
+kernel on PHP-FPM, FrankenPHP, RoadRunner or Swoole,
+[`kariricode/router`](https://github.com/KaririCode-PHP/router) and
+[`kariricode/http`](https://github.com/KaririCode-PHP/http) route the requests, and
+[`kariricode/cli`](https://github.com/KaririCode-PHP/cli) creates a complete
+application on this kernel with `kcli new`.
+[The ecosystem map](docs/explanation/the-ecosystem-map.md) shows where each
+component connects.
+
 ## Features
 
-- **The ARFA 1.3 Core** (ADR-015, ADR-016): `PayloadState` with
-  versions, retention, a SHA-256 hash chain, timestamps from a PSR-20
-  clock and history snapshots sealed by the application's own
-  encryption (ARFA 1.3 §12.5); `StatePipeline` with
-  FailFast, Accumulate and Custom strategies and per-run metrics; the
-  `Preparation` gateway that builds a DPO only from validated input, from
-  closures or through the contract's `Sanitizer`, `Validator` and
-  `Transformer` ports that kariricode/sanitizer, validator and transformer
-  implement (ADR-021);
-  `AdaptiveControl` with operator-written threshold rules; `Flow`,
-  which runs them in ARFA's order; and `FlowHandler`, which serves a flow
-  as a PSR-15 handler, from the decoded request to the encoded response.
-- **The same pipeline on promises** (ADR-018): `AsyncPipeline`,
-  `Flow::runAsync()` and `FlowEdge::handleAsync()` run ARFA's Algorithm 2
-  on kariricode/contract's promise port, under the same strategies and
-  measurements, on the event loop the application brings (kariricode/async
-  binds the port); the kernel requires no loop.
-- **Protocol independence** (ARFA 1.3, Principle 4): a flow takes decoded
-  input and returns a result, whatever the transport. `FlowHandler` serves it
-  over HTTP and `FlowEdge` behind any other native request, a command line,
-  a gRPC call or a GraphQL operation, routed by the normalizers of
-  kariricode/grpc, graphql, websocket, sse and console; both export each run
-  through `observe` (ADR-016).
-- **The console, the queue, observability and the protocols, adapted**
-  (ADR-022, ADR-023): `FlowCommand` serves a flow as a kariricode/console
-  command, `FlowJobHandler` as the handler of a kariricode/queue job, which
-  goes to the dead-letter queue at once when the flow rejects its input,
-  `FlowService` as the methods of a kariricode/grpc service,
-  `FlowResolver` as a kariricode/graphql resolver and `FlowMessageHandler`
-  as a kariricode/websocket handler; `FlowTelemetry` and `BootTelemetry`
-  export runs and boots through kariricode/observability. Each loads only
-  where its package is installed.
-- **One rejection on every protocol** (ADR-023): `FlowResult` is
-  kariricode/contract's `ValidationResult`, so `Failure::invalid($result)`
-  is the failure kariricode/http, grpc, websocket and sse encode, with
-  every field error.
-- **Two-phase boot, enforced**: `register()` on every provider, then
-  `boot()`; `get()` is refused while providers register, so the order of
-  the list cannot matter (ADR-001).
-- **Any container of the contract**: `KaririCode\Contract\DI\BindableContainer`,
-  such as kariricode/dependency-injection's `Container`.
-- **The components' own providers, discovered**: tenancy, runtime,
-  error-handling, circuit-breaker, rate-limiter, cache, console and the
-  others implement `KaririCode\Contract\DI\ServiceProvider` (ADR-007);
-  `PackageManifest` reads the ones each installed package declares in its
-  composer.json, in dependency order, and fails closed on one it cannot
-  build (ADR-021).
-- **One order for every middleware**: `MiddlewareStack` puts the
-  middleware of each package in its `MiddlewareSlot`, from the request id
-  to the application's own, whoever lists them (ADR-021).
-- **One clock**: the boot binds a PSR-20 `ClockInterface` unless the
-  container holds one, so every provider shares it and a test freezes
-  them all (ADR-021).
-- **Environment that fails closed**: APP_ENV unset means production; a
-  value it does not know is refused, never turned into a debug
-  environment (ADR-008).
-- **HTTP kernel**: a PSR-15 handler; the pipeline is composed once and
-  resolved from the container once; exceptions reach the runtime
-  unchanged, so a 404 stays a 404 (ADR-006).
-- **Coded exceptions**: block FW 9300–9399 on kariricode/exception
-  (ADR-012).
+**Starting the application**
+
+- **Boot in two phases.** A provider that asks for a service while the others still
+  register stops the boot, so a hidden dependency on the order is found at once. The
+  boot returns a report with the providers and the time. [Providers](#providers),
+  [Boot report](#boot-report)
+- **Package discovery.** The providers that installed packages declare are found in
+  Composer's files, in the order of their dependencies, with an optional cache. You
+  can keep a package out. [Package discovery](#package-discovery)
+- **Environment.** Local, testing, staging or production. A variable that is not set
+  means production, and an unknown value is refused. [Environment](#environment)
+- **Release check.** A release ID binds the boot profile, routes, services and public
+  settings, so an application can refuse files of another build.
+  [`BootArtifacts`](src/Core/Application/BootArtifacts.php)
+- **Paths and clock.** Paths cannot leave the base directory by `..`, and all
+  providers share one PSR-20 clock that a test can replace. [Paths](#paths)
+
+**HTTP**
+
+- **HTTP kernel.** A PSR-15 handler with its middleware, resolved once when it is
+  built, so a wrong name fails at start and not in a request.
+  [HTTP kernel](#http-kernel)
+- **Middleware order.** Twelve named places, from the request ID to the
+  application's own, put the middleware of several packages in one order.
+  [HTTP kernel](#http-kernel)
+
+**Flows**
+
+- **Input.** Clean, validate, transform and build, with functions of yours or with
+  `kariricode/sanitizer`, `validator` and `transformer`. Input that is not valid
+  never reaches a step. [ARFA core](#arfa-core)
+- **Steps and errors.** Stop at the first failure (the default), collect the errors
+  and go on, or decide for each one. A refusal such as "not found" keeps its meaning
+  on every protocol. [Run stages](docs/how-to/run-input-through-the-arfa-flow.md#2-run-stages-in-a-pipeline)
+- **State and history.** Each change makes a new version with a SHA-256 hash. Keep
+  all versions (the default), the last ones, those you select, or none, and encrypt
+  what is kept with your own functions.
+  [Keep data in a state](docs/how-to/run-input-through-the-arfa-flow.md#1-keep-data-in-a-payloadstate)
+- **Adaptive rules.** A threshold on the duration, errors or steps of a run raises an
+  alert or skips a step in the flow that the result returns for the next run. Your
+  code decides whether to use that flow; the HTTP adapter does not.
+  [Put it together](docs/how-to/run-input-through-the-arfa-flow.md#4-put-it-together-in-a-flow)
+- **Promises.** The same flow can run on an event loop, through the promise interface
+  of `kariricode/contract`. [On an event loop](#on-an-event-loop)
+
+**Protocols and integrations**
+
+| Serve or export a flow through | With | Needs |
+|---|---|---|
+| HTTP | `FlowHandler` | any PSR-7 messages |
+| Console | `FlowCommand` | `kariricode/console` 7.1 |
+| Queue | `FlowJobHandler` | `kariricode/queue` 6.4 |
+| gRPC | `FlowService` | `kariricode/grpc` 6.1 |
+| GraphQL | `FlowResolver` | `kariricode/graphql` 6.1 |
+| WebSocket | `FlowMessageHandler` | `kariricode/websocket` 6.1 |
+| Server-sent events, or a protocol of yours | `FlowEdge`, with your decoder and encoder | nothing more |
+| Metrics of runs and boots | `FlowTelemetry`, `BootTelemetry` | `kariricode/observability` 7.1 |
+
+An adapter loads only when you use it, and a rejected input reports the errors of
+every field on each protocol. [Integration](#integration)
+
+**Failures.** Each failure has its own exception class and a code between 9300 and
+9399. [Errors](#errors)
 
 ## Requirements
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.16
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.1
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0, the clock of
   the ARFA core
 - [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0
@@ -147,12 +177,25 @@ Then a container and the components you use, for example
 `EnvironmentResolver`) and `kariricode/error-handling` (the process-level
 net the runtime installs), and `kariricode/console`, `kariricode/queue`,
 `kariricode/observability`, `kariricode/grpc`, `kariricode/graphql` or
-`kariricode/websocket` 6 for the adapters of [Integration](#integration).
-PHP 8.4 or later.
+`kariricode/websocket` for the adapters of [Integration](#integration).
 
 ## Usage
 
+Install the packages of the example, save it as `app.php` beside `vendor/`, and run
+`php app.php`. It boots an application, answers one request in memory and prints the
+body:
+
+```bash
+composer require kariricode/framework kariricode/dependency-injection kariricode/http
+```
+
 ```php
+<?php
+
+declare(strict_types=1);
+
+require 'vendor/autoload.php';
+
 use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 use KaririCode\DependencyInjection\Core\Container;
@@ -161,6 +204,7 @@ use KaririCode\Framework\Core\Http\HttpKernel;
 use KaririCode\Framework\Enum\Environment;
 use KaririCode\Http\Core\Message\Response;
 use KaririCode\Http\Core\Message\ServerRequest;
+use KaririCode\Http\Core\Message\Stream;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -171,7 +215,9 @@ final class StatusHandler implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        return new Response(200, '', ['Content-Type' => 'application/json'], \KaririCode\Http\Core\Message\Stream::fromString(json_encode(['environment' => $this->environment->value], JSON_THROW_ON_ERROR)));
+        $body = json_encode(['environment' => $this->environment->value], JSON_THROW_ON_ERROR);
+
+        return new Response(200, '', ['Content-Type' => 'application/json'], Stream::fromString($body));
     }
 }
 
@@ -199,12 +245,13 @@ $kernel = HttpKernel::fromContainer(container: $container, handler: StatusHandle
 $response = $kernel->handle(new ServerRequest('GET', '/status'));
 
 assert((string) $response->getBody() === '{"environment":"production"}');
+
+echo $response->getBody(), PHP_EOL;   // {"environment":"production"}
 ```
 
 That is the whole shape of an application: a container, the providers, the
-boot, and the HTTP kernel built from the container. It runs with
-`composer require kariricode/framework kariricode/dependency-injection kariricode/http`.
-The [tutorial](docs/tutorials/first-application.md) builds it step by step and
+boot, and the HTTP kernel built from the container. The
+[tutorial](docs/tutorials/first-application.md) builds it step by step and
 serves it; [Serve the application with kariricode/runtime](docs/how-to/serve-with-kariricode-runtime.md)
 shows a production composition root, with the router of kariricode/http, the
 tenancy component and kariricode/runtime on FrankenPHP, RoadRunner, Swoole or
@@ -282,8 +329,9 @@ where it replaces the declared class; one nobody passes stops the boot
 with 9306, like a class that does not exist or is no `ServiceProvider`.
 `cached()` reads the manifest from a JSON file while the size and
 modification time of both Composer files stay the same, and writes it
-again when they change: the first request after `composer install` builds
-it, or a deploy step does. A file the process cannot write is 9307.
+again when they change, or when the file is missing or damaged: the first
+request after `composer install` builds it, or a deploy step does. A file
+the process cannot write is 9307.
 
 ## Boot report
 
@@ -359,7 +407,8 @@ $kernel = HttpKernel::fromContainer(container: $container, handler: RouterReques
 | `Throttle` | kariricode/rate-limiter `RateLimitMiddleware` | credential guessing is throttled before credentials are checked (ASVS 5.0 V6.3.1) |
 | `Authentication` | kariricode/authenticator `HttpAuthenticationMiddleware` | the identity the next slots read |
 | `Tenancy` | kariricode/tenancy `TenantMiddleware` | the tenant may come from the identity |
-| `Localization`, `Authorization` | — | the locale may come from the tenant; authorization needs identity and tenant |
+| `Localization` | kariricode/i18n `LocaleMiddleware` | the locale may come from the tenant |
+| `Authorization` | kariricode/authorization `AuthorizationMiddleware` | it needs the identity and the tenant |
 | `Application` | the application's own | next to the handler |
 
 `fromContainer()` resolves every id when the kernel is built and refuses a
@@ -446,8 +495,11 @@ The phases of a hand-built `Preparation` may also hand back the engines'
 `SanitizationResult`, `ValidationResult` and `TransformationResult`, which
 it unwraps; the kernel depends on none of those packages.
 
-Invalid input never becomes state. A stage that throws stops the run
-with 9343 by default, the error kept in the state; `ErrorStrategy::Accumulate`
+Invalid input never becomes state. A stage that fails stops the run
+with 9343 by default, the error kept in the state; one that refuses, with an
+exception that is the caller's fault (`Conflict`, `NotFound`,
+`PermissionDenied`…), stops it with that exception, so a 409 stays a 409
+(ADR-026). `ErrorStrategy::Accumulate`
 collects the errors and runs on. Timestamps are nanoseconds since the Unix
 epoch from the PSR-20 clock a flow or a state is given, the system clock by
 default. A retention policy keeps every transition unless you choose
@@ -498,13 +550,13 @@ installed, and comes with the encoder its protocol needs:
 
 | Adapter | Package | What it does |
 |---|---|---|
-| `Integration\Console\FlowCommand`, `ConsoleCall` | kariricode/console 6 | a command whose edge receives the input and the output; `FlowCommand::report()` exits 0, or prints each error of a rejected input, escaped, and exits 65 (`EX_DATAERR`) |
-| `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue 6 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371) |
-| `Integration\Observability\FlowTelemetry` | kariricode/observability 6 | the `observe` closure of a `FlowEdge` or a `FlowHandler`: `flow.runs`, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
-| `Integration\Observability\BootTelemetry` | kariricode/observability 6 | `framework.boot.duration_ms` and `framework.boot.providers` of a `BootReport` |
-| `Integration\Grpc\FlowService` | kariricode/grpc 6 | a service whose methods are edges of `GrpcRequest`; `FlowService::reply()` answers OK with your message, or INVALID_ARGUMENT with a FieldViolation per error; a method without an edge is UNIMPLEMENTED |
-| `Integration\GraphQL\FlowResolver`, `GraphQLCall` | kariricode/graphql 6 | a field's resolver; `FlowResolver::data()` returns your value, or reports a rejection as the field's error with every violation in its extensions (9373) |
-| `Integration\WebSocket\FlowMessageHandler`, `WebSocketCall` | kariricode/websocket 6 | each whole message through the edge; `FlowMessageHandler::reply()` sends your answer, or the failure message with every error |
+| `Integration\Console\FlowCommand`, `ConsoleCall` | kariricode/console 7.1 | a command whose edge receives the input and the output; `FlowCommand::report()` exits 0, or prints each error of a rejected input, escaped, and exits 65 (`EX_DATAERR`); a refusal of a stage prints its message and exits with the code of its family, 66 for a `NotFound` (ADR-027) |
+| `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue ^6.4 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371), `FlowJobHandler::forFlow()` builds the handler with it, and an encoder that answers anything but `null` fails the job (9374) |
+| `Integration\Observability\FlowTelemetry` | kariricode/observability 7.1 | the `observe` closure of a `FlowEdge` or a `FlowHandler`, and `failed()` its `observeFailure`: `flow.runs` by outcome, with `error.type` for a run that threw, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
+| `Integration\Observability\BootTelemetry` | kariricode/observability 7.1 | `framework.boot.duration_ms` and `framework.boot.providers` of a `BootReport` |
+| `Integration\Grpc\FlowService` | kariricode/grpc 6.1 | a service whose methods are edges of `GrpcRequest`; `FlowService::reply()` answers OK with your message, or INVALID_ARGUMENT with a FieldViolation per error; a method without an edge is UNIMPLEMENTED |
+| `Integration\GraphQL\FlowResolver`, `GraphQLCall` | kariricode/graphql 6.1 | a field's resolver; `FlowResolver::data()` returns your value, or reports a rejection as the field's error with every violation in its extensions (9373) |
+| `Integration\WebSocket\FlowMessageHandler`, `WebSocketCall` | kariricode/websocket 6.1 | each whole message through the edge; `FlowMessageHandler::reply()` sends your answer, or the failure message with every error |
 
 A flow becomes a console command in one expression:
 
@@ -545,6 +597,7 @@ $flow = new Flow(
     retention: RetentionPolicy::full(),
 );
 $metrics = new MetricRegistry();
+$telemetry = new FlowTelemetry(new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer()), 'orders.place');
 
 $console = ConsoleServiceProvider::buildApplication('shop', '1.0.0')->add(new FlowCommand(
     name: 'orders:place',
@@ -553,7 +606,8 @@ $console = ConsoleServiceProvider::buildApplication('shop', '1.0.0')->add(new Fl
         flow: $flow,
         decode: static fn(ConsoleCall $call): array => ['quantity' => $call->input->getArgument('quantity')],
         encode: FlowCommand::report(...),
-        observe: (new FlowTelemetry(new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer()), 'orders.place'))(...),
+        observe: $telemetry(...),
+        observeFailure: $telemetry->failed(...),
     ),
     configure: static function (InputDefinition $definition): void {
         $definition->addArgument(new ArgumentDescriptor(name: 'quantity', description: 'How many.'));
@@ -574,12 +628,13 @@ answers it as an RFC 9457 body, and on SSE `SseEvent::failure()` as an
 `error` event.
 [Serve a flow on any protocol](docs/how-to/serve-a-flow-on-any-protocol.md)
 also runs a flow as a queued job, a gRPC method, a GraphQL field and a
-WebSocket endpoint, and exports its runs. A stage that throws
-reaches the console's `Application`, the queue or the server unchanged,
-and their own policies decide the exit code, the retry or the status. `FlowEdge` is generic over the
+WebSocket endpoint, and exports its runs. What a stage refuses
+is an answer of the command, and reaches the queue or the server unchanged;
+what fails in one reaches them, and the console's `Application`, as 9343:
+their own policies decide the exit code, the retry or the status. `FlowEdge` is generic over the
 native request since 6.2.0, so PHPStan and Psalm check a decoder typed on
 its request, such as `ConsoleCall` or `GrpcRequest`. composer.json keeps the majors the
-adapters were not tested on out with `conflict` (`<6.0 || >=7.0`).
+adapters were not tested on out with `conflict`.
 
 ## Paths
 
@@ -605,16 +660,20 @@ try {
 
 ## Limits
 
-- Discovery reads the providers packages declare in their composer.json ([ADR-021](docs/adr/ADR-021-the-ecosystem-integration.md)); the components declare theirs in their next releases, and until then an application lists them or declares them in its own composer.json. Middleware is never discovered: it needs its configuration, and its place is the application's call. Attribute discovery stays withdrawn ([ADR-004](docs/adr/ADR-004-attribute-discovery.md)).
+- Discovery reads the providers packages declare in their composer.json ([ADR-021](docs/adr/ADR-021-the-ecosystem-integration.md)). A package that declares none, such as kariricode/cache, kariricode/orm or kariricode/rate-limiter, is not found: list its provider, with its configuration. Middleware is never discovered: it needs its configuration, and its place is the application's call. Attribute discovery stays withdrawn ([ADR-004](docs/adr/ADR-004-attribute-discovery.md)).
 - A discovered provider is built with no argument; one that needs its configuration is passed in by the application, or its package is kept out with `dont-discover`.
 - Under PHP-FPM every request boots: `PackageManifest::cached()` reads the application's composer.json, stats both Composer files and reads its JSON cache each time (the `framework-boot` lane measures it); a long-running runtime boots once.
 - Middleware cannot be added after the HTTP kernel is built; build another kernel instead ([ADR-006](docs/adr/ADR-006-http-kernel.md)).
 - A boot that failed cannot be retried on the same container (9310): build a new application ([ADR-001](docs/adr/ADR-001-two-phase-boot.md)).
-- The console and queue kernels need their packages installed; no kernel probes for a package it does not depend on ([ADR-010](docs/adr/ADR-010-console-and-queue-kernels.md)).
+- There is no console kernel and no queue worker here: kariricode/console and kariricode/queue run the command or the job, and an adapter serves the flow in them ([ADR-010](docs/adr/ADR-010-console-and-queue-kernels.md)).
 - The kernel never reads `getenv()` or `$_ENV`: the environment comes from an `EnvironmentResolver` you bind ([choose the environment](docs/how-to/choose-the-environment.md)).
 - Adaptive rules compare one run's metrics, Above or Below a threshold; percentiles and error rates over many requests need a worker runtime (ARFA level 3).
 - At ARFA level 1 a flow's `$next` serves the next input of the same request; no rule brings a skipped stage back, so a flow kept across requests stays reconfigured (ARFA 1.3 §6.4 keeps cross-request adaptation for level 3). `FlowHandler` runs the flow it was built with for every request: the `$next` of one request reaches its encoder and goes no further.
 - Every state serializes its data and hashes it with SHA-256 (ARFA 1.3 invariant I4): the cost grows with the size of the data, about 0.12 ms per state for 130 KB on the CI runner, machine-specific ([measured](docs/explanation/the-cost-of-the-arfa-core.md)).
+- A history keeps every version, with a full copy of the data, unless you choose another policy, and it is not encrypted unless you call `sealedWith()` ([Seal personal data](docs/how-to/run-input-through-the-arfa-flow.md#seal-personal-data-and-fix-the-time)). It lives in memory: to keep it, store it yourself.
+- The hashes have no key. They show that a value changed after it was recorded, but not who changed it, and whoever can write the whole history can compute them again.
+- PHP cannot freeze what the data points to: an object that is not readonly, or an array element held by reference, can change from outside. `hasIntactHistory()` then answers `false`; nothing stops the change ([experiment](docs/ARFA-PAYLOAD-ISOLATION-EXPERIMENT.md)).
+- An error strategy handles an `Exception` of a step. An `Error`, such as a `TypeError`, always ends the run.
 - Timestamps have microsecond precision, the finest wall-clock time PHP reads; ARFA 1.3 §4.2.1 asks for nanoseconds, and the Specification accepts the platform's precision (E-071).
 - The package declares ARFA level 1. The pipeline runs on promises since 5.0.0 ([ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)); the Reactive level also needs non-blocking drivers and a check for blocking calls, and the Full level metrics across requests, planned in [ADR-017](docs/adr/ADR-017-the-reactive-and-full-levels.md).
 - On an event loop, a stage on a blocking driver stalls every request on the loop, and nothing reports it yet.
@@ -663,6 +722,7 @@ and `FlowException` take the failures of their codes.
 | 9371 | `JobRejectedException` | — | Validation | `byFlow()` | the flow rejected the input of a queued job; `FlowJobHandler::settle()` throws it as the cause of the queue's `PermanentFailureException` |
 | 9372 | `NotAGrpcResponseException` | `ConfigurationException` | Configuration | `fromEncoder()` | the encoder of a method of a `FlowService` answered something other than a `GrpcResponse` |
 | 9373 | `InputRejectedException` | — | Validation | `byFlow()` | the flow rejected the arguments of a GraphQL field; kariricode/graphql's `ClientSafe`, so the response shows its errors |
+| 9374 | `JobNotSettledException` | `ConfigurationException` | Configuration | `fromEncoder()` | the encoder of a `FlowJobHandler` answered something other than `null`; the cause of the queue's `PermanentFailureException` |
 
 Every exception implements `FrameworkException` and carries a
 `FrameworkCode` in `$errorCode`; messages name variables, classes, stages and
@@ -672,27 +732,88 @@ names is typed data: `$provider`, `$package`, `$composerFile`, `$cacheFile`,
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
+
+The ASVS requirement map is in [SECURITY.md](SECURITY.md), and the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.8.1 |
+| KaririCode Specification | 4.11.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | FW 9300–9399 |
 
 ## Compatibility
 
-The 84 public types tagged `@api` are covered, the kernel's and the exceptions' 44, the ARFA core's 29 and the Integration adapters' 11 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The public types tagged `@api` are covered: the kernel, the exceptions, the ARFA core and the Integration adapters ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). The types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
+
+### From 6.5
+
+6.6.0 requires `kariricode/exception` ^3.0; 2.x is no longer accepted. Update
+the packages together, with `composer update "kariricode/*"`: the first versions
+for Exception 3 are console 7.1, dependency-injection 5.4, graphql 6.1, grpc 6.1,
+http 6.3, observability 7.1, queue 6.4, runtime 6.3 and websocket 6.1. If your
+`composer.json` asks for console 6, observability 6, configurator 6 or validator 4,
+allow console ^7.1, observability ^7.1, configurator ^7.1 or validator ^5.1 first: the
+older majors stay on 2.x.
+
+**Check that framework 6.6 is installed afterwards.** When any package, or your own
+`composer.json`, still asks for 2.x, Composer keeps 6.5.0 and reports no error.
+`composer update "kariricode/*" --with "kariricode/framework:^6.6"` names what
+holds it back.
+
+If you catch `InvalidFailureException` around `Failure::invalid()`, catch
+`ValidResultIsNoFailureException` instead.
+
+No signature changes. **If a script tests a `FlowCommand` for exit code 1,
+change the test.** When a stage, the preparation, the decoder or the encoder
+throws an `Exception` whose family is the caller's fault, the command now writes
+`✗ <message>` on the error output and exits with the code of the family:
+
+| Family of the refusal | Exit code before | Exit code now |
+|---|---|---|
+| Validation | 1 | 65 |
+| Protocol | 1 | 64 |
+| NotFound | 1 | 66 |
+| Unauthenticated, PermissionDenied | 1 | 77 |
+| Conflict, ResourceExhausted | 1 | 75 |
+
+A script that only tests for a code other than 0 needs no change. Input that
+the preparation rejects still exits 65 with `FlowCommand::report()`, and any
+other exception still reaches the console's `Application`. An `Application`
+with `ExitCodePolicy::Sysexits` already gave these codes; the middle column is
+the default policy. A console middleware now receives the exit code of a refusal, not the
+exception
+([ADR-027](docs/adr/ADR-027-a-refusal-is-an-answer-of-the-command.md)).
+
+### From 6.4
+
+6.5.0 changes no signature. **If you catch `StageFailedException` to read a
+refusal in its cause, catch the refusal itself.** An `Exception` whose family
+is the caller's fault (`Category::isClientFault()`: Validation, Protocol,
+NotFound, Unauthenticated, PermissionDenied, Conflict, ResourceExhausted) now
+reaches the caller as the stage threw it, without the state of the run. An
+HTTP flow that answered 500 for a missing item answers 404. Any other
+`Exception` still arrives inside `StageFailedException` (9343).
+
+### From 6.3
+
+6.4.0 changes no signature. **Check the encoder of each `FlowJobHandler`**:
+it must return `null` for a job that is done. An encoder that returned the
+rejection, or anything else, had its job recorded as completed; the job now
+goes to the dead-letter queue (9374). `FlowJobHandler::forFlow()` builds the
+handler with the right encoder. To export the runs that throw, pass
+`FlowTelemetry::failed()` as `observeFailure`. kariricode/console 7 and
+kariricode/observability 7 install next to the framework.
 
 ### From 6.2
 
 6.3.0 adds the protocol adapters and breaks nothing at run time.
 `FlowResult` implements kariricode/contract's `ValidationResult`, with a
 new `$isValid` property, and `PreparationError` its `ValidationError`. The
-package requires kariricode/exception `^2.1`, and composer.json conflicts
+6.3.0 release required kariricode/exception `^2.1`, and composer.json conflicts
 with kariricode/grpc, graphql and websocket below 6.0 and from 7.0 on.
 
 ### From 6.1
@@ -749,8 +870,11 @@ the defects each one fixes.
 
 ## Development
 
-The quality gates run through KaririCode Devkit (`kcode` 1.9.0), with the
-configs committed at the root; there is no QA tool in `require-dev` (only
+The quality gates run through
+[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit), with the configs
+committed at the root. Install once the `kcode` release that
+`.github/workflows/ci.yml` pins by version and SHA-256. There is no QA tool in `require-dev` (only
+kariricode/console, graphql, grpc, observability, queue and websocket, which the adapters serve,
 kariricode/http, which the suites build messages with, and
 kariricode/dependency-injection, the container the guides' examples boot,
 ADR-014), no Docker and no Makefile.
@@ -759,7 +883,7 @@ ADR-014), no Docker and no Makefile.
 composer install     # the runtime and the development packages, from composer.lock
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # style, PHPStan, Psalm, complexity, the three suites, mutation
-composer security    # validate, audit of both locks, secret scan
+composer security    # validate, audit of both locks, secret scan, the fail-closed tests
 composer sbom        # CycloneDX 1.5 to sbom.cdx.json
 composer bench       # timings of the ARFA core on this machine
 composer perf-cachegrind  # its instructions against the baseline, where Valgrind is installed
@@ -769,10 +893,10 @@ composer perf-cachegrind  # its instructions against the baseline, where Valgrin
 |---|---|
 | Tests | unit, integration and conformance suites, in memory |
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
-| Mutation testing | MSI recorded in [QD-V480](docs/quality/QD-V480-COMPLIANCE.md) |
+| Mutation testing | MSI recorded in [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
 | Performance | `kcode perf:audit` (§13.3); the instructions of the ARFA core and of the HTTP kernel, in the `opcache` and `jit` modes, against [a baseline](tools/quality/devkit-instructions.json) (§13.4, [ADR-020](docs/adr/ADR-020-the-kernel-lane.md)) |
-| End to end | booted with kariricode/dependency-injection and the tenancy, runtime and circuit-breaker providers, served over HTTP by kariricode/runtime (QD-V433 §2) |
+| End to end | booted with kariricode/dependency-injection and the tenancy, runtime and circuit-breaker providers, served over HTTP by kariricode/runtime ([QD-V433](docs/quality/QD-V433-COMPLIANCE.md) §2) |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
 in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
@@ -793,8 +917,10 @@ in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).
   state, retention, error strategies, the DPO gateway and adaptive rules
 - [Serve a flow on any protocol](docs/how-to/serve-a-flow-on-any-protocol.md):
   `FlowEdge` for the command line, gRPC and GraphQL, and the export of each run
-- [Architecture decision records](docs/adr) (21)
-- [QD-V480-COMPLIANCE: kariricode/framework](docs/quality/QD-V480-COMPLIANCE.md)
+- [Architecture decision records](docs/adr)
+- [QD-V4110-COMPLIANCE: kariricode/framework 6.6.1](docs/quality/QD-V4110-COMPLIANCE.md)
+- [QD-EXCEPTION3-MIGRATION: kariricode/framework 6.6.0](docs/quality/QD-EXCEPTION3-MIGRATION.md)
+- [QD-V480-COMPLIANCE: kariricode/framework 6.0.0 to 6.5.0](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/framework 5.0.0](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/framework 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)
 

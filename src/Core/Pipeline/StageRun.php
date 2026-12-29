@@ -22,9 +22,20 @@ namespace KaririCode\Framework\Core\Pipeline;
  *
  * Example:
  *
- *     foreach ($run->stages as $stage) {
- *         $metrics->histogram("processor.{$stage->stage}.duration", $stage->durationMs());
- *     }
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ *
+ * $pipeline = new StatePipeline([Stage::data('tax', static fn(int $cents): int => $cents + 99)]);
+ * $run = $pipeline->run(PayloadState::create(990));
+ *
+ * foreach ($run->stages as $stage) {
+ *     $timings[$stage->stage] = $stage->durationMs();
+ * }
+ *
+ * assert(array_keys($timings) === ['tax'] && $timings['tax'] >= 0.0);
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §9.2, §10.1.
  *

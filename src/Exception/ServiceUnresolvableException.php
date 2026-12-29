@@ -31,7 +31,18 @@ use Throwable;
  *
  * Example:
  *
- *     HttpKernel::fromContainer($container, 'router');   // with no router bound: ServiceUnresolvableException FW_9322
+ * ```php
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Http\HttpKernel;
+ * use KaririCode\Framework\Exception\ServiceUnresolvableException;
+ *
+ * try {
+ *     HttpKernel::fromContainer(new Container(), 'router');
+ * } catch (ServiceUnresolvableException $refused) {
+ *     assert($refused->id === 'router');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-006; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

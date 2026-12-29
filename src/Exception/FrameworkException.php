@@ -26,11 +26,18 @@ use Throwable;
  *
  * Example:
  *
- *     try {
- *         $application->boot();
- *     } catch (FrameworkException $e) {
- *         $logger->critical('Boot failed.', ['code' => $e->getCode()]);
- *     }
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ * use KaririCode\Framework\Exception\FrameworkException;
+ *
+ * try {
+ *     Stage::data('Validate Order', static fn(mixed $order): mixed => $order);
+ * } catch (FrameworkException $refused) {
+ *     assert($refused->errorCode === FrameworkCode::InvalidStageName);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-012, ADR-022; kariricode/contract ADR-005 (exception
  * families); Spec V4.3.3 §8.4.

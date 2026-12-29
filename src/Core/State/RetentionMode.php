@@ -22,7 +22,15 @@ namespace KaririCode\Framework\Core\State;
  *
  * Example:
  *
- *     RetentionPolicy::bounded(5)->mode === RetentionMode::Bounded;
+ * ```php
+ * use KaririCode\Framework\Core\State\RetentionMode;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ *
+ * $policy = RetentionPolicy::bounded(5);
+ *
+ * assert($policy->mode === RetentionMode::Bounded);
+ * assert(RetentionPolicy::disabled()->mode === RetentionMode::Disabled);
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §4.2.1, §4.2.2 (invariant I3), §13.4.
  *

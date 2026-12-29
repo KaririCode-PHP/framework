@@ -31,7 +31,20 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     new ThresholdRule('latency', Comparison::Above, INF, $action);   // InvalidRuleException FW_9360
+ * ```php
+ * use KaririCode\Framework\Core\Adaptive\AdaptationAction;
+ * use KaririCode\Framework\Core\Adaptive\Comparison;
+ * use KaririCode\Framework\Core\Adaptive\ThresholdRule;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ * use KaririCode\Framework\Exception\InvalidRuleException;
+ *
+ * try {
+ *     new ThresholdRule('latency', Comparison::Above, 200.0, AdaptationAction::alert('Slow.'));
+ * } catch (InvalidRuleException $refused) {
+ *     assert($refused->errorCode === FrameworkCode::InvalidRule);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-017; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

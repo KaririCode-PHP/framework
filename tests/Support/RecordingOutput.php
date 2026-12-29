@@ -18,8 +18,11 @@ final class RecordingOutput implements Output
     public bool $decorated = false;
 
     public Output $errorOutput {
-        get => $this;
+        get => $this->errors ?? $this;
     }
+
+    /** @param ?Output $errors the error output, when a test tells the two apart */
+    public function __construct(private readonly ?Output $errors = null) {}
 
     #[\Override]
     public function write(string $message, Verbosity $verbosity = Verbosity::Normal): void

@@ -31,7 +31,31 @@ use Throwable;
  *
  * Example:
  *
- *     $application->boot();   // a provider throws in register(): RegistrationFailedException FW_9312
+ * ```php
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Contract\DI\ServiceProvider;
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ * use KaririCode\Framework\Exception\RegistrationFailedException;
+ *
+ * $broken = new class implements ServiceProvider {
+ *     public function register(BindableContainer $container): void
+ *     {
+ *         throw new RuntimeException('No cache directory.');
+ *     }
+ *
+ *     public function boot(): void {}
+ * };
+ * $application = Application::create(__DIR__, Environment::Testing, new Container(), [$broken]);
+ *
+ * try {
+ *     $application->boot();
+ * } catch (RegistrationFailedException $refused) {
+ *     assert($refused->provider === $broken::class);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

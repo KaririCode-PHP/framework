@@ -55,3 +55,13 @@ declares its providers under `extra.kariricode.providers` of its
 composer.json, and `PackageManifest` reads them from installed.json and
 fails closed on one it cannot build (ADR-021). Attribute discovery stays
 out, for the reasons above.
+
+## Amendment — 2026-12-22
+
+An application can now declare its services, not its providers, with
+attributes: `DiscoveredContainer` of kariricode/dependency-injection 5.2 scans
+the directories the entry script names, or reads the container compiled from
+them. It is the line of the entry script that creates the container, so the
+kernel does not change and still finds nothing by itself.
+[How to declare services with attributes](../how-to/declare-services-with-attributes.md)
+shows it.

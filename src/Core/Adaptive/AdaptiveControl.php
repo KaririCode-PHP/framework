@@ -37,11 +37,32 @@ use KaririCode\Framework\Exception\TooManyRulesException;
  *
  * Example:
  *
- *     $control = new AdaptiveControl([
- *         new ThresholdRule(metric: 'processor.analytics.duration', comparison: Comparison::Above, threshold: 200.0, action: AdaptationAction::skipStage('analytics')),
- *     ]);
- *     $actions = $control->evaluate($run);
- *     $pipeline = $control->adapt($pipeline, $actions); // the next run skips analytics
+ * ```php
+ * use KaririCode\Framework\Core\Adaptive\AdaptationAction;
+ * use KaririCode\Framework\Core\Adaptive\AdaptiveControl;
+ * use KaririCode\Framework\Core\Adaptive\Comparison;
+ * use KaririCode\Framework\Core\Adaptive\ThresholdRule;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StageOutcome;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ *
+ * $control = new AdaptiveControl([new ThresholdRule(
+ *     metric: 'pipeline.state.version',
+ *     comparison: Comparison::Above,
+ *     threshold: 1.0,
+ *     action: AdaptationAction::skipStage('analytics'),
+ * )]);
+ * $pipeline = new StatePipeline([
+ *     Stage::data('total', static fn(int $cents): int => $cents + 100),
+ *     Stage::data('analytics', static fn(int $cents): int => $cents),
+ * ]);
+ *
+ * $run = $pipeline->run(PayloadState::create(990));
+ * $next = $control->adapt($pipeline, $control->evaluate($run));
+ *
+ * assert($next->run(PayloadState::create(990))->stages[1]->outcome === StageOutcome::Skipped);
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §3.4.2, §9 (Algorithm 6); Spec V4.3.3
  * §3 (P3), E-012.

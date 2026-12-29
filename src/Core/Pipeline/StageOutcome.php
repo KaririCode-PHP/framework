@@ -22,7 +22,19 @@ namespace KaririCode\Framework\Core\Pipeline;
  *
  * Example:
  *
- *     $run->stages[0]->outcome === StageOutcome::Succeeded;
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StageOutcome;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ *
+ * $pipeline = new StatePipeline([Stage::data('tax', static fn(int $cents): int => $cents + 99)]);
+ * $run = $pipeline->run(PayloadState::create(990));
+ * $skipped = $pipeline->skipping('tax')->run(PayloadState::create(990));
+ *
+ * assert($run->stages[0]->outcome === StageOutcome::Succeeded);
+ * assert($skipped->stages[0]->outcome === StageOutcome::Skipped);
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §9.2, §9.3 (SkipProcessor).
  *

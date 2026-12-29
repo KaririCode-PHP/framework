@@ -41,14 +41,36 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * Example:
  *
- *     $kernel = HttpKernel::fromContainer(
- *         container: $application->container,
- *         handler: RouterRequestHandler::class,
- *         middleware: MiddlewareStack::empty()
- *             ->with(MiddlewareSlot::Cors, CorsMiddleware::class)
- *             ->with(MiddlewareSlot::Tenancy, TenantMiddleware::class),
- *     );
- *     Runtime::boot()->run($kernel);
+ * ```php
+ * use KaririCode\Framework\Core\Http\HttpKernel;
+ * use KaririCode\Http\Core\Factory\HttpFactory;
+ * use Psr\Http\Message\ResponseInterface;
+ * use Psr\Http\Message\ServerRequestInterface;
+ * use Psr\Http\Server\MiddlewareInterface;
+ * use Psr\Http\Server\RequestHandlerInterface;
+ *
+ * $http = new HttpFactory();
+ * $orders = new class($http) implements RequestHandlerInterface {
+ *     public function __construct(private HttpFactory $http) {}
+ *
+ *     public function handle(ServerRequestInterface $request): ResponseInterface
+ *     {
+ *         return $this->http->createResponse(200);
+ *     }
+ * };
+ * $stamp = new class implements MiddlewareInterface {
+ *     public function process(
+ *         ServerRequestInterface $request,
+ *         RequestHandlerInterface $next,
+ *     ): ResponseInterface {
+ *         return $next->handle($request)->withHeader('X-Shop', 'kariri');
+ *     }
+ * };
+ * $kernel = new HttpKernel($orders, [$stamp]);
+ * $response = $kernel->handle($http->createServerRequest('GET', '/orders'));
+ *
+ * assert($response->getStatusCode() === 200 && $response->getHeaderLine('X-Shop') === 'kariri');
+ * ```
  *
  * References: ADR-006; ADR-021 (middleware slots); PHP-FIG PSR-15, "HTTP Server Request Handlers";
  * kariricode/runtime ADR-004 (framework integration boundary).

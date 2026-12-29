@@ -296,6 +296,8 @@ final class PackageManifestTest extends TestCase
             'not an object' => '"cache"',
             'another layout' => json_encode(['layout' => 2, 'stamp' => $stamp, 'packages' => []]),
             'another stamp' => json_encode(['layout' => 1, 'stamp' => '1:2:3:4', 'packages' => ['acme/cache' => [self::ROUTER]]]),
+            'no packages' => json_encode(['layout' => 1, 'stamp' => $stamp]),
+            'packages that are no array' => json_encode(['layout' => 1, 'stamp' => $stamp, 'packages' => 'none']),
             'a package that is no name' => json_encode(['layout' => 1, 'stamp' => $stamp, 'packages' => [[self::ROUTER]]]),
             'classes that are no list' => json_encode(['layout' => 1, 'stamp' => $stamp, 'packages' => ['acme/cache' => self::ROUTER]]),
             'an empty list' => json_encode(['layout' => 1, 'stamp' => $stamp, 'packages' => ['acme/cache' => []]]),

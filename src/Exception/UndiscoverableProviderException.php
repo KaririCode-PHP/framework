@@ -34,7 +34,28 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     $manifest->providers();   // the cache provider, without its registry: UndiscoverableProviderException FW_9306
+ * ```php
+ * use KaririCode\Framework\Core\Discovery\PackageManifest;
+ * use KaririCode\Framework\Exception\UndiscoverableProviderException;
+ *
+ * $base = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(6));
+ * mkdir("{$base}/vendor/composer", recursive: true);
+ * file_put_contents("{$base}/composer.json", json_encode([
+ *     'name' => 'shop/app',
+ *     'extra' => ['kariricode' => ['providers' => ['Shop\\MissingProvider']]],
+ * ]));
+ * file_put_contents("{$base}/vendor/composer/installed.json", '{"packages":[]}');
+ * $manifest = PackageManifest::fromComposer($base);
+ * array_map(unlink(...), ["{$base}/composer.json", "{$base}/vendor/composer/installed.json"]);
+ * array_map(rmdir(...), ["{$base}/vendor/composer", "{$base}/vendor", $base]);
+ *
+ * try {
+ *     $manifest->providers();
+ * } catch (UndiscoverableProviderException $refused) {
+ *     assert($refused->package === 'shop/app' && $refused->provider === 'Shop\\MissingProvider');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-021; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

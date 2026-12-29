@@ -10,6 +10,7 @@ as written, except those marked `// illustrative`, which say what they need.
 | --- | --- | --- |
 | Tutorial | [Build your first application](tutorials/first-application.md) | A handler, a provider, the boot, a middleware and a server |
 | How-to | [Write a service provider](how-to/write-a-service-provider.md) | Binding, wiring, the errors, deferred providers |
+| How-to | [Declare services with attributes](how-to/declare-services-with-attributes.md) | Services found in `src/`, and compiled for production |
 | How-to | [Choose the environment](how-to/choose-the-environment.md) | `APP_ENV` through a resolver, what fails, `isDebug()` |
 | How-to | [Build the HTTP pipeline](how-to/build-the-http-pipeline.md) | Middleware order, the kernel from the container, errors as responses |
 | How-to | [Test an application](how-to/test-an-application.md) | A fresh boot per test, test doubles, requests in memory |
@@ -21,13 +22,16 @@ as written, except those marked `// illustrative`, which say what they need.
 | Explanation | [What the kernel leaves to the components](explanation/what-the-kernel-leaves-out.md) | Providers in the components, no global state |
 | Explanation | [The cost of the ARFA core](explanation/the-cost-of-the-arfa-core.md) | What the state, its hash and its history cost, measured |
 | Explanation | [The ecosystem map](explanation/the-ecosystem-map.md) | Where each component plugs into the kernel, and what is missing |
+| Explanation | [ARFA integrity experiment](explanation/arfa-integrity.md) | What the hash of each version costs by size of the data, measured |
+| Explanation | [Array isolation experiment](ARFA-PAYLOAD-ISOLATION-EXPERIMENT.md) | Why a state detects a change made through a reference and does not prevent it |
 | Reference | The docblocks of `src/`, published as the API reference of the [KaririCode portal](https://kariricode.org/) | Every public type and member |
 
 ## Specification and quality
 
 - [SPEC-001: kariricode/framework](spec/SPEC-001-framework.md)
-- [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md): the quality gates and
-  their latest results; [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md),
+- [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md): gate results of 6.6.1 against Specification 4.11.0
+- [QD-EXCEPTION3-MIGRATION](quality/QD-EXCEPTION3-MIGRATION.md), the record of 6.6.0;
+  [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md), the one of 6.0.0 to 6.5.0; [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md),
   the record of 5.0.0, and [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md),
   the record of 4.1.0
 
@@ -58,3 +62,7 @@ as written, except those marked `// illustrative`, which say what they need.
 | [ADR-021](adr/ADR-021-the-ecosystem-integration.md) | The ecosystem integration: discovery, slots and ports |
 | [ADR-022](adr/ADR-022-the-integration-adapters.md) | The Integration adapters: console, queue and observability |
 | [ADR-023](adr/ADR-023-the-protocol-edges.md) | The protocol edges: gRPC, GraphQL and WebSocket, and a rejection as the ecosystem's Failure |
+| [ADR-024](adr/ADR-024-a-run-that-throws-is-observed.md) | A run that throws reaches the telemetry, and the caller |
+| [ADR-025](adr/ADR-025-a-job-the-encoder-does-not-settle.md) | A job the encoder does not settle fails, permanently |
+| [ADR-026](adr/ADR-026-a-refusal-keeps-its-family.md) | A refusal of a stage keeps its family |
+| [ADR-027](adr/ADR-027-a-refusal-is-an-answer-of-the-command.md) | A refusal is an answer of the command: its message and its exit code |

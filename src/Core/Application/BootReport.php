@@ -25,8 +25,16 @@ use KaririCode\Framework\Enum\Environment;
  *
  * Example:
  *
- *     $report = $application->boot();
- *     $logger->info('Booted.', ['providers' => count($report->providers), 'ms' => $report->durationMs]);
+ * ```php
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ *
+ * $report = Application::create(__DIR__, Environment::Production, new Container())->boot();
+ *
+ * assert($report->environment === Environment::Production);
+ * assert($report->providers === [] && $report->durationMs >= 0.0);
+ * ```
  *
  * References: ADR-001; ARFA 1.3 P5 (continuous observability).
  *

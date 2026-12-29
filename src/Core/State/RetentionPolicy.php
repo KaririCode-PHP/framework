@@ -38,9 +38,17 @@ use KaririCode\Framework\Exception\InvalidRetentionException;
  *
  * Example:
  *
- *     $policy = RetentionPolicy::bounded(10);
- *     $state = PayloadState::create(data: $order, retention: $policy);
- *     // after 50 transforms: $state->version === 51, count($state->history) === 10
+ * ```php
+ * use KaririCode\Framework\Core\State\PayloadState;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ *
+ * $state = PayloadState::create(0, RetentionPolicy::bounded(2));
+ * foreach (range(1, 5) as $paid) {
+ *     $state = $state->transform(static fn(int $total): int => $total + $paid);
+ * }
+ *
+ * assert($state->version === 6 && count($state->history) === 2);
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §4.2.1, §4.2.2 (invariant I3), §4.2.4,
  * §12.5, §13.4.

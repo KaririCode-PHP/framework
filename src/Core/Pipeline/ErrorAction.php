@@ -24,8 +24,25 @@ namespace KaririCode\Framework\Core\Pipeline;
  *
  * Example:
  *
- *     $handler = static fn(ProcessingError $error): ErrorAction
- *         => $error->stage === 'analytics' ? ErrorAction::Skip : ErrorAction::Halt;
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\ErrorAction;
+ * use KaririCode\Framework\Core\Pipeline\ErrorStrategy;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ * use KaririCode\Framework\Core\State\ProcessingError;
+ *
+ * $pipeline = new StatePipeline(
+ *     stages: [Stage::data('analytics', static fn(int $cents): int
+ *         => throw new RuntimeException('down'))],
+ *     strategy: ErrorStrategy::Custom,
+ *     handler: static fn(ProcessingError $error): ErrorAction
+ *         => $error->stage === 'analytics' ? ErrorAction::Skip : ErrorAction::Halt,
+ * );
+ * $run = $pipeline->run(PayloadState::create(990));
+ *
+ * assert($run->state->data === 990 && $run->state->errors === []);
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §4.3.1, §4.3.3 (Definition 4.3.1).
  *

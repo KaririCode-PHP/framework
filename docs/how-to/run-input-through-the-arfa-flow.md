@@ -145,6 +145,32 @@ assert($run->metric('processor.total.success') === 1.0);
 assert($run->metric('pipeline.errors.count') === 1.0);
 ```
 
+A stage also says no: there is not enough stock, the item does not exist, the
+role does not allow it. Throw the exception of that family. The run stops with
+it, and each protocol answers it by its family: 409, 404 or 403 on HTTP. A
+queue sends the job to its dead letters at once, or tries it again for a family
+that may pass later, such as `Conflict`.
+
+```php
+use KaririCode\Contract\Exception\Conflict;
+use KaririCode\Exception\Category;
+use KaririCode\Exception\Failure;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\State\PayloadState;
+
+final class SoldOut extends RuntimeException implements Conflict {}
+
+$reserve = Stage::data('reserve', static fn(array $order): array => throw new SoldOut('Not enough units.'));
+
+try {
+    (new StatePipeline([$reserve]))->run(PayloadState::create(data: ['quantity' => 6]));
+    assert(false, 'a refusal stops the run');
+} catch (SoldOut $refusal) {
+    assert(Failure::of($refusal)->category === Category::Conflict);   // 409
+}
+```
+
 With `ErrorStrategy::Custom`, a handler returns an `ErrorAction` for each
 error: `Continue` keeps it in the state, `Skip` leaves it out, `Halt`
 stops the run. An `Error`, such as a `TypeError`, is a defect and always

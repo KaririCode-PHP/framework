@@ -26,7 +26,31 @@ namespace KaririCode\Framework\Exception;
  *
  * Example:
  *
- *     try { $report = Application::create(__DIR__, $environment, $container, $providers)->boot(); } catch (ProviderException $e) { $log->critical($e->getMessage()); }
+ * ```php
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Contract\DI\ServiceProvider;
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ * use KaririCode\Framework\Exception\ProviderException;
+ *
+ * $broken = new class implements ServiceProvider {
+ *     public function register(BindableContainer $container): void
+ *     {
+ *         throw new RuntimeException('No cache directory.');
+ *     }
+ *
+ *     public function boot(): void {}
+ * };
+ * $application = Application::create(__DIR__, Environment::Testing, new Container(), [$broken]);
+ *
+ * try {
+ *     $application->boot();
+ * } catch (ProviderException $refused) {
+ *     assert($refused->getPrevious()?->getMessage() === 'No cache directory.');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-012, ADR-019.
  *

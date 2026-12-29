@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Exception;
 
+use Exception;
+use KaririCode\Exception\Category;
 use KaririCode\Exception\RuntimeException;
 use KaririCode\Framework\Core\State\PayloadState;
 use Throwable;
@@ -31,10 +33,28 @@ use Throwable;
  *
  * Example:
  *
- *     $pipeline->run($state);   // a stage throws: StageFailedException FW_9343
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ * use KaririCode\Framework\Exception\StageFailedException;
+ *
+ * $pipeline = new StatePipeline([
+ *     Stage::data('charge', static fn(int $cents): int
+ *         => throw new RuntimeException('Gateway down.')),
+ * ]);
+ *
+ * try {
+ *     $pipeline->run(PayloadState::create(990));
+ * } catch (StageFailedException $refused) {
+ *     assert($refused->stage === 'charge'
+ *         && $refused->state?->errors[0]->message === 'Gateway down.');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-015; KaririCode Specification 4.8.1 §8.4; ADR-012,
- * ADR-019.
+ * ADR-019, ADR-026.
  *
  * @see https://github.com/KaririCode-PHP/exception
  *
@@ -51,6 +71,16 @@ final class StageFailedException extends RuntimeException implements FlowExcepti
     private function __construct(string $message, ?Throwable $previous = null)
     {
         parent::__construct(errorCode: FrameworkCode::StageFailed, message: $message, previous: $previous);
+    }
+
+    /**
+     * What a halted run throws: a refusal, an exception whose family is the
+     * caller's fault, as it is, and any other one as the cause of this
+     * failure (ADR-026).
+     */
+    public static function unlessRefused(string $stage, PayloadState $state, Exception $error): Exception
+    {
+        return Category::of($error)->isClientFault() ? $error : self::halted(stage: $stage, state: $state, previous: $error);
     }
 
     public static function halted(string $stage, PayloadState $state, Throwable $previous): self

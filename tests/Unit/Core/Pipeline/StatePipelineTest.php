@@ -4,6 +4,17 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Tests\Unit\Core\Pipeline;
 
+use KaririCode\Contract\Exception\Configuration;
+use KaririCode\Contract\Exception\Conflict;
+use KaririCode\Contract\Exception\DeadlineExceeded;
+use KaririCode\Contract\Exception\NotFound;
+use KaririCode\Contract\Exception\PermissionDenied;
+use KaririCode\Contract\Exception\Protocol;
+use KaririCode\Contract\Exception\Runtime;
+use KaririCode\Contract\Exception\Unauthenticated;
+use KaririCode\Contract\Exception\Validation;
+use KaririCode\Exception\Category;
+use KaririCode\Exception\Failure;
 use KaririCode\Framework\Core\Pipeline\ErrorAction;
 use KaririCode\Framework\Core\Pipeline\ErrorStrategy;
 use KaririCode\Framework\Core\Pipeline\PipelineRun;
@@ -124,6 +135,43 @@ final class StatePipelineTest extends TestCase
         }
 
         self::assertSame([], $ran->getArrayCopy());
+    }
+
+    /** @return iterable<string, array{\Exception, bool}> the exception, and whether it is the caller's fault */
+    public static function families(): iterable
+    {
+        yield 'validation' => [new class ('x') extends \RuntimeException implements Validation {}, true];
+        yield 'protocol' => [new class ('x') extends \RuntimeException implements Protocol {}, true];
+        yield 'not found' => [new class ('x') extends \RuntimeException implements NotFound {}, true];
+        yield 'unauthenticated' => [new class ('x') extends \RuntimeException implements Unauthenticated {}, true];
+        yield 'permission denied' => [new class ('x') extends \RuntimeException implements PermissionDenied {}, true];
+        yield 'conflict' => [new class ('x') extends \RuntimeException implements Conflict {}, true];
+        yield 'runtime' => [new class ('x') extends \RuntimeException implements Runtime {}, false];
+        yield 'configuration' => [new class ('x') extends \RuntimeException implements Configuration {}, false];
+        yield 'deadline exceeded' => [new class ('x') extends \RuntimeException implements DeadlineExceeded {}, false];
+        yield 'none' => [new \DomainException('x'), false];
+    }
+
+    #[Test]
+    #[DataProvider('families')]
+    #[Group('fail-closed')]
+    public function aRefusalHaltsTheRunAsItWasThrownAndAFailureInside9343(\Exception $thrown, bool $refusal): void
+    {
+        $stages = [Stage::data('reserve', static fn(int $n): int => throw $thrown), Stage::data('never', static fn(int $n): int => $n)];
+
+        foreach ([new StatePipeline($stages), new StatePipeline(stages: $stages, strategy: ErrorStrategy::Custom, handler: static fn(): ErrorAction => ErrorAction::Halt)] as $pipeline) {
+            try {
+                $pipeline->run(PayloadState::create(data: 1));
+                self::fail('The pipeline did not halt.');
+            } catch (\Exception $error) {
+                self::assertSame($thrown, $refusal ? $error : $error->getPrevious());
+                self::assertSame($refusal, !$error instanceof StageFailedException);
+                self::assertSame(Category::of($refusal ? $thrown : $error), Failure::of($error)->category);
+            }
+        }
+
+        $run = (new StatePipeline(stages: $stages, strategy: ErrorStrategy::Accumulate))->run(PayloadState::create(data: 1));
+        self::assertSame(['x'], array_map(static fn(ProcessingError $kept): string => $kept->message, $run->state->errors), 'Accumulate keeps a refusal like any error');
     }
 
     #[Test]

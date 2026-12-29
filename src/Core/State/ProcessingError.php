@@ -28,8 +28,16 @@ use Throwable;
  *
  * Example:
  *
- *     $error = ProcessingError::of(stage: 'payment', error: $exception);
- *     $state = $state->withError($error); // same version, one more error
+ * ```php
+ * use KaririCode\Framework\Core\State\PayloadState;
+ * use KaririCode\Framework\Core\State\ProcessingError;
+ *
+ * $error = ProcessingError::of('payment', new RuntimeException('Card declined.', 51));
+ * $state = PayloadState::create(['total' => 990])->withError($error);
+ *
+ * assert($state->version === 1 && $state->hasErrors());
+ * assert($state->errors[0]->code === 51 && $state->errors[0]->type === RuntimeException::class);
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §4.1 (Axiom 4.1.3), §4.3.2, §12.3.
  *
