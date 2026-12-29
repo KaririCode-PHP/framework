@@ -29,8 +29,9 @@ as written, except those marked `// illustrative`, which say what they need.
 ## Specification and quality
 
 - [SPEC-001: kariricode/framework](spec/SPEC-001-framework.md)
-- [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md): the quality gates and
-  their latest results; [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md),
+- [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md): gate results of 6.6.1 against Specification 4.11.0
+- [QD-EXCEPTION3-MIGRATION](quality/QD-EXCEPTION3-MIGRATION.md), the record of 6.6.0;
+  [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md), the one of 6.0.0 to 6.5.0; [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md),
   the record of 5.0.0, and [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md),
   the record of 4.1.0
 

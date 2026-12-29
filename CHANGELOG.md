@@ -6,6 +6,40 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.6.1] - 2026-12-29
+
+### Changed
+
+- `composer.json` names, in `suggest` and in `conflict`, the first versions of the other
+  packages for `kariricode/exception` 3: console and observability 7.1, graphql, grpc and
+  websocket 6.1. Earlier versions could not be installed next to 6.6.0 either, because they
+  need 2.x. `composer update "kariricode/*"` updates all of them together.
+- For the development of this package only: it declares KaririCode Specification 4.11.0, its
+  quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md), and CI runs the
+  gates with KaririCode DevKit 1.15.0, whose signature, commit and SHA-256 it checks first.
+
+### Fixed
+
+- `PackageManifest::cached()` builds the cache again when its file has no
+  `packages`, or something else under that name. It read such a file as an
+  application without packages and booted it without their providers.
+
+### Documentation
+
+- SECURITY.md says that package discovery reads the JSON files of Composer and
+  writes a cache file, which only the application should be able to write.
+- The README says how to update from 6.5: which packages go together, and which exit codes
+  of `FlowCommand` changed in 6.6.0.
+- `SECURITY.md` states within how many days a confirmed vulnerability is corrected.
+- The docblock of `ConfigurationException` says that a service resolved while
+  registering reaches the caller of `Application::boot()` as
+  `RegistrationFailedException`.
+- The README opens with what the kernel is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+- *Limits* says what the history keeps by default, what its hashes prove, and which
+  components declare no provider; the slot table names the middleware of
+  kariricode/i18n and kariricode/authorization.
+
 ## [6.6.0] - 2026-12-29
 
 ### Changed
@@ -38,23 +72,6 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `FlowCommand::report()` wrote `<error>…</error>`, a tag kariricode/console
   does not have, so the user read the tag around each error, on a terminal and
   in a pipe. It writes the console's `<e>` style.
-- `PackageManifest::cached()` builds the cache again when its file has no
-  `packages`, or something else under that name. It read such a file as an
-  application without packages and booted it without their providers.
-
-### Documentation
-
-- SECURITY.md says that package discovery reads the JSON files of Composer and
-  writes a cache file, which only the application should be able to write.
-- The README has an upgrade note for the exit codes of `FlowCommand`.
-- The docblock of `ConfigurationException` says that a service resolved while
-  registering reaches the caller of `Application::boot()` as
-  `RegistrationFailedException`.
-- The README opens with what the kernel is for, its use cases and its feature
-  families (Specification 4.11.0 §17.2, E-101).
-- *Limits* says what the history keeps by default, what its hashes prove, and which
-  components declare no provider; the slot table names the middleware of
-  kariricode/i18n and kariricode/authorization.
 
 ## [6.5.0] - 2026-12-23
 

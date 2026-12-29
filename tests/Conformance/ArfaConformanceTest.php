@@ -531,7 +531,7 @@ final class ArfaConformanceTest extends TestCase
         $composer = self::composer();
 
         self::assertSame(
-            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.8.1', 'error-code-range' => 'FW 9300–9399'],
+            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 2], 'spec' => '4.11.0', 'error-code-range' => 'FW 9300–9399'],
             self::at($composer, 'extra', 'kariricode'),
             'Spec V4.3.3 E-044 and gate G4',
         );
@@ -578,16 +578,17 @@ final class ArfaConformanceTest extends TestCase
             ],
             self::at($composer, 'require-dev'),
         );
-        // The packages the Integration adapters are typed against, kept out
-        // of the majors they were not tested on (ADR-021, ADR-022).
+        // The packages the Integration adapters are typed against, from their
+        // first version for kariricode/exception 3, and kept out of the majors
+        // they were not tested on (ADR-021, ADR-022).
         self::assertSame(
             [
-                'kariricode/console' => '<6.0 || >=8.0',
-                'kariricode/graphql' => '<6.0 || >=7.0',
-                'kariricode/grpc' => '<6.0 || >=7.0',
-                'kariricode/observability' => '<6.0 || >=8.0',
+                'kariricode/console' => '<7.1 || >=8.0',
+                'kariricode/graphql' => '<6.1 || >=7.0',
+                'kariricode/grpc' => '<6.1 || >=7.0',
+                'kariricode/observability' => '<7.1 || >=8.0',
                 'kariricode/queue' => '<6.4 || >=7.0',
-                'kariricode/websocket' => '<6.0 || >=7.0',
+                'kariricode/websocket' => '<6.1 || >=7.0',
             ],
             self::at($composer, 'conflict'),
         );

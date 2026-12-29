@@ -1,7 +1,7 @@
 # Contributing to KaririCode Framework
 
 Part of the KaririCode Framework. Contributions follow **ARFA 1.3 (Level 1)**
-and the **KaririCode Specification 4.8.1**. A pull request is mergeable only
+and the **KaririCode Specification 4.11.0**. A pull request is mergeable only
 when `composer check` passes.
 
 ## Requirements
@@ -43,8 +43,7 @@ composer security    # validate, audit of both locks, secret scan
 | SBOM | `composer sbom` (`kcode sbom`) | CycloneDX 1.5 written to `sbom.cdx.json` |
 
 A surviving mutant is either killed with a test or documented as equivalent
-in the newest record of `docs/quality`
-([QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md)). The `fail-closed` group
+in a record of [docs/quality](docs/quality). The `fail-closed` group
 (`kcode test --group=fail-closed`) holds the cases of SPEC-001 §9.1.
 
 ## Code Standards
@@ -57,7 +56,7 @@ in the newest record of `docs/quality`
    (public readonly properties instead), no Manager/Helper/Util names, no
    duck typing (`method_exists()` and its kin) and nothing looked up by
    class name (`class_exists()` and its kin), no `object` parameters.
-4. No shared mutable state (Specification 4.8.1 §12): the only mutable state is
+4. No shared mutable state (Specification 4.11.0 §12): the only mutable state is
    the registration window's flag, and the conformance suite lists it.
 5. The kernel depends on kariricode/contract, kariricode/exception and
    PSR-7/PSR-15 only. It declares no contract for components (ADR-003,
@@ -68,13 +67,13 @@ in the newest record of `docs/quality`
    SPL exception, and messages never contain rejected values, paths or
    nested messages.
 7. Patterns anchor with `\A` and `\z`; comparisons are strict.
-8. Calls with three or more arguments name them (Specification 4.8.1 §30);
+8. Calls with three or more arguments name them (Specification 4.11.0 §30);
    methods take at most four parameters.
 
 ### Documentation
 
 - Every type has a docblock with its role, preconditions, thread safety,
-  side effects, an example and references (Specification 4.8.1 §17).
+  side effects, an example and references (Specification 4.11.0 §17).
 - No tautological docs ("Gets the…", "Represents a…") and no
   `{@inheritDoc}`.
 
