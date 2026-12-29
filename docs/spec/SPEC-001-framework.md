@@ -439,7 +439,7 @@ an error's field or text (E-047). composer.json lists the six packages in
 | kariricode/http | suggested: `RouterRequestHandler`, middleware |
 | kariricode/dotenv, kariricode/configurator | suggested: `EnvironmentResolver` implementations |
 | kariricode/console | suggested: `FlowCommand` (§7.9); `^7.1` in `require-dev`, `<6.0 \|\| >=8.0` in `conflict` |
-| kariricode/queue | suggested: `FlowJobHandler` (§7.9); `^6.4` in `require-dev` (provisional pre-release test pin to Queue main `25d0690` until 6.4 is published), `<6.0 \|\| >=7.0` in `conflict` |
+| kariricode/queue | suggested: `FlowJobHandler` (§7.9); `^6.4` in `require-dev`, `<6.4 \|\| >=7.0` in `conflict` |
 | kariricode/observability | suggested: the middleware of the Correlation, Tracing and Metrics slots, `FlowTelemetry` and `BootTelemetry` (§7.9); `^7.1` in `require-dev`, `<6.0 \|\| >=8.0` in `conflict` |
 | kariricode/grpc | suggested: `FlowService` (§7.9); `^6.1` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
 | kariricode/graphql | suggested: `FlowResolver` (§7.9); `^6.1` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |

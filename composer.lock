@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "68d791f6d6d78c157be2e35d02f979cf",
+    "content-hash": "0fff205bcaec2a6297daf008a4adddc5",
     "packages": [
         {
             "name": "kariricode/contract",
@@ -955,16 +955,16 @@
         },
         {
             "name": "kariricode/queue",
-            "version": "dev-main",
+            "version": "v6.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KaririCode-PHP/queue.git",
-                "reference": "25d0690ddcf0c6252b846af2de9e58315ea5b344"
+                "reference": "39d1548e6e5bf49dc8209fed78efb00519c14584"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KaririCode-PHP/queue/zipball/25d0690ddcf0c6252b846af2de9e58315ea5b344",
-                "reference": "25d0690ddcf0c6252b846af2de9e58315ea5b344",
+                "url": "https://api.github.com/repos/KaririCode-PHP/queue/zipball/39d1548e6e5bf49dc8209fed78efb00519c14584",
+                "reference": "39d1548e6e5bf49dc8209fed78efb00519c14584",
                 "shasum": ""
             },
             "require": {
@@ -989,7 +989,6 @@
                 "kariricode/rate-limiter": "A RateLimiter for Integration\\RateLimitedDriver",
                 "psr/event-dispatcher": "Integration\\EventDispatchBridge (PSR-14)"
             },
-            "default-branch": true,
             "type": "library",
             "extra": {
                 "kariricode": {
@@ -1057,8 +1056,8 @@
                 "security": "https://github.com/KaririCode-PHP/queue/security/policy",
                 "source": "https://github.com/KaririCode-PHP/queue"
             },
-            "time": "2026-12-29T03:09:25+00:00",
-            "published-time": "2026-12-29T03:09:30+00:00"
+            "time": "2026-12-29T09:13:39+00:00",
+            "published-time": "2026-12-29T09:20:12+00:00"
         },
         {
             "name": "kariricode/router",
@@ -1477,9 +1476,7 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "kariricode/queue": 20
-    },
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {

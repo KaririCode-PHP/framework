@@ -12,10 +12,8 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   same public message through the shared ClientSafe contract while retaining
   FW_9373 and the field extensions. A valid flow passed to Failure::invalid
   raises ValidResultIsNoFailureException.
-- Development tests use released Dependency Injection 5.4 and gRPC 6.1.
-  Until Queue 6.4 is published, its Exception 3 migration is tested against
-  the pinned main commit `25d0690`. Replace that provisional pin with the
-  stable Queue release before Framework admission and publication.
+- Development tests use released Dependency Injection 5.4, gRPC 6.1 and
+  Queue 6.4. Queue 6.3 and earlier are not supported with Exception 3.
   The production kernel still requires no transport implementation.
 
 - Adopt signed DevKit 1.14.0 and its first-party cognitive complexity rule (E-099), preserving the remaining toolchain pins and quality thresholds.
