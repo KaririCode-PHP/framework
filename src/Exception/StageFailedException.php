@@ -33,7 +33,25 @@ use Throwable;
  *
  * Example:
  *
- *     $pipeline->run($state);   // a stage throws: StageFailedException FW_9343
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ * use KaririCode\Framework\Exception\StageFailedException;
+ *
+ * $pipeline = new StatePipeline([
+ *     Stage::data('charge', static fn(int $cents): int
+ *         => throw new RuntimeException('Gateway down.')),
+ * ]);
+ *
+ * try {
+ *     $pipeline->run(PayloadState::create(990));
+ * } catch (StageFailedException $refused) {
+ *     assert($refused->stage === 'charge'
+ *         && $refused->state?->errors[0]->message === 'Gateway down.');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-015; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019, ADR-026.

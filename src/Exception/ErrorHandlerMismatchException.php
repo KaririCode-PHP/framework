@@ -30,7 +30,19 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     new StatePipeline($stages, ErrorStrategy::Custom);   // ErrorHandlerMismatchException FW_9342
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\ErrorStrategy;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Exception\ErrorHandlerMismatchException;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ *
+ * try {
+ *     new StatePipeline([], ErrorStrategy::Custom);
+ * } catch (ErrorHandlerMismatchException $refused) {
+ *     assert($refused->errorCode === FrameworkCode::ErrorHandlerMismatch);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-015; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

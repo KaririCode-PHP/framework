@@ -48,10 +48,44 @@ use Override;
  *
  * Example:
  *
- *     $queue->registerHandler(SendReceipt::class, FlowJobHandler::forFlow(
- *         flow: $receiptFlow,
- *         decode: static fn(QueueDelivery $delivery): array => ['order' => $delivery->job->orderId],
- *     ));
+ * ```php
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Integration\Queue\FlowJobHandler;
+ * use KaririCode\Framework\Integration\Queue\QueueDelivery;
+ * use KaririCode\Queue\Contract\Job;
+ * use KaririCode\Queue\Core\Driver\MemoryDriver;
+ * use KaririCode\Queue\Core\JobQueue;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ * $job = new class implements Job {
+ *     public int $quantity = 2;
+ * };
+ * $handler = FlowJobHandler::forFlow($flow, static fn(QueueDelivery $delivery): array
+ *     => ['quantity' => $delivery->job->quantity]);
+ * $driver = new MemoryDriver();
+ * $queue = new JobQueue($driver);
+ * $queue->registerHandler($job::class, $handler);
+ * $queue->dispatch($job);
+ *
+ * assert($queue->processNext()?->success === true);
+ * ```
  *
  * References: ADR-016, ADR-021, ADR-022, ADR-025; kariricode/queue
  * ADR-018 (retry by category).

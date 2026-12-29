@@ -14,7 +14,7 @@ use Throwable;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Exports what each run of a flow measured to kariricode/observability 6
+ * Exports what each run of a flow measured to kariricode/observability 7
  * (ADR-022): pass it as the observe closure of a FlowEdge or a FlowHandler,
  * and failed() as its observeFailure, and it records, once per call, the
  * run under the flow's name:
@@ -49,14 +49,49 @@ use Throwable;
  *
  * Example:
  *
- *     $telemetry = new FlowTelemetry($observability, 'orders.import');
- *     $edge = new FlowEdge(
- *         flow: $importFlow,
- *         decode: $decode,
- *         encode: FlowCommand::report(...),
- *         observe: $telemetry(...),
- *         observeFailure: $telemetry->failed(...),
- *     );
+ * ```php
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Flow\FlowEdge;
+ * use KaririCode\Framework\Core\Flow\FlowResult;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Integration\Observability\FlowTelemetry;
+ * use KaririCode\Observability\Core\Logging\StructuredLogger;
+ * use KaririCode\Observability\Core\Metrics\MetricRegistry;
+ * use KaririCode\Observability\Core\ObservabilityFacade;
+ * use KaririCode\Observability\Core\Tracing\Tracer;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ * $metrics = new MetricRegistry();
+ * $observability = new ObservabilityFacade(new StructuredLogger(), $metrics, new Tracer());
+ * $telemetry = new FlowTelemetry($observability, 'orders.place');
+ * $edge = new FlowEdge(
+ *     flow: $flow,
+ *     decode: static fn(int $quantity): array => ['quantity' => $quantity],
+ *     encode: static fn(FlowResult $result): bool => !$result->isRejected(),
+ *     observe: $telemetry(...),
+ *     observeFailure: $telemetry->failed(...),
+ * );
+ * $edge->handle(2);
+ *
+ * assert(count($metrics->collect()->counters) === 1);     // flow.runs
+ * assert(count($metrics->collect()->histograms) === 2);   // flow and stage durations
+ * ```
  *
  * References: ADR-016, ADR-022, ADR-024; ARFA 1.3 §10; OpenTelemetry
  * semantic conventions, "Recording errors".

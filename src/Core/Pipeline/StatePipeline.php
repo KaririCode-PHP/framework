@@ -49,11 +49,21 @@ use KaririCode\Framework\Exception\UnknownStageException;
  *
  * Example:
  *
- *     $pipeline = new StatePipeline(
- *         stages: [Stage::data('total', $total), Stage::state('persist', $persist)],
- *         strategy: ErrorStrategy::FailFast,
- *     );
- *     $run = $pipeline->run(PayloadState::create(data: $order));
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ *
+ * $pipeline = new StatePipeline([
+ *     Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990]),
+ *     Stage::data('shipping', static fn(array $order): array
+ *         => [...$order, 'total' => $order['total'] + 500]),
+ * ]);
+ * $run = $pipeline->run(PayloadState::create(['quantity' => 2]));
+ *
+ * assert($run->state->data['total'] === 2480 && $run->state->version === 3);
+ * ```
  *
  * References: ADR-015, ADR-018; ARFA 1.3 §4.1 (Axiom 4.1.2), §4.3
  * (Algorithm 1, Definition 4.3.1), §4.4 (Theorems 4.4.2, 4.4.3), §9.2;

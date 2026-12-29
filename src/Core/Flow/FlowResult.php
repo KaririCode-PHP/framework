@@ -38,12 +38,34 @@ use KaririCode\Framework\Core\Preparation\PreparationError;
  *
  * Example:
  *
- *     $result = $flow->run($input);
- *     if ($result->isRejected()) {
- *         return $encoder->errors($result->errors);
- *     }
- *     $flow = $result->next; // the next input runs with any adaptation in force
- *     $problem = $problems->encode(Failure::invalid($result)); // a rejection on any protocol
+ * ```php
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ *
+ * $result = $flow->run(['quantity' => 0]);
+ *
+ * assert($result->isRejected() && $result->run === null);
+ * assert($result->errors[0]->field === 'quantity');
+ * assert($result->next === $flow);   // the flow to run the next input with
+ * ```
  *
  * References: ADR-015, ADR-023; ARFA 1.3 §3.3, §3.4.2, §3.5, §9;
  * KaririCode Specification ADR-001.

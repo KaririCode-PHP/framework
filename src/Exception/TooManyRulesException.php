@@ -30,7 +30,24 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     new AdaptiveControl($rules);   // with 33 rules: TooManyRulesException FW_9361
+ * ```php
+ * use KaririCode\Framework\Core\Adaptive\AdaptationAction;
+ * use KaririCode\Framework\Core\Adaptive\AdaptiveControl;
+ * use KaririCode\Framework\Core\Adaptive\Comparison;
+ * use KaririCode\Framework\Core\Adaptive\ThresholdRule;
+ * use KaririCode\Framework\Exception\TooManyRulesException;
+ *
+ * $rule = new ThresholdRule(
+ *     'pipeline.duration', Comparison::Above, 200.0, AdaptationAction::alert('Slow.'),
+ * );
+ *
+ * try {
+ *     new AdaptiveControl(array_fill(0, 33, $rule));
+ * } catch (TooManyRulesException $refused) {
+ *     assert($refused->limit === 32);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-017; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

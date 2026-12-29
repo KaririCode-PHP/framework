@@ -38,7 +38,57 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     (new FlowJobHandler($edgeThatEncodesAnArray))->handle($job, $envelope);   // PermanentFailureException QU_4023, caused by JobNotSettledException FW_9374
+ * ```php
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Flow\FlowEdge;
+ * use KaririCode\Framework\Core\Flow\FlowResult;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Exception\JobNotSettledException;
+ * use KaririCode\Framework\Integration\Queue\FlowJobHandler;
+ * use KaririCode\Framework\Integration\Queue\QueueDelivery;
+ * use KaririCode\Queue\Contract\Job;
+ * use KaririCode\Queue\Core\JobEnvelope;
+ * use KaririCode\Queue\Core\JobIdentifier;
+ * use KaririCode\Queue\Exception\PermanentFailureException;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ * $job = new class implements Job {
+ *     public int $quantity = 0;
+ * };
+ * $envelope = new JobEnvelope(
+ *     $job,
+ *     new JobIdentifier('0190b6f2-1c4e-7a31-9d2b-5f0c8e7a4b10'),
+ *     new DateTimeImmutable('2026-01-01'),
+ * );
+ * $edge = new FlowEdge(
+ *     flow: $flow,
+ *     decode: static fn(QueueDelivery $delivery): array => ['quantity' => 1],
+ *     encode: static fn(FlowResult $result): array => [],   // a job answers no one: return null
+ * );
+ *
+ * try {
+ *     (new FlowJobHandler($edge))->handle($job, $envelope);
+ * } catch (PermanentFailureException $refused) {
+ *     assert($refused->getPrevious() instanceof JobNotSettledException);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-025; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

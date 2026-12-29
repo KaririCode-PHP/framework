@@ -30,7 +30,23 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     $application->boot();   // the second time: AlreadyBootedException FW_9310
+ * ```php
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ * use KaririCode\Framework\Exception\AlreadyBootedException;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ *
+ * $application = Application::create(__DIR__, Environment::Testing, new Container());
+ * $application->boot();
+ *
+ * try {
+ *     $application->boot();
+ * } catch (AlreadyBootedException $refused) {
+ *     assert($refused->errorCode === FrameworkCode::AlreadyBooted);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

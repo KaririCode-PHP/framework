@@ -30,7 +30,20 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     Application::create('app', $environment, $container);   // InvalidBasePathException FW_9300
+ * ```php
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ * use KaririCode\Framework\Exception\InvalidBasePathException;
+ *
+ * try {
+ *     Application::create('app', Environment::Testing, new Container());
+ * } catch (InvalidBasePathException $refused) {
+ *     assert($refused->errorCode === FrameworkCode::InvalidBasePath);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

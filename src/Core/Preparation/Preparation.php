@@ -21,7 +21,8 @@ use KaririCode\Framework\Exception\NotAPreparationErrorException;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Runs Algorithm 3 of ARFA 1.3 §5.3 over one input and enforces what the
+ * Turns raw input into a validated input object, or into the list of its
+ * errors, by Algorithm 3 of ARFA 1.3 §5.3, and enforces what the
  * algorithm leaves to discipline: sanitize first, so validation sees
  * clean input; validate next, collecting every error; transform and
  * construct the DPO only when there is no error, so invalid data never
@@ -50,13 +51,23 @@ use KaririCode\Framework\Exception\NotAPreparationErrorException;
  *
  * Example:
  *
- *     $preparation = new Preparation(
- *         sanitize: static fn(mixed $raw): mixed => is_array($raw) ? array_map(trim(...), $raw) : $raw,
- *         validate: static fn(mixed $clean): array => isset($clean['email']) ? [] : [new PreparationError(field: 'email', code: 'required', message: 'The email is required.')],
- *         transform: static fn(mixed $clean): mixed => $clean,
- *         construct: static fn(mixed $ready): SignUp => new SignUp(...$ready),
- *     );
- *     $result = $preparation->prepare($request->getParsedBody());
+ * ```php
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ *
+ * $preparation = new Preparation(
+ *     sanitize: static fn(mixed $raw): mixed => array_map(trim(...), $raw),
+ *     validate: static fn(array $clean): array => str_contains($clean['email'], '@')
+ *         ? []
+ *         : [new PreparationError('email', 'email', 'The email must be a valid address.')],
+ *     transform: static fn(array $clean): array => array_map(strtolower(...), $clean),
+ *     construct: static fn(array $ready): object => (object) $ready,
+ * );
+ *
+ * $result = $preparation->prepare(['email' => '  Ana@Shop.test ']);
+ *
+ * assert($result->isValid() && $result->value->email === 'ana@shop.test');
+ * ```
  *
  * through() builds the gateway from the contract's Sanitizer, Validator
  * and Transformer ports (ADR-021).

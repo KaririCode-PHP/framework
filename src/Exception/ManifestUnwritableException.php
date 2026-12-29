@@ -31,7 +31,24 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     PackageManifest::cached(__DIR__, '/read-only/packages.json');   // ManifestUnwritableException FW_9307
+ * ```php
+ * use KaririCode\Framework\Core\Discovery\PackageManifest;
+ * use KaririCode\Framework\Exception\ManifestUnwritableException;
+ *
+ * $base = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(6));
+ * mkdir("{$base}/vendor/composer", recursive: true);
+ * file_put_contents("{$base}/composer.json", '{"name":"shop/app"}');
+ * file_put_contents("{$base}/vendor/composer/installed.json", '{"packages":[]}');
+ *
+ * try {
+ *     PackageManifest::cached($base, "{$base}/missing/packages.json");
+ * } catch (ManifestUnwritableException $refused) {
+ *     assert(str_ends_with($refused->cacheFile, 'packages.json'));
+ * }
+ * assert(isset($refused));
+ * array_map(unlink(...), ["{$base}/composer.json", "{$base}/vendor/composer/installed.json"]);
+ * array_map(rmdir(...), ["{$base}/vendor/composer", "{$base}/vendor", $base]);
+ * ```
  *
  * References: ADR-021; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

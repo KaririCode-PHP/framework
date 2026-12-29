@@ -30,7 +30,20 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     new StatePipeline([$validate, $validate]);   // DuplicateStageException FW_9341
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Exception\DuplicateStageException;
+ *
+ * $validate = Stage::data('validate', static fn(array $order): array => $order);
+ *
+ * try {
+ *     new StatePipeline([$validate, $validate]);
+ * } catch (DuplicateStageException $refused) {
+ *     assert($refused->stage === 'validate');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-015; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

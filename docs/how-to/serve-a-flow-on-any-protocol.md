@@ -86,7 +86,8 @@ prints each error of a rejected input on a line of its own, escaped, and
 exits 65 (`EX_DATAERR`); `FlowJobHandler::settle()` sends a job whose input
 the flow rejects to the dead-letter queue at once, since a retry cannot
 change its input, and `FlowJobHandler::forFlow()` builds the handler with
-it. Both need their package installed, at `^6.0`:
+it. Both need their package installed, kariricode/console `^7.1` and
+kariricode/queue `^6.4`:
 
 ```php
 use KaririCode\Console\Contract\InputDefinition;

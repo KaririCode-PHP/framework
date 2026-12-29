@@ -13,8 +13,15 @@ namespace KaririCode\Framework\Core\Application;
  *
  * Example:
  *
- *     $artifacts = new BootArtifacts($fingerprint, $routes, $services, $settings);
- *     $id = $artifacts->id();
+ * ```php
+ * use KaririCode\Framework\Core\Application\BootArtifacts;
+ *
+ * $artifacts = new BootArtifacts('release-41', 'routes', 'services', 'settings');
+ * $trusted = $artifacts->id();   // computed at deploy and kept outside the artifacts
+ *
+ * assert($artifacts->matches($trusted));
+ * assert(!(new BootArtifacts('release-42', 'routes', 'services', 'settings'))->matches($trusted));
+ * ```
  *
  * References: KC-28B, application boot and rollback.
  *

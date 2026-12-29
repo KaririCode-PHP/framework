@@ -29,7 +29,27 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     Application::create($base, $environment, $container, [$cache, $cache]);   // DuplicateProviderException FW_9302
+ * ```php
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Contract\DI\ServiceProvider;
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ * use KaririCode\Framework\Exception\DuplicateProviderException;
+ *
+ * $cache = new class implements ServiceProvider {
+ *     public function register(BindableContainer $container): void {}
+ *
+ *     public function boot(): void {}
+ * };
+ *
+ * try {
+ *     Application::create(__DIR__, Environment::Testing, new Container(), [$cache, $cache]);
+ * } catch (DuplicateProviderException $refused) {
+ *     assert($refused->provider === $cache::class);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

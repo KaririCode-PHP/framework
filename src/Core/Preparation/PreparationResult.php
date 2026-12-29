@@ -25,11 +25,24 @@ namespace KaririCode\Framework\Core\Preparation;
  *
  * Example:
  *
- *     $result = $preparation->prepare($input);
- *     if (!$result->isValid()) {
- *         return $encoder->errors($result->errors); // HTTP 422
- *     }
- *     $dpo = $result->value;
+ * ```php
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ *
+ * $preparation = new Preparation(
+ *     sanitize: static fn(mixed $raw): mixed => array_map(trim(...), $raw),
+ *     validate: static fn(array $clean): array => str_contains($clean['email'], '@')
+ *         ? []
+ *         : [new PreparationError('email', 'email', 'The email must be a valid address.')],
+ *     transform: static fn(array $clean): array => array_map(strtolower(...), $clean),
+ *     construct: static fn(array $ready): object => (object) $ready,
+ * );
+ *
+ * $result = $preparation->prepare(['email' => 'ana']);
+ *
+ * assert(!$result->isValid() && $result->value === null);
+ * assert($result->errors[0]->code === 'email');
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §5.3 (Algorithm 3), §5.5; Spec V4.3.3
  * §8.1, §8.2.

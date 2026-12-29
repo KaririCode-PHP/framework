@@ -32,7 +32,24 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     $preparation->prepare($input);   // the phase returns a string: NotAPreparationErrorException FW_9350
+ * ```php
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Exception\NotAPreparationErrorException;
+ *
+ * $preparation = new Preparation(
+ *     sanitize: static fn(mixed $raw): mixed => $raw,
+ *     validate: static fn(mixed $clean): string => 'ok',   // must be a list of PreparationError
+ *     transform: static fn(mixed $clean): mixed => $clean,
+ *     construct: static fn(mixed $ready): mixed => $ready,
+ * );
+ *
+ * try {
+ *     $preparation->prepare(['quantity' => 1]);
+ * } catch (NotAPreparationErrorException $refused) {
+ *     assert($refused->type === 'string');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-015; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

@@ -39,7 +39,54 @@ use Override;
  *
  * Example:
  *
- *     FlowResolver::data($shape)($rejectedResult, $call);   // InputRejectedException FW_9373, in the response's errors
+ * ```php
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Flow\FlowResult;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Exception\InputRejectedException;
+ * use KaririCode\Framework\Integration\GraphQL\FlowResolver;
+ * use KaririCode\Framework\Integration\GraphQL\GraphQLCall;
+ * use KaririCode\GraphQL\Core\Definition\FieldDefinition;
+ * use KaririCode\GraphQL\Core\Execution\ResolveInfo;
+ * use KaririCode\GraphQL\Core\Language\Field;
+ * use KaririCode\GraphQL\Core\Language\Operation;
+ * use KaririCode\GraphQL\Core\Schema\Schema;
+ * use KaririCode\GraphQL\Core\Type\ObjectType;
+ * use KaririCode\GraphQL\Enum\OperationType;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ * $orders = new ObjectType('Query', [new FieldDefinition('order', 'Int')]);
+ * $info = new ResolveInfo(
+ *     'order', [], $orders, $orders, ['order'], new Schema($orders),
+ *     new Operation(OperationType::Query, [new Field('order')]), [], null,
+ * );
+ * $encode = FlowResolver::data(static fn(FlowResult $result): mixed => $result->run?->state->data);
+ * $call = new GraphQLCall(null, ['quantity' => 0], null, $info);
+ *
+ * try {
+ *     $encode($flow->run($call->arguments), $call);
+ * } catch (InputRejectedException $refused) {
+ *     assert($refused->errors[0]->field === 'quantity'
+ *         && $refused->clientMessage() === 'The input was rejected.');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-023; GraphQL October 2021 §7.1.2 (errors);
  * KaririCode Specification ADR-001; KaririCode Specification 4.8.1 §8.4;

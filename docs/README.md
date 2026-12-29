@@ -22,13 +22,16 @@ as written, except those marked `// illustrative`, which say what they need.
 | Explanation | [What the kernel leaves to the components](explanation/what-the-kernel-leaves-out.md) | Providers in the components, no global state |
 | Explanation | [The cost of the ARFA core](explanation/the-cost-of-the-arfa-core.md) | What the state, its hash and its history cost, measured |
 | Explanation | [The ecosystem map](explanation/the-ecosystem-map.md) | Where each component plugs into the kernel, and what is missing |
+| Explanation | [ARFA integrity experiment](explanation/arfa-integrity.md) | What the hash of each version costs by size of the data, measured |
+| Explanation | [Array isolation experiment](ARFA-PAYLOAD-ISOLATION-EXPERIMENT.md) | Why a state detects a change made through a reference and does not prevent it |
 | Reference | The docblocks of `src/`, published as the API reference of the [KaririCode portal](https://kariricode.org/) | Every public type and member |
 
 ## Specification and quality
 
 - [SPEC-001: kariricode/framework](spec/SPEC-001-framework.md)
-- [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md): the quality gates and
-  their latest results; [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md),
+- [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md): gate results of 6.6.1 against Specification 4.11.0
+- [QD-EXCEPTION3-MIGRATION](quality/QD-EXCEPTION3-MIGRATION.md), the record of 6.6.0;
+  [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md), the one of 6.0.0 to 6.5.0; [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md),
   the record of 5.0.0, and [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md),
   the record of 4.1.0
 

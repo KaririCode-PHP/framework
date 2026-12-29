@@ -27,8 +27,9 @@ use Throwable;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Runs steps 2 to 10 of ARFA 1.3 §3.3 for one decoded input: the
- * Preparation sanitizes, validates and transforms it into a DPO; a
+ * Runs one business operation on decoded input, the same way behind every
+ * protocol (steps 2 to 10 of ARFA 1.3 §3.3). The
+ * Preparation sanitizes, validates and transforms the input into a DPO; a
  * rejected input returns its errors and never becomes state; a prepared
  * one becomes version 1 of a PayloadState under the retention policy,
  * runs through the pipeline, and adaptive control, when present,
@@ -58,9 +59,32 @@ use Throwable;
  *
  * Example:
  *
- *     $flow = new Flow(preparation: $signUp, pipeline: $pipeline, retention: RetentionPolicy::bounded(10), control: $control);
- *     $result = $flow->run($request->getParsedBody(), ['correlation_id' => $requestId]);
- *     $result->isRejected() ? $encoder->errors($result->errors) : $encoder->state($result->run?->state);
+ * ```php
+ * use KaririCode\Framework\Core\Flow\Flow;
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\Preparation\Preparation;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ *
+ * $flow = new Flow(
+ *     preparation: new Preparation(
+ *         sanitize: static fn(mixed $raw): mixed => $raw,
+ *         validate: static fn(array $order): array => $order['quantity'] > 0
+ *             ? []
+ *             : [new PreparationError('quantity', 'min', 'Order at least one.')],
+ *         transform: static fn(mixed $clean): mixed => $clean,
+ *         construct: static fn(mixed $order): mixed => $order,
+ *     ),
+ *     pipeline: new StatePipeline([Stage::data('total', static fn(array $order): array
+ *         => [...$order, 'total' => $order['quantity'] * 990])]),
+ *     retention: RetentionPolicy::bounded(5),
+ * );
+ *
+ * $result = $flow->run(['quantity' => 2], ['correlation_id' => 'req-7']);
+ *
+ * assert($result->run?->state->data === ['quantity' => 2, 'total' => 1980]);
+ * ```
  *
  * References: ADR-015, ADR-018; ARFA 1.3 §3.1, §3.3, §3.4, §3.5, §4.3.2,
  * §6.2, §7; Spec V4.3.3 §3, §12.
@@ -90,6 +114,7 @@ final readonly class Flow
      *
      * @throws FlowConfigurationException 9330 for a metadata entry that is not a non-empty string key with a scalar or null value
      * @throws FlowException 9332, 9343, 9344 or 9350, as the state, the pipeline and the preparation raise them
+     * @throws \Exception what a preparation phase threw, or what a stage refused when the strategy halts (ADR-026), as it was thrown
      */
     public function run(mixed $input, array $metadata = []): FlowResult
     {

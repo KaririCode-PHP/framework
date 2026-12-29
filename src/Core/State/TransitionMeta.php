@@ -23,7 +23,20 @@ namespace KaririCode\Framework\Core\State;
  *
  * Example:
  *
- *     $policy = RetentionPolicy::sampled(static fn(TransitionMeta $meta): bool => $meta->isRevert || $meta->version % 10 === 0);
+ * ```php
+ * use KaririCode\Framework\Core\State\PayloadState;
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Core\State\TransitionMeta;
+ *
+ * $state = PayloadState::create(0, RetentionPolicy::sampled(
+ *     static fn(TransitionMeta $meta): bool => $meta->isRevert || $meta->version % 2 === 0,
+ * ));
+ * foreach (range(1, 4) as $step) {
+ *     $state = $state->transform(static fn(): int => $step);
+ * }
+ *
+ * assert(array_column($state->history, 'version') === [2, 4]);
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §4.2.1.
  *

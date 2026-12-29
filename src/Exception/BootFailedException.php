@@ -30,7 +30,32 @@ use Throwable;
  *
  * Example:
  *
- *     $application->boot();   // a provider throws in boot(): BootFailedException FW_9313
+ * ```php
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Contract\DI\ServiceProvider;
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ * use KaririCode\Framework\Exception\BootFailedException;
+ *
+ * $broken = new class implements ServiceProvider {
+ *     public function register(BindableContainer $container): void {}
+ *
+ *     public function boot(): void
+ *     {
+ *         throw new RuntimeException('No mail server.');
+ *     }
+ * };
+ * $application = Application::create(__DIR__, Environment::Testing, new Container(), [$broken]);
+ *
+ * try {
+ *     $application->boot();
+ * } catch (BootFailedException $refused) {
+ *     assert($refused->provider === $broken::class
+ *         && $refused->getPrevious()?->getMessage() === 'No mail server.');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

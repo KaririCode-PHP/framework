@@ -30,7 +30,18 @@ namespace KaririCode\Framework\Exception;
  *
  * Example:
  *
- *     try { $pipeline = new StatePipeline($stages); } catch (FlowConfigurationException $e) { exit(78); }
+ * ```php
+ * use KaririCode\Framework\Core\State\RetentionPolicy;
+ * use KaririCode\Framework\Exception\FlowConfigurationException;
+ * use KaririCode\Framework\Exception\FrameworkCode;
+ *
+ * try {
+ *     RetentionPolicy::bounded(0);
+ * } catch (FlowConfigurationException $refused) {
+ *     assert($refused->getCode() === FrameworkCode::InvalidRetention->value);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-012, ADR-019.
  *

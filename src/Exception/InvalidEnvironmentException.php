@@ -30,7 +30,30 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     Environment::fromResolver($resolver, 'APP_ENV');   // APP_ENV=prod: InvalidEnvironmentException FW_9303
+ * ```php
+ * use KaririCode\Contract\Environment\EnvironmentResolver;
+ * use KaririCode\Framework\Enum\Environment;
+ * use KaririCode\Framework\Exception\InvalidEnvironmentException;
+ *
+ * $resolver = new class implements EnvironmentResolver {
+ *     public function get(string $name): ?string
+ *     {
+ *         return 'prod';
+ *     }
+ *
+ *     public function has(string $name): bool
+ *     {
+ *         return true;
+ *     }
+ * };
+ *
+ * try {
+ *     Environment::fromResolver($resolver);
+ * } catch (InvalidEnvironmentException $refused) {
+ *     assert($refused->variable === 'APP_ENV');
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-008; KaririCode Specification 4.8.1 §8.4; ADR-012,
  * ADR-019.

@@ -30,10 +30,18 @@ use KaririCode\Framework\Core\State\PayloadState;
  *
  * Example:
  *
- *     $run = $pipeline->run($state);
- *     $run->state->errors;                       // what Accumulate collected
- *     $run->metric('processor.payment.duration'); // milliseconds, or null if it did not run
- *     $run->metrics();                            // every metric of the run, by name
+ * ```php
+ * use KaririCode\Framework\Core\Pipeline\Stage;
+ * use KaririCode\Framework\Core\Pipeline\StatePipeline;
+ * use KaririCode\Framework\Core\State\PayloadState;
+ *
+ * $pipeline = new StatePipeline([Stage::data('tax', static fn(int $cents): int => $cents + 99)]);
+ * $run = $pipeline->run(PayloadState::create(990));
+ *
+ * assert($run->state->data === 1089);
+ * assert($run->metric('processor.tax.success') === 1.0);
+ * assert($run->metric('processor.payment.duration') === null);   // it did not run
+ * ```
  *
  * References: ADR-015; ARFA 1.3 §4.3.2 (Algorithm 1), §9.2, §10.1.
  *

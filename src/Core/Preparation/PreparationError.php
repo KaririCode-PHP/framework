@@ -26,7 +26,18 @@ use KaririCode\Contract\Result\ValidationError;
  *
  * Example:
  *
- *     new PreparationError(field: 'email', code: 'email', message: 'The email must be a valid email address.');
+ * ```php
+ * use KaririCode\Contract\Result\ValidationError;
+ * use KaririCode\Framework\Core\Preparation\PreparationError;
+ *
+ * $error = new PreparationError(
+ *     field: 'email',
+ *     code: 'email',
+ *     message: 'The email must be a valid address.',   // never the rejected value
+ * );
+ *
+ * assert($error instanceof ValidationError && $error->field === 'email');
+ * ```
  *
  * It is kariricode/contract's ValidationError, so the errors of a rejected
  * run reach every protocol through kariricode/exception's Failure

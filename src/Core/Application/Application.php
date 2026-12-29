@@ -51,13 +51,28 @@ use KaririCode\Framework\Exception\RegistrationFailedException;
  *
  * Example:
  *
- *     $application = Application::create(
- *         basePath: dirname(__DIR__, 2),
- *         environment: Environment::fromResolver(new SystemEnvironmentResolver()),
- *         container: new Container(),
- *         providers: PackageManifest::cached(dirname(__DIR__, 2), $cacheFile)->providers(new CacheServiceProvider($stores)),
- *     );
- *     $report = $application->boot();
+ * ```php
+ * use KaririCode\Contract\DI\BindableContainer;
+ * use KaririCode\Contract\DI\ServiceProvider;
+ * use KaririCode\DependencyInjection\Core\Container;
+ * use KaririCode\Framework\Core\Application\Application;
+ * use KaririCode\Framework\Enum\Environment;
+ *
+ * $mailer = new class implements ServiceProvider {
+ *     public function register(BindableContainer $container): void
+ *     {
+ *         $container->instance('mail.sender', 'orders@shop.test');
+ *     }
+ *
+ *     public function boot(): void {}
+ * };
+ * $container = new Container();
+ * $application = Application::create(__DIR__, Environment::Testing, $container, [$mailer]);
+ * $report = $application->boot();
+ *
+ * assert($container->get('mail.sender') === 'orders@shop.test');
+ * assert($report->providers === [$mailer::class]);
+ * ```
  *
  * References: ADR-001; ADR-003; ADR-021 (discovery and the shared
  * clock); kariricode/contract ADR-005 (service providers); PSR-20;
