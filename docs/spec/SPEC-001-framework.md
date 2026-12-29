@@ -54,11 +54,11 @@ kariricode/exception, PSR-7 and PSR-15, and PSR-20 for the clock of the
 ARFA core (ADR-015), which the boot also binds in the container (ADR-021). No
 KaririCode component and no event loop is required (ADR-003, ADR-018): the
 adapters of `Integration` import kariricode/console, queue, observability,
-grpc, graphql and websocket 6, which an application installs to use them
+grpc, graphql and websocket, which an application installs to use them
 (§7.9, ADR-022, ADR-023). Since 6.3.0 `FlowResult` and `PreparationError`
 implement the contract's `Result\ValidationResult` and
-`Result\ValidationError`, and the package requires kariricode/exception
-`^2.1`, whose `Failure` the console, gRPC and WebSocket adapters build
+`Result\ValidationError`, and the package now requires kariricode/exception
+`^3.0`, whose `Failure` the console, gRPC and WebSocket adapters build
 (ADR-023, ADR-027).
 
 ## 3. Application
@@ -171,7 +171,7 @@ An id the stack holds already, in any slot, is 9323.
 | 9370 | NotAnExitCode | NotAnExitCodeException, ConfigurationException (Configuration) |
 | 9371 | JobRejected | JobRejectedException (Validation), carries the job's identifier and the errors; the cause of the queue's PermanentFailureException |
 | 9372 | NotAGrpcResponse | NotAGrpcResponseException, ConfigurationException (Configuration) |
-| 9373 | InputRejected | InputRejectedException (Validation), carries the errors; kariricode/graphql's ClientSafe |
+| 9373 | InputRejected | InputRejectedException (Validation), carries the errors and implements both Contract and GraphQL ClientSafe |
 | 9374 | JobNotSettled | JobNotSettledException, ConfigurationException (Configuration), carries the type the encoder answered; the cause of the queue's PermanentFailureException |
 | 9375–9399 | not used | — |
 
@@ -429,21 +429,21 @@ an error's field or text (E-047). composer.json lists the six packages in
 | Package | Relation |
 |---|---|
 | kariricode/contract ^2.16 | required: DI, environment, exception, result and promise contracts |
-| kariricode/exception ^2.0.3 | required: exception bases, CODE-BLOCKS.md |
+| kariricode/exception ^3.0 | required: exception bases, CODE-BLOCKS.md |
 | psr/http-message, psr/http-server-handler, psr/http-server-middleware | required: the HTTP kernel |
 | psr/clock | required: the clock of the ARFA core (ADR-015) |
-| kariricode/dependency-injection | suggested: the container |
+| kariricode/dependency-injection | suggested: the container; `^5.4.1` in `require-dev` |
 | kariricode/runtime | suggested: serves the kernel and installs the process-level net (^6.0) |
 | kariricode/error-handling | suggested: the process-level net, bound by its own provider (^2.0) |
 | kariricode/async | suggested: promises on an event loop for §7.8; its provider binds the port (^6.0) |
 | kariricode/http | suggested: `RouterRequestHandler`, middleware |
 | kariricode/dotenv, kariricode/configurator | suggested: `EnvironmentResolver` implementations |
-| kariricode/console | suggested: `FlowCommand` (§7.9); `^6.0 \|\| ^7.0` in `require-dev`, `<6.0 \|\| >=8.0` in `conflict` |
-| kariricode/queue | suggested: `FlowJobHandler` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
-| kariricode/observability | suggested: the middleware of the Correlation, Tracing and Metrics slots, `FlowTelemetry` and `BootTelemetry` (§7.9); `^6.0 \|\| ^7.0` in `require-dev`, `<6.0 \|\| >=8.0` in `conflict` |
-| kariricode/grpc | suggested: `FlowService` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
-| kariricode/graphql | suggested: `FlowResolver` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
-| kariricode/websocket | suggested: `FlowMessageHandler` (§7.9); `^6.0` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
+| kariricode/console | suggested: `FlowCommand` (§7.9); `^7.1` in `require-dev`, `<6.0 \|\| >=8.0` in `conflict` |
+| kariricode/queue | suggested: `FlowJobHandler` (§7.9); `^6.4` in `require-dev`, `<6.4 \|\| >=7.0` in `conflict` |
+| kariricode/observability | suggested: the middleware of the Correlation, Tracing and Metrics slots, `FlowTelemetry` and `BootTelemetry` (§7.9); `^7.1` in `require-dev`, `<6.0 \|\| >=8.0` in `conflict` |
+| kariricode/grpc | suggested: `FlowService` (§7.9); `^6.1` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
+| kariricode/graphql | suggested: `FlowResolver` (§7.9); `^6.1` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
+| kariricode/websocket | suggested: `FlowMessageHandler` (§7.9); `^6.1` in `require-dev`, `<6.0 \|\| >=7.0` in `conflict` |
 
 ## 9. Security
 

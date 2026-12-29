@@ -127,7 +127,7 @@ clock, and finds nothing by class name (ADR-003).
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.16
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.1
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0 (required; Exception 2.x is not supported)
 - [psr/clock](https://packagist.org/packages/psr/clock) ^1.0, the clock of
   the ARFA core
 - [psr/http-message](https://packagist.org/packages/psr/http-message) ^2.0
@@ -143,10 +143,10 @@ composer require kariricode/framework
 ```
 
 Then a container and the components you use, for example
-`kariricode/dependency-injection`, `kariricode/runtime`,
+`kariricode/dependency-injection` ^5.4.1, `kariricode/runtime`,
 `kariricode/http`, `kariricode/configurator` (for an
 `EnvironmentResolver`) and `kariricode/error-handling` (the process-level
-net the runtime installs), and `kariricode/console`, `kariricode/queue`,
+net the runtime installs), and `kariricode/console`, `kariricode/queue` ^6.4,
 `kariricode/observability`, `kariricode/grpc`, `kariricode/graphql` or
 `kariricode/websocket` 6 for the adapters of [Integration](#integration).
 PHP 8.4 or later.
@@ -204,7 +204,7 @@ assert((string) $response->getBody() === '{"environment":"production"}');
 
 That is the whole shape of an application: a container, the providers, the
 boot, and the HTTP kernel built from the container. It runs with
-`composer require kariricode/framework kariricode/dependency-injection kariricode/http`.
+`composer require kariricode/framework kariricode/dependency-injection:^5.4.1 kariricode/http`.
 The [tutorial](docs/tutorials/first-application.md) builds it step by step and
 serves it; [Serve the application with kariricode/runtime](docs/how-to/serve-with-kariricode-runtime.md)
 shows a production composition root, with the router of kariricode/http, the
@@ -503,7 +503,7 @@ installed, and comes with the encoder its protocol needs:
 | Adapter | Package | What it does |
 |---|---|---|
 | `Integration\Console\FlowCommand`, `ConsoleCall` | kariricode/console 6 or 7 | a command whose edge receives the input and the output; `FlowCommand::report()` exits 0, or prints each error of a rejected input, escaped, and exits 65 (`EX_DATAERR`); a refusal of a stage prints its message and exits with the code of its family, 66 for a `NotFound` (ADR-027) |
-| `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue 6 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371), `FlowJobHandler::forFlow()` builds the handler with it, and an encoder that answers anything but `null` fails the job (9374) |
+| `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue ^6.4 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371), `FlowJobHandler::forFlow()` builds the handler with it, and an encoder that answers anything but `null` fails the job (9374) |
 | `Integration\Observability\FlowTelemetry` | kariricode/observability 6 or 7 | the `observe` closure of a `FlowEdge` or a `FlowHandler`, and `failed()` its `observeFailure`: `flow.runs` by outcome, with `error.type` for a run that threw, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
 | `Integration\Observability\BootTelemetry` | kariricode/observability 6 or 7 | `framework.boot.duration_ms` and `framework.boot.providers` of a `BootReport` |
 | `Integration\Grpc\FlowService` | kariricode/grpc 6 | a service whose methods are edges of `GrpcRequest`; `FlowService::reply()` answers OK with your message, or INVALID_ARGUMENT with a FieldViolation per error; a method without an edge is UNIMPLEMENTED |
@@ -680,7 +680,7 @@ names is typed data: `$provider`, `$package`, `$composerFile`, `$cacheFile`,
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). The [Exception 3 migration quality record](docs/quality/QD-EXCEPTION3-MIGRATION.md) gives the current candidate evidence and its scope; the earlier [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md) remains historical.
 
 | Standard | Declared in `composer.json` |
 |---|---|
@@ -694,6 +694,15 @@ This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS
 The 85 public types tagged `@api` are covered, the kernel's and the exceptions' 45, the ARFA core's 29 and the Integration adapters' 11 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
+
+### Exception 3 migration
+
+This release requires `kariricode/exception:^3.0`; Exception 2.x is not supported.
+Update compatible protocol adapters and the application exception handling together.
+The examples use Dependency Injection 5.4.1, gRPC 6.1 and Queue 6.4.
+The shared ClientSafe contract and GraphQL refusal preserve FW_9373 and the field extensions.
+Code that catches the legacy `InvalidFailureException` when calling
+`Failure::invalid()` must catch `ValidResultIsNoFailureException` instead.
 
 ### From 6.4
 
@@ -720,7 +729,7 @@ kariricode/observability 7 install next to the framework.
 6.3.0 adds the protocol adapters and breaks nothing at run time.
 `FlowResult` implements kariricode/contract's `ValidationResult`, with a
 new `$isValid` property, and `PreparationError` its `ValidationError`. The
-package requires kariricode/exception `^2.1`, and composer.json conflicts
+6.3.0 release required kariricode/exception `^2.1`, and composer.json conflicts
 with kariricode/grpc, graphql and websocket below 6.0 and from 7.0 on.
 
 ### From 6.1
@@ -777,7 +786,7 @@ the defects each one fixes.
 
 ## Development
 
-The quality gates run through KaririCode Devkit (`kcode` 1.9.0), with the
+The quality gates run through KaririCode Devkit (`kcode` 1.14.0), with the
 configs committed at the root; there is no QA tool in `require-dev` (only
 kariricode/http, which the suites build messages with, and
 kariricode/dependency-injection, the container the guides' examples boot,
@@ -797,7 +806,7 @@ composer perf-cachegrind  # its instructions against the baseline, where Valgrin
 |---|---|
 | Tests | unit, integration and conformance suites, in memory |
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
-| Mutation testing | MSI recorded in [QD-V480](docs/quality/QD-V480-COMPLIANCE.md) |
+| Mutation testing | MSI recorded in the [migration quality record](docs/quality/QD-EXCEPTION3-MIGRATION.md) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
 | Performance | `kcode perf:audit` (§13.3); the instructions of the ARFA core and of the HTTP kernel, in the `opcache` and `jit` modes, against [a baseline](tools/quality/devkit-instructions.json) (§13.4, [ADR-020](docs/adr/ADR-020-the-kernel-lane.md)) |
 | End to end | booted with kariricode/dependency-injection and the tenancy, runtime and circuit-breaker providers, served over HTTP by kariricode/runtime (QD-V433 §2) |

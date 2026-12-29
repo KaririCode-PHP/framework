@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Framework\Tests\Unit\Core\Flow;
 
 use KaririCode\Exception\Category;
-use KaririCode\Exception\InvalidFailureException;
 use KaririCode\Exception\Failure;
+use KaririCode\Exception\ValidResultIsNoFailureException;
 use KaririCode\Framework\Core\Flow\FlowResult;
 use KaririCode\Framework\Core\Preparation\PreparationError;
 use KaririCode\Framework\Tests\Support\SignUpFlow;
@@ -39,7 +39,7 @@ final class FlowResultTest extends TestCase
         $result = SignUpFlow::build()->run(['email' => 'ana@example.com', 'name' => 'ana']);
 
         self::assertTrue($result->isValid);
-        $this->expectException(InvalidFailureException::class);
+        $this->expectException(ValidResultIsNoFailureException::class);
         Failure::invalid($result);
     }
 }

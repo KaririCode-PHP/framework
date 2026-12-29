@@ -6,7 +6,19 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.6.0] - 2026-12-29
+
 ### Changed
+
+- Require kariricode/exception ^3.0. GraphQL input refusals now expose the
+  same public message through the shared ClientSafe contract while retaining
+  FW_9373 and the field extensions. A valid flow passed to Failure::invalid
+  raises ValidResultIsNoFailureException.
+- Development tests use released Dependency Injection 5.4.1, gRPC 6.1 and
+  Queue 6.4. Queue 6.3 and earlier are not supported with Exception 3.
+  The production kernel still requires no transport implementation.
+
+- Adopt signed DevKit 1.14.0 and its first-party cognitive complexity rule (E-099), preserving the remaining toolchain pins and quality thresholds.
 
 - **What a stage refuses is an answer of the command** (ADR-027). An exception
   whose family is the caller's fault, such as a `NotFound`, came out of a

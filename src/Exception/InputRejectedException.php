@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Framework\Exception;
 
+use KaririCode\Contract\Exception\ClientSafe as PublicMessage;
 use KaririCode\Exception\Category;
 use KaririCode\Exception\ValidationException;
 use KaririCode\Framework\Core\Preparation\PreparationError;
@@ -17,8 +18,8 @@ use Override;
 /**
  * The preparation of the flow a FlowResolver serves rejected the arguments
  * of a GraphQL field. The client sent them, so the family is Validation.
- * It is kariricode/graphql's ClientSafe, so the response carries a fixed
- * message and, as extensions, the category `code`, the `reason` FW_9373
+ * Both Contract and GraphQL ClientSafe share the same fixed public
+ * text. GraphQL also supplies the category `code`, the `reason` FW_9373
  * and the `errors`, each with its field, code and message, in the shape
  * kariricode/websocket gives a failure (ADR-023). The errors are typed
  * data too; the message repeats none of them (E-047). It loads only where
@@ -48,7 +49,7 @@ use Override;
  *
  * @api
  */
-final class InputRejectedException extends ValidationException implements FrameworkException, ClientSafe
+final class InputRejectedException extends ValidationException implements FrameworkException, ClientSafe, PublicMessage
 {
     /** @var list<PreparationError> What the preparation rejected. */
     public private(set) array $errors = [];

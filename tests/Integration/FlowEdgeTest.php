@@ -53,16 +53,7 @@ final class FlowEdgeTest extends TestCase
         yield 'a command line: options in, exit status and output out' => [
             ['--email= ANA@EXAMPLE.COM ', '--name=ana'],
             ['--email=nope', '--name=ana'],
-            static function (mixed $argv): mixed {
-                $options = [];
-
-                foreach (is_array($argv) ? $argv : [] as $argument) {
-                    [$name, $value] = explode('=', is_string($argument) ? $argument : '', 2) + [1 => ''];
-                    $options[ltrim($name, '-')] = $value;
-                }
-
-                return $options;
-            },
+            self::decodeCommandLine(...),
             static fn(FlowResult $result): mixed => $result->isRejected()
                 ? ['exit' => 65, 'stderr' => self::messages($result)]
                 : ['exit' => 0, 'stdout' => self::email($result)],
@@ -91,6 +82,18 @@ final class FlowEdgeTest extends TestCase
             ['data' => ['signUp' => ['email' => 'ana@example.com']]],
             ['errors' => ['email' => 'The email must be a valid email address.']],
         ];
+    }
+
+    private static function decodeCommandLine(mixed $argv): mixed
+    {
+        $options = [];
+
+        foreach (is_array($argv) ? $argv : [] as $argument) {
+            [$name, $value] = explode('=', is_string($argument) ? $argument : '', 2) + [1 => ''];
+            $options[ltrim($name, '-')] = $value;
+        }
+
+        return $options;
     }
 
     /**
