@@ -680,7 +680,7 @@ names is typed data: `$provider`, `$package`, `$composerFile`, `$cacheFile`,
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). The [Exception 3 migration quality record](docs/quality/QD-EXCEPTION3-MIGRATION.md) gives the current candidate evidence and its scope; the earlier [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md) remains historical.
 
 | Standard | Declared in `composer.json` |
 |---|---|
@@ -694,6 +694,15 @@ This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS
 The 85 public types tagged `@api` are covered, the kernel's and the exceptions' 45, the ARFA core's 29 and the Integration adapters' 11 ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
+
+### Exception 3 migration
+
+This release requires `kariricode/exception:^3.0`; Exception 2.x is not supported.
+Update compatible protocol adapters and the application exception handling together.
+The examples use Dependency Injection 5.4.1, gRPC 6.1 and Queue 6.4.
+The shared ClientSafe contract and GraphQL refusal preserve FW_9373 and the field extensions.
+Code that catches the legacy `InvalidFailureException` when calling
+`Failure::invalid()` must catch `ValidResultIsNoFailureException` instead.
 
 ### From 6.4
 
@@ -797,7 +806,7 @@ composer perf-cachegrind  # its instructions against the baseline, where Valgrin
 |---|---|
 | Tests | unit, integration and conformance suites, in memory |
 | Static analysis | PHPStan level max (strict and PHPUnit rules), Psalm error level 1 |
-| Mutation testing | MSI recorded in [QD-V480](docs/quality/QD-V480-COMPLIANCE.md) |
+| Mutation testing | MSI recorded in the [migration quality record](docs/quality/QD-EXCEPTION3-MIGRATION.md) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
 | Performance | `kcode perf:audit` (§13.3); the instructions of the ARFA core and of the HTTP kernel, in the `opcache` and `jit` modes, against [a baseline](tools/quality/devkit-instructions.json) (§13.4, [ADR-020](docs/adr/ADR-020-the-kernel-lane.md)) |
 | End to end | booted with kariricode/dependency-injection and the tenancy, runtime and circuit-breaker providers, served over HTTP by kariricode/runtime (QD-V433 §2) |

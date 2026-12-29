@@ -6,6 +6,8 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [6.6.0] - 2026-12-29
+
 ### Changed
 
 - Require kariricode/exception ^3.0. GraphQL input refusals now expose the
