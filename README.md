@@ -327,11 +327,12 @@ $report = Application::create(__DIR__, $environment, new Container(), $providers
 that needs its configuration is built by the application and passed in,
 where it replaces the declared class; one nobody passes stops the boot
 with 9306, like a class that does not exist or is no `ServiceProvider`.
-`cached()` reads the manifest from a JSON file while the size and
-modification time of both Composer files stay the same, and writes it
-again when they change, or when the file is missing or damaged: the first
-request after `composer install` builds it, or a deploy step does. A file
-the process cannot write is 9307.
+`cached()` reads the manifest from a JSON file while the content of both
+Composer files stays the same, and writes it again when it changes, or when
+the file is missing or damaged: the first request after `composer install`
+builds it, or a deploy step does. The time of the files does not count, so a
+cache file built with an image serves every host. A file the process cannot
+write is 9307.
 
 ## Boot report
 
@@ -399,7 +400,7 @@ $kernel = HttpKernel::fromContainer(container: $container, handler: RouterReques
 
 | Slot | Holds | Why there |
 |---|---|---|
-| `Correlation` | kariricode/observability `RequestIdMiddleware` | every log line, span and error carries the id |
+| `Correlation` | kariricode/http `TrustedProxyMiddleware`, listed first; kariricode/observability `RequestIdMiddleware` | spans, CORS and rate limits read the address, scheme and host of the client, not those of the proxy; every log line, span and error carries the id |
 | `Tracing`, `Metrics` | observability `TracingMiddleware`, `MetricsMiddleware` | they see the final status of everything inside |
 | `Cors` | kariricode/http `CorsMiddleware` | a browser reads error responses only with CORS headers (WHATWG Fetch §3.2) |
 | `ErrorBoundary` | http `ProblemDetailsMiddleware`, rest-api `RestProblemMiddleware` | exceptions from every layer inside become RFC 9457 responses |
@@ -409,7 +410,7 @@ $kernel = HttpKernel::fromContainer(container: $container, handler: RouterReques
 | `Tenancy` | kariricode/tenancy `TenantMiddleware` | the tenant may come from the identity |
 | `Localization` | kariricode/i18n `LocaleMiddleware` | the locale may come from the tenant |
 | `Authorization` | kariricode/authorization `AuthorizationMiddleware` | it needs the identity and the tenant |
-| `Application` | the application's own | next to the handler |
+| `Application` | kariricode/idempotency `IdempotencyMiddleware`, listed first; kariricode/rest-api `DeprecationMiddleware`; the application's own | the key belongs to one caller of one tenant, and a stored answer must not pass the authorization before it; the deprecation marks the answers of the handler, and only where it applies: put it in the routes it marks |
 
 `fromContainer()` resolves every id when the kernel is built and refuses a
 handler or middleware of the wrong kind (9320, 9321) or one the container
@@ -482,13 +483,35 @@ implement `Sanitizer`, `Validator` and `Transformer`, each with its rule
 map, and `Preparation::through()` takes them as they are (ADR-021):
 
 ```php
-// illustrative: the processors and their engines come from kariricode/sanitizer, validator and transformer
+use KaririCode\Framework\Core\Flow\Flow;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\State\RetentionPolicy;
+use KaririCode\Sanitizer\Core\SanitizerEngine;
+use KaririCode\Sanitizer\Integration\SanitizationProcessor;
+use KaririCode\Validator\Core\ValidatorEngine;
+use KaririCode\Validator\Integration\ValidationProcessor;
+
+final readonly class PlaceOrder
+{
+    public function __construct(public string $email, public int $quantity) {}
+}
+
 $preparation = Preparation::through(
     sanitizer: new SanitizationProcessor(new SanitizerEngine(), ['email' => ['trim', 'lower_case'], 'quantity' => ['to_int']]),
     validator: new ValidationProcessor(new ValidatorEngine(), ['email' => ['required', 'email'], 'quantity' => ['required', 'integer', 'positive']]),
     transformer: null,   // the clean input reaches construct as it is
     construct: static fn(array $ready): PlaceOrder => new PlaceOrder(...$ready),
 );
+$flow = new Flow(
+    preparation: $preparation,
+    pipeline: new StatePipeline([Stage::data('price', static fn(PlaceOrder $order): array => ['to' => $order->email, 'total' => $order->quantity * 25])]),
+    retention: RetentionPolicy::full(),
+);
+
+assert($flow->run(['email' => ' Ana@Example.com ', 'quantity' => '4'])->run?->state->data === ['to' => 'ana@example.com', 'total' => 100]);
+assert($flow->run(['email' => 'ana', 'quantity' => '4'])->errors[0]->field === 'email');
 ```
 
 The phases of a hand-built `Preparation` may also hand back the engines'
@@ -520,19 +543,38 @@ strategies act on the chain. kariricode/async implements the port on its
 event loop:
 
 ```php
-// illustrative: needs kariricode/async, which this package does not install
 use KaririCode\Async\Core\PromiseFactory;
 use KaririCode\EventLoop\LoopFactory;
+use KaririCode\Framework\Core\Flow\Flow;
 use KaririCode\Framework\Core\Flow\FlowResult;
+use KaririCode\Framework\Core\Pipeline\Stage;
+use KaririCode\Framework\Core\Pipeline\StatePipeline;
+use KaririCode\Framework\Core\Preparation\Preparation;
+use KaririCode\Framework\Core\State\RetentionPolicy;
 
+$flow = new Flow(
+    preparation: new Preparation(
+        sanitize: static fn(mixed $raw): mixed => $raw,
+        validate: static fn(mixed $clean): array => [],
+        transform: static fn(mixed $clean): array => ['quantity' => (int) $clean['quantity']],
+        construct: static fn(mixed $ready): array => $ready,
+    ),
+    pipeline: new StatePipeline([Stage::data('price', static fn(array $order): array => [...$order, 'total' => $order['quantity'] * 25])]),
+    retention: RetentionPolicy::full(),
+);
 $loop = LoopFactory::create();
 $promises = new PromiseFactory($loop); // or the container's KaririCode\Contract\Async\PromiseFactory, bound by AsyncServiceProvider
+$seen = null;
 
-$flow->runAsync(input: ['quantity' => ' 4 '], promises: $promises)->then(
-    static fn(FlowResult $result): mixed => print json_encode($result->run?->state->data) . "\n", // {"quantity":4,"total":100}
-    static fn(\Throwable $error): mixed => print $error->getMessage() . "\n",                   // 9343, 9344, or what a stage raised
+$flow->runAsync(input: ['quantity' => '4'], promises: $promises)->then(
+    static function (FlowResult $result) use (&$seen): void {
+        $seen = $result->run?->state->data;
+    },
+    static fn(\Throwable $error): mixed => print $error->getMessage() . "\n", // 9343, 9344, or what a stage raised
 );
 $loop->run();
+
+assert($seen === ['quantity' => 4, 'total' => 100]);
 ```
 
 `runAsync()` never throws: what `run()` would throw rejects the promise.
@@ -662,7 +704,7 @@ try {
 
 - Discovery reads the providers packages declare in their composer.json ([ADR-021](docs/adr/ADR-021-the-ecosystem-integration.md)). A package that declares none, such as kariricode/cache, kariricode/orm or kariricode/rate-limiter, is not found: list its provider, with its configuration. Middleware is never discovered: it needs its configuration, and its place is the application's call. Attribute discovery stays withdrawn ([ADR-004](docs/adr/ADR-004-attribute-discovery.md)).
 - A discovered provider is built with no argument; one that needs its configuration is passed in by the application, or its package is kept out with `dont-discover`.
-- Under PHP-FPM every request boots: `PackageManifest::cached()` reads the application's composer.json, stats both Composer files and reads its JSON cache each time (the `framework-boot` lane measures it); a long-running runtime boots once.
+- Under PHP-FPM every request boots: `PackageManifest::cached()` hashes both Composer files and reads its JSON cache each time, about 0.08 ms with 120 installed packages (the `framework-boot` lane counts its instructions); a long-running runtime boots once.
 - Middleware cannot be added after the HTTP kernel is built; build another kernel instead ([ADR-006](docs/adr/ADR-006-http-kernel.md)).
 - A boot that failed cannot be retried on the same container (9310): build a new application ([ADR-001](docs/adr/ADR-001-two-phase-boot.md)).
 - There is no console kernel and no queue worker here: kariricode/console and kariricode/queue run the command or the job, and an adapter serves the flow in them ([ADR-010](docs/adr/ADR-010-console-and-queue-kernels.md)).
@@ -896,7 +938,7 @@ composer perf-cachegrind  # its instructions against the baseline, where Valgrin
 | Mutation testing | MSI recorded in [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md) |
 | Complexity | cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15 |
 | Performance | `kcode perf:audit` (§13.3); the instructions of the ARFA core and of the HTTP kernel, in the `opcache` and `jit` modes, against [a baseline](tools/quality/devkit-instructions.json) (§13.4, [ADR-020](docs/adr/ADR-020-the-kernel-lane.md)) |
-| End to end | booted with kariricode/dependency-injection and the tenancy, runtime and circuit-breaker providers, served over HTTP by kariricode/runtime ([QD-V433](docs/quality/QD-V433-COMPLIANCE.md) §2) |
+| End to end | booted from the package manifest with the providers of tenancy, runtime, circuit-breaker, error-handling and observability, served over HTTP by kariricode/runtime ([QD-V4110](docs/quality/QD-V4110-COMPLIANCE.md#end-to-end), on 2027-01-01) |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists every gate; design decisions are
 in [docs/adr](docs/adr), the specification in [docs/spec](docs/spec).

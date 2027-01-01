@@ -52,7 +52,10 @@ namespace KaririCode\Framework\Core\Http;
  */
 enum MiddlewareSlot
 {
-    /** The request id every log line, trace and error carries (kariricode/observability RequestIdMiddleware). */
+    /**
+     * The client behind the proxies, first (kariricode/http TrustedProxyMiddleware), and the request id every log line,
+     * trace and error carries (kariricode/observability RequestIdMiddleware).
+     */
     case Correlation;
 
     /** The span around the request (kariricode/observability TracingMiddleware). */
@@ -85,6 +88,6 @@ enum MiddlewareSlot
     /** Whether the identity may make the request. */
     case Authorization;
 
-    /** The application's own middleware, next to the handler. */
+    /** Retries of one caller (kariricode/idempotency IdempotencyMiddleware), then the application's own, next to the handler. */
     case Application;
 }

@@ -139,3 +139,18 @@ classes, and fail closed.
   https://laravel.com/docs/packages#package-discovery
 - PHP-FIG, PSR-15 and PSR-20; IETF RFC 9457; WHATWG Fetch §3.2; OWASP ASVS
   5.0 V6.3.1.
+
+## Amendment — 6.7.0 (2027-01-01): the stamp is a hash, and the ports are tested with their packages
+
+- **The cache file compares the content.** A deployment that sets one time on every file, and
+  keeps the cache file of the version before, booted with the providers of that version when the
+  new list had the same length. `cached()` now keeps a hash (XXH128) of each Composer file. Their
+  time no longer counts, so a cache file built with a read-only image is good on every host.
+- **What it costs.** With 120 installed packages, whose installed.json has 366 KB, `cached()`
+  takes 84 µs where it took 48; reading the manifest without a cache takes 1.2 ms (PHP 8.4.29,
+  OPcache, median). The lane `framework-boot`, whose installed.json is small, counts 6.4% more
+  instructions; its baseline is measured again with the next release.
+- **The suggested packages are development dependencies.** `SuggestedPackagesTest` runs
+  `Preparation::through()` with the processors of kariricode/sanitizer, validator and transformer,
+  and `Flow::runAsync()` on kariricode/async. The README examples of both run with them too. The
+  kernel still requires none of the four.

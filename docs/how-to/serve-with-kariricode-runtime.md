@@ -11,18 +11,12 @@ that runs as written.
 
 ## Install
 
-The four drivers use kariricode/http from the [native HTTP change](https://github.com/KaririCode-PHP/runtime/pull/11)
-onward. Runtime v4.1.0 predates this change and still needs its original
-driver dependencies. To reproduce the tested revision before a tagged
-release, pin the development commit below and commit the resulting Composer
-lock. For production, use a stable release containing this change once available.
-
 ```bash
 # FrankenPHP, Swoole or PHP-FPM
-composer require 'kariricode/runtime:dev-main#d29b2cb52c5156f040f7cb9976e98fbd599e54f9' 'kariricode/http:^4.2'
+composer require kariricode/runtime kariricode/http
 
 # RoadRunner also needs the worker and HTTP bridge
-composer require spiral/roadrunner-http spiral/roadrunner-worker
+composer require kariricode/runtime kariricode/http "spiral/roadrunner-http:^3.6.1" spiral/roadrunner-worker
 ```
 
 The process-level net is optional ([Report every failure once](#report-every-failure-once)):
@@ -41,7 +35,7 @@ net:
 ```php
 // illustrative: needs kariricode/configurator, kariricode/error-handling, kariricode/http, kariricode/runtime and kariricode/tenancy
 // bootstrap/app.php
-use KaririCode\Configurator\Environment\SystemEnvironmentResolver;
+use KaririCode\Configurator\Core\Environment\SystemEnvironmentResolver;
 use KaririCode\DependencyInjection\Core\Container;
 use KaririCode\ErrorHandling\Provider\ErrorHandlingServiceProvider;
 use KaririCode\Framework\Core\Application\Application;
@@ -51,7 +45,7 @@ use KaririCode\Http\Integration\RouterRequestHandler;
 use KaririCode\Http\Core\Middleware\CorsMiddleware;
 use KaririCode\Runtime\Provider\RuntimeServiceProvider;
 use KaririCode\Tenancy\Configuration\TenancyConfiguration;
-use KaririCode\Tenancy\Middleware\TenantMiddleware;
+use KaririCode\Tenancy\Core\Middleware\TenantMiddleware;
 use KaririCode\Tenancy\Provider\TenancyServiceProvider;
 
 $container = new Container();

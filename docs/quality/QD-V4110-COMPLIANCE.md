@@ -37,6 +37,29 @@ in this file: the GitHub release carries its evidence.
 which CI does not repeat. Coverage ran on the same revision in a container without network, with PCOV for lines and Xdebug for branches, PHP 8.4.27: `kcode test --coverage`, and PHPUnit with `--path-coverage`. Xdebug 3.4.5 had one correction there, a bounds check that it lacks when a generator resumes and without which it can end the process.
 The instruction counts ran in a container without network, with Valgrind 3.24.0 and PHP 8.4.28, the build of the baseline.
 
+## End to end
+
+Added on 2027-01-01, for the version after 6.6.1. The suites run in memory; this run boots an application
+outside the repository, installed with Composer from the released packages and this source: framework,
+contract 2.17.4, exception 3.0.1, dependency-injection 5.4.1, runtime 6.3.0, tenancy 5.3.0, circuit-breaker
+5.3.0, error-handling 2.3.0, observability 7.1.0, http 6.3.0, router 6.1.0 and configurator 7.1.0, on PHP
+8.4.29. kariricode/runtime served `HttpKernel` with its PHP-FPM driver under PHP's built-in server.
+
+| Check | Result |
+|---|---|
+| Boot | `PackageManifest::cached()` listed the five providers that the packages declare and the application's, and took the two instances that the application configured; the boot report held the six in that order; tenancy had put `tenancy.tenant` into the runtime's sandbox |
+| `GET /status` with a tenant | 200 with the tenant's name, the environment and an `X-Request-ID`; behind a trusted proxy, the address, scheme and host of `Forwarded` |
+| `GET /status` without a tenant, and with an unknown one | tenancy's problem documents, 400 (TN_9201) and 404 (TN_9202) |
+| An unknown route | the router's problem document, 404 |
+| A handler that throws, and one that raises a PHP warning | the runtime's generic 500 for both; the net reported each once, under the request's ID, as `LogicException` and `ErrorException` |
+| Two failures behind a circuit breaker | the third call refused without reaching the service |
+| `POST /orders` through a `FlowHandler` | 201 with the total for a valid order, 422 with the field for an invalid one |
+| A CORS preflight | 204 from the CORS middleware, without a tenant |
+| `APP_ENV` | unset gave production, `staging` staging; `prod` and an empty value stopped the boot with 9303 |
+
+FrankenPHP, RoadRunner and Swoole were not part of it. The run found two class names in
+[the runtime guide](../how-to/serve-with-kariricode-runtime.md) that the packages had moved; the guide has the present ones.
+
 ## Not automated
 
 An independent reviewer decided these gates on 2026-12-29, on revision

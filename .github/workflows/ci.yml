@@ -1,9 +1,9 @@
-# Quality gates of the KaririCode Specification 4.8 (§13.3, §29.1) and the
+# Quality gates of the KaririCode Specification 4.11.0 (§13.3, §29.1) and the
 # supply chain of §32, through KaririCode Devkit with the root configs
 # (ADR-011). Actions are pinned by commit SHA, with the release each pin
 # resolves to in a comment; kcode is pinned by version and SHA-256, and
 # devkit.lock pins the tools it installs. Devkit 1.15.0 holds the package to
-# Specification 4.8.1. The examples job runs the PHP examples of the
+# the rules that the Specification automates. The examples job runs the PHP examples of the
 # documentation (ADR-014).
 name: CI
 
@@ -75,7 +75,7 @@ jobs:
       - name: Style, PHPStan max, Psalm 1, complexity, the three suites, mutation
         run: composer check
 
-      - name: Security (validate, audit of both locks, secret scan)
+      - name: Security (validate, audit of both locks, secret scan, fail-closed tests)
         run: composer security
 
       - name: SBOM (CycloneDX 1.5)
