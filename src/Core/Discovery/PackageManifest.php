@@ -97,7 +97,7 @@ final readonly class PackageManifest
 
     /**
      * @param array<string, list<string>> $packages package name => the provider classes it declares, in boot order
-     * @param string                            $stamp    the size and modification time of the Composer files it was read from
+     * @param string                            $stamp    a hash of each Composer file it was read from
      */
     private function __construct(
         public array $packages,
@@ -209,10 +209,15 @@ final readonly class PackageManifest
         return preg_match('#\A(?:/|[A-Za-z]:[/\\\\])#', $directory) === 1 ? $directory : $basePath . DIRECTORY_SEPARATOR . $directory;
     }
 
-    /** @param array{root: string, installed: string} $files */
+    /**
+     * The content and not the time: a deployment may set the same time on
+     * every file, and keep the cache file of the version before it.
+     *
+     * @param array{root: string, installed: string} $files
+     */
     private static function stamp(array $files): string
     {
-        return implode(':', [filesize($files['root']), filemtime($files['root']), filesize($files['installed']), filemtime($files['installed'])]);
+        return self::quietly(static fn(): string => (string) hash_file('xxh128', $files['root']) . ':' . (string) hash_file('xxh128', $files['installed']));
     }
 
     /**

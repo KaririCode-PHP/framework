@@ -106,7 +106,7 @@ without a `..` segment, a leading separator, a drive or a NUL byte (9304).
 | a package comes after the packages it requires (a require cycle keeps installed.json's order); the application's own providers come last, under its `name` or `__root__` | — |
 | `extra.kariricode.dont-discover` of the application lists package names, or `*` for every package | 9305 when not a list of strings |
 | `providers(...$configured)` builds each declared class by reflection, with no argument; a configured instance replaces its class; the remaining configured instances follow in order | 9306 for a class that does not exist, is no `ServiceProvider` or is not instantiable, or needs arguments; 9302 for two instances of one class |
-| `cached()` reads a JSON file holding the layout, the size and modification time of both Composer files and the manifest; a missing, stale or damaged file is rebuilt and written through a temporary file and a rename | 9307 when it cannot be written |
+| `cached()` reads a JSON file holding the layout, a hash (XXH128) of each Composer file and the manifest; a missing, stale or damaged file is rebuilt and written through a temporary file and a rename | 9307 when it cannot be written |
 
 ## 4. Environment
 

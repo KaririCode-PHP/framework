@@ -392,7 +392,7 @@ requests on the loop. The promises come from a kariricode/contract
 `PromiseFactory`, which kariricode/async implements:
 
 ```php
-// illustrative: needs kariricode/async, which this package does not install, and a catalog client that returns promises
+// illustrative: needs kariricode/async and a catalog client that returns promises
 use KaririCode\Async\Core\PromiseFactory;
 use KaririCode\Contract\Async\Promise;
 use KaririCode\EventLoop\LoopFactory;

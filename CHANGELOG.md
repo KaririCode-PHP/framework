@@ -6,6 +6,28 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `PackageManifest::cached()` notices every change of the installed packages. It compared the size and the time of the
+  two Composer files, so a deployment that sets one time on every file and keeps the cache file could boot with the
+  providers of the version before. It now keeps a hash of each file; the first request after the update builds the
+  cache file again.
+- The guide to kariricode/runtime imports the present names of `SystemEnvironmentResolver` and `TenantMiddleware`, and
+  installs the released packages.
+- `devkit.lock` and `benchmarks/` stay out of the archive that Composer installs.
+
+### Documentation
+
+- The table of the middleware slots and the ecosystem map name a place for `TrustedProxyMiddleware` (kariricode/http),
+  `IdempotencyMiddleware` (kariricode/idempotency) and `DeprecationMiddleware` (kariricode/rest-api).
+- The README examples of `Preparation::through()` and `Flow::runAsync()` are complete and run in CI.
+- The quality record has a new end-to-end run with the present packages, served by kariricode/runtime.
+
+### Tests
+
+- `SuggestedPackagesTest` runs the flow with kariricode/sanitizer, validator, transformer and async, which are now
+  development dependencies.
+
 ## [6.6.1] - 2026-12-29
 
 From 6.6.0 there is nothing to change in an application. From 6.5 or earlier, read

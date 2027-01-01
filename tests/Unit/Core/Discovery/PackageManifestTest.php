@@ -316,17 +316,17 @@ final class PackageManifestTest extends TestCase
         self::assertSame(['acme/router' => [self::ROUTER]], PackageManifest::cached($base, $cache)->packages, 'a new installed.json makes a new stamp');
     }
 
+    /** A deployment that sets one time on every file and keeps the cache file booted with the providers of the version before. */
+    #[Group('fail-closed')]
     #[Test]
-    public function aChangeOfSizeOrOfModificationTimeAloneMakesANewStamp(): void
+    public function aChangeThatKeepsTheSizeAndTheTimeOfAFileMakesANewStamp(): void
     {
         $changes = [
-            'the size of composer.json' => ['composer.json', ['name' => 'acme/shop', 'description' => 'longer'], 'acme/shop', false],
-            'the time of composer.json' => ['composer.json', ['name' => 'acme/shoq'], 'acme/shoq', true],
-            'the size of installed.json' => ['vendor/composer/installed.json', ['packages' => [self::package('acme/cache-store', [self::CACHE])]], 'acme/cache-store', false],
-            'the time of installed.json' => ['vendor/composer/installed.json', ['packages' => [self::package('acme/cachf', [self::CACHE])]], 'acme/cachf', true],
+            'composer.json' => ['composer.json', ['name' => 'acme/shoq', 'extra' => ['kariricode' => ['providers' => [self::ROUTER]]]], 'acme/shoq'],
+            'installed.json' => ['vendor/composer/installed.json', ['packages' => [self::package('acme/cachf', [self::CACHE])]], 'acme/cachf'],
         ];
 
-        foreach ($changes as $case => [$relative, $contents, $package, $sameSize]) {
+        foreach ($changes as $case => [$relative, $contents, $package]) {
             $base = $this->application(
                 root: ['name' => 'acme/shop', 'extra' => ['kariricode' => ['providers' => [self::ROUTER]]]],
                 installed: ['packages' => [self::package('acme/cache', [self::CACHE])]],
@@ -335,15 +335,30 @@ final class PackageManifestTest extends TestCase
             $file = $base . '/' . $relative;
             $before = PackageManifest::cached($base, $cache)->stamp;
             [$size, $time] = [filesize($file), filemtime($file)];
-            $root = $relative === 'composer.json';
-            self::write($file, $root ? $contents + ['extra' => ['kariricode' => ['providers' => [self::ROUTER]]]] : $contents);
-            touch($file, $sameSize ? (int) $time + 10 : (int) $time);
+            self::write($file, $contents);
+            touch($file, (int) $time);
             clearstatcache();
 
-            self::assertTrue($sameSize === (filesize($file) === $size), $case . ': the fixture changes what it says');
+            self::assertSame([$size, $time], [filesize($file), filemtime($file)], $case . ': the fixture changes what it says');
             self::assertNotSame($before, PackageManifest::cached($base, $cache)->stamp, $case);
             self::assertArrayHasKey($package, PackageManifest::cached($base, $cache)->packages, $case);
         }
+    }
+
+    /** A cache file that a build writes for a read-only image stays good on every host. */
+    #[Test]
+    public function aFileThatOnlyGetsAnotherTimeKeepsItsStamp(): void
+    {
+        $base = $this->application(root: [], installed: ['packages' => [self::package('acme/cache', [self::CACHE])]]);
+        $cache = $base . '/packages.json';
+        $before = PackageManifest::cached($base, $cache)->stamp;
+
+        foreach (['composer.json', 'vendor/composer/installed.json'] as $file) {
+            touch($base . '/' . $file, 1_000_000_000);
+        }
+
+        clearstatcache();
+        self::assertSame($before, PackageManifest::cached($base, $cache)->stamp);
     }
 
     #[Test]

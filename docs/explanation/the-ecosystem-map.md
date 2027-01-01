@@ -42,6 +42,7 @@ is still missing ([ADR-021](../adr/ADR-021-the-ecosystem-integration.md),
 | kariricode/tenancy | provider, middleware (`Tenancy`) | |
 | kariricode/rate-limiter | provider (needs its registry), middleware (`Throttle`) | |
 | kariricode/circuit-breaker | provider | reads the kernel's clock |
+| kariricode/idempotency | middleware (`Application`, before the application's own, or on the routes that change something) | the key belongs to one caller of one tenant, so it comes after authentication and tenancy; a stored answer is given back without the handler, so it comes after authorization too |
 | kariricode/saml | provider (needs its settings) | |
 
 ## Protocols and edges
@@ -49,7 +50,7 @@ is still missing ([ADR-021](../adr/ADR-021-the-ecosystem-integration.md),
 | Component | Door | Notes |
 |---|---|---|
 | kariricode/runtime | provider; serves `HttpKernel` | FrankenPHP, RoadRunner, Swoole, PHP-FPM |
-| kariricode/http | middleware (`Cors`, `ErrorBoundary`, `Transport`); `RouterRequestHandler` | no provider yet |
+| kariricode/http | middleware (`Correlation`: `TrustedProxyMiddleware`; `Cors`, `ErrorBoundary`, `Transport`); `RouterRequestHandler` | no provider yet; the trusted proxy is the first of all, because tracing, CORS and rate limits read the address, scheme and host that it restores |
 | kariricode/router | the handler behind `RouterRequestHandler` | no provider yet |
 | kariricode/console | provider; adapter `FlowCommand` | a flow as a command, with sysexits' 65 for a rejected input |
 | kariricode/cli | provider | |
@@ -57,7 +58,7 @@ is still missing ([ADR-021](../adr/ADR-021-the-ecosystem-integration.md),
 | kariricode/graphql | adapter `FlowResolver` | a field resolved by a flow; a rejection is the field's error with its violations |
 | kariricode/websocket | adapter `FlowMessageHandler` | each message through a flow; a rejection is the failure message with its errors |
 | kariricode/sse | edge (`FlowEdge`) | no handler contract to adapt; `SseEvent::failure(Failure::invalid($result))` reports a rejected event |
-| kariricode/rest-api, hateoas, openapi | provider (rest-api), middleware (`ErrorBoundary`) | |
+| kariricode/rest-api, hateoas, openapi | provider (rest-api), middleware (`ErrorBoundary`; `Application`: `DeprecationMiddleware`) | `DeprecationMiddleware` marks the answers of the handler: in the route's own middleware list for some routes, in the slot for a whole version |
 | kariricode/queue | provider; adapter `FlowJobHandler` | a flow as the handler of a job; a rejected input goes to the dead-letter queue at once |
 
 ## Data and messaging
