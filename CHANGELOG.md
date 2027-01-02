@@ -16,6 +16,12 @@ and the package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   installs the released packages.
 - `devkit.lock` and `benchmarks/` stay out of the archive that Composer installs.
 
+### Changed
+
+- kariricode/http 7.0 and kariricode/grpc 7.0 are accepted beside 6.x. `conflict` refused grpc 7, and grpc 6 asks for
+  http 6, so an application with both could not have taken http 7. No call of the framework changes; the README says
+  what http 7 asks of `TrustedProxyMiddleware` and `ClientCertificateMiddleware` ([From 6.6](README.md#from-66)).
+
 ### Documentation
 
 - The table of the middleware slots and the ecosystem map name a place for `TrustedProxyMiddleware` (kariricode/http),
