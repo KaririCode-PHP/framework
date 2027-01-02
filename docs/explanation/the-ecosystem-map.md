@@ -50,7 +50,7 @@ is still missing ([ADR-021](../adr/ADR-021-the-ecosystem-integration.md),
 | Component | Door | Notes |
 |---|---|---|
 | kariricode/runtime | provider; serves `HttpKernel` | FrankenPHP, RoadRunner, Swoole, PHP-FPM |
-| kariricode/http | middleware (`Correlation`: `TrustedProxyMiddleware`; `Cors`, `ErrorBoundary`, `Transport`); `RouterRequestHandler` | no provider yet; the trusted proxy is the first of all, because tracing, CORS and rate limits read the address, scheme and host that it restores |
+| kariricode/http | middleware (`Correlation`: `TrustedProxyMiddleware`; `Cors`, `ErrorBoundary`, `Transport`); `RouterRequestHandler` | no provider yet; the trusted proxy is the first of all, because tracing, CORS and rate limits read the address, scheme and host that it restores; it reads `Forwarded` unless you name another family of fields |
 | kariricode/router | the handler behind `RouterRequestHandler` | no provider yet |
 | kariricode/console | provider; adapter `FlowCommand` | a flow as a command, with sysexits' 65 for a rejected input |
 | kariricode/cli | provider | |

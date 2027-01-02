@@ -21,7 +21,7 @@ use Override;
 
 /**
  * Serves FlowEdges as the methods of a gRPC service of kariricode/grpc 6
- * (ADR-023): the server's registry finds the service by its name, and
+ * or 7 (ADR-023): the server's registry finds the service by its name, and
  * handle() hands the call's GrpcRequest to the edge of its method, whose
  * encoder answers with the GrpcResponse. A method with no edge answers
  * UNIMPLEMENTED, as ServiceHandler asks. reply() builds the encoder a

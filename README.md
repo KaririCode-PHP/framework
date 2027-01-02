@@ -140,7 +140,7 @@ component connects.
 | HTTP | `FlowHandler` | any PSR-7 messages |
 | Console | `FlowCommand` | `kariricode/console` 7.1 |
 | Queue | `FlowJobHandler` | `kariricode/queue` 6.4 |
-| gRPC | `FlowService` | `kariricode/grpc` 6.1 |
+| gRPC | `FlowService` | `kariricode/grpc` 6.1 or 7.0 |
 | GraphQL | `FlowResolver` | `kariricode/graphql` 6.1 |
 | WebSocket | `FlowMessageHandler` | `kariricode/websocket` 6.1 |
 | Server-sent events, or a protocol of yours | `FlowEdge`, with your decoder and encoder | nothing more |
@@ -400,7 +400,7 @@ $kernel = HttpKernel::fromContainer(container: $container, handler: RouterReques
 
 | Slot | Holds | Why there |
 |---|---|---|
-| `Correlation` | kariricode/http `TrustedProxyMiddleware`, listed first; kariricode/observability `RequestIdMiddleware` | spans, CORS and rate limits read the address, scheme and host of the client, not those of the proxy; every log line, span and error carries the id |
+| `Correlation` | kariricode/http `TrustedProxyMiddleware`, listed first and told which fields your proxies write ([From 6.6](#from-66)); kariricode/observability `RequestIdMiddleware` | spans, CORS and rate limits read the address, scheme and host of the client, not those of the proxy; every log line, span and error carries the id |
 | `Tracing`, `Metrics` | observability `TracingMiddleware`, `MetricsMiddleware` | they see the final status of everything inside |
 | `Cors` | kariricode/http `CorsMiddleware` | a browser reads error responses only with CORS headers (WHATWG Fetch §3.2) |
 | `ErrorBoundary` | http `ProblemDetailsMiddleware`, rest-api `RestProblemMiddleware` | exceptions from every layer inside become RFC 9457 responses |
@@ -596,7 +596,7 @@ installed, and comes with the encoder its protocol needs:
 | `Integration\Queue\FlowJobHandler`, `QueueDelivery` | kariricode/queue ^6.4 | the handler of a job whose edge receives the job and its envelope; `FlowJobHandler::settle()` sends a job whose input the flow rejects to the dead-letter queue at once, with the errors as data (9371), `FlowJobHandler::forFlow()` builds the handler with it, and an encoder that answers anything but `null` fails the job (9374) |
 | `Integration\Observability\FlowTelemetry` | kariricode/observability 7.1 | the `observe` closure of a `FlowEdge` or a `FlowHandler`, and `failed()` its `observeFailure`: `flow.runs` by outcome, with `error.type` for a run that threw, `flow.preparation.errors` by code, `flow.duration_ms`, `flow.stage.duration_ms` |
 | `Integration\Observability\BootTelemetry` | kariricode/observability 7.1 | `framework.boot.duration_ms` and `framework.boot.providers` of a `BootReport` |
-| `Integration\Grpc\FlowService` | kariricode/grpc 6.1 | a service whose methods are edges of `GrpcRequest`; `FlowService::reply()` answers OK with your message, or INVALID_ARGUMENT with a FieldViolation per error; a method without an edge is UNIMPLEMENTED |
+| `Integration\Grpc\FlowService` | kariricode/grpc 6.1 or 7.0 | a service whose methods are edges of `GrpcRequest`; `FlowService::reply()` answers OK with your message, or INVALID_ARGUMENT with a FieldViolation per error; a method without an edge is UNIMPLEMENTED |
 | `Integration\GraphQL\FlowResolver`, `GraphQLCall` | kariricode/graphql 6.1 | a field's resolver; `FlowResolver::data()` returns your value, or reports a rejection as the field's error with every violation in its extensions (9373) |
 | `Integration\WebSocket\FlowMessageHandler`, `WebSocketCall` | kariricode/websocket 6.1 | each whole message through the edge; `FlowMessageHandler::reply()` sends your answer, or the failure message with every error |
 
@@ -790,6 +790,23 @@ The ASVS requirement map is in [SECURITY.md](SECURITY.md), and the records of ea
 The public types tagged `@api` are covered: the kernel, the exceptions, the ARFA core and the Integration adapters ([ADR-016](docs/adr/ADR-016-flows-on-every-protocol.md), [ADR-018](docs/adr/ADR-018-the-asynchronous-pipeline.md)): within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). The types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Upgrading
+
+### From 6.6
+
+kariricode/http 7 and kariricode/grpc 7 are accepted beside 6.x, and no call of
+the framework changes. Composer installs http 7 once every package that asks for
+it accepts it: grpc 7.0, websocket and rest-api do from their next versions on.
+Your own middleware list may have to change with it:
+
+- `TrustedProxyMiddleware` takes the family of fields that your proxies write in
+  place of two flags: `legacyHeaders: true`, with or without `forwarded: false`,
+  becomes `ForwardingFields::XForwarded`. Without an argument it reads `Forwarded`
+  only, as before.
+- `ClientCertificateMiddleware` takes pins that are SHA-256 digests only, and a
+  proxy has to forward the certificate in `X-SSL-Client-Cert` when you pin.
+
+The [upgrade guide of kariricode/http](https://github.com/KaririCode-PHP/http#upgrading-from-63)
+has the rest.
 
 ### From 6.5
 

@@ -138,3 +138,13 @@ errors.
 - GraphQL October 2021, §7.1.2 Errors:
   https://spec.graphql.org/October2021/#sec-Errors
 - RFC 6455, §7: https://www.rfc-editor.org/rfc/rfc6455#section-7
+
+## Amendment — 6.7.0 (2027-01-01): kariricode/grpc 7 and kariricode/http 7
+
+- **Both majors are accepted.** `require-dev` takes kariricode/http `^6.3 || ^7.0` and
+  kariricode/grpc `^6.1 || ^7.0`, and `conflict` names kariricode/grpc `<6.1 || >=8.0`. grpc 6
+  asks for http 6, so an application with the framework and grpc gets http 7 only together with
+  grpc 7: a conflict with grpc 7 would have kept http 7 out.
+- **No code changes.** The framework uses none of the types that http 7 changes, and
+  `FlowService` uses `ServiceHandler`, `GrpcRequest`, `GrpcResponse` and `Status`, which grpc 7
+  keeps.

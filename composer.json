@@ -44,8 +44,8 @@
         "kariricode/console": "^7.1",
         "kariricode/dependency-injection": "^5.4.1",
         "kariricode/graphql": "^6.1",
-        "kariricode/grpc": "^6.1",
-        "kariricode/http": "^6.3",
+        "kariricode/grpc": "^6.1 || ^7.0",
+        "kariricode/http": "^6.3 || ^7.0",
         "kariricode/observability": "^7.1",
         "kariricode/queue": "^6.4",
         "kariricode/sanitizer": "^3.3",
@@ -56,7 +56,7 @@
     "conflict": {
         "kariricode/console": "<7.1 || >=8.0",
         "kariricode/graphql": "<6.1 || >=7.0",
-        "kariricode/grpc": "<6.1 || >=7.0",
+        "kariricode/grpc": "<6.1 || >=8.0",
         "kariricode/observability": "<7.1 || >=8.0",
         "kariricode/queue": "<6.4 || >=7.0",
         "kariricode/websocket": "<6.1 || >=7.0"
@@ -66,7 +66,7 @@
         "kariricode/runtime": "Serves HttpKernel on FrankenPHP, RoadRunner, Swoole or PHP-FPM, and installs the process-level net (^6.3)",
         "kariricode/error-handling": "The process-level net the runtime installs: each failure reported once, with a correlation ID (^2.3)",
         "kariricode/async": "Promises on an event loop for AsyncPipeline, Flow::runAsync() and FlowEdge::handleAsync(); its provider binds kariricode/contract's promise port (^6.2)",
-        "kariricode/http": "RouterRequestHandler, the request handler at the end of the pipeline, and PSR-15 middleware (^6.3)",
+        "kariricode/http": "RouterRequestHandler, the request handler at the end of the pipeline, and PSR-15 middleware (^6.3 || ^7.0)",
         "kariricode/dotenv": "An EnvironmentResolver over .env files, for Environment::fromResolver() (^5.2)",
         "kariricode/configurator": "An EnvironmentResolver over the process environment, for Environment::fromResolver() (^7.1)",
         "kariricode/sanitizer": "SanitizationProcessor, the Sanitizer port of Preparation::through() (^3.3)",
@@ -78,7 +78,7 @@
         "kariricode/tenancy": "TenantMiddleware for the Tenancy slot (^5.3)",
         "kariricode/console": "FlowCommand, a flow served as a console command (^7.1)",
         "kariricode/queue": "FlowJobHandler, a flow served as the handler of a queued job (^6.4)",
-        "kariricode/grpc": "FlowService, the methods of a gRPC service served by flows (^6.1)",
+        "kariricode/grpc": "FlowService, the methods of a gRPC service served by flows (^6.1 || ^7.0)",
         "kariricode/graphql": "FlowResolver, a field resolved by a flow (^6.1)",
         "kariricode/websocket": "FlowMessageHandler, the messages of a WebSocket served by a flow (^6.1)"
     },
